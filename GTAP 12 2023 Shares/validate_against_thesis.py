@@ -42,6 +42,7 @@ except ImportError:
     sys.modules["gams"], sys.modules["gams.transfer"] = _g, _gt
 
 import scenarios as S
+import price_model as PM
 
 CTRY = ("EST", "LVA", "LTU")
 GEO = {"EST": "EE", "LVA": "LV", "LTU": "LT"}
@@ -265,7 +266,9 @@ def layer_b(R: Report, results):
                 R.add("B", "Fig. 13", c, f"top-sector price change {sc} (%)", th, None)
                 continue
             ch = (pr[sc] / pr["P0"] - 1) * 100
-            ch = ch[[i for i in ch.index if S.group_of(i) is None]]       # electricity technologies are shocked directly
+            # electricity technologies incl. T&D carry the exogenous tariff shock (price fixed at 1+delta = exactly 15 / 10 %),
+            # so they are not 'affected sectors' in the thesis' sense (Fig. 13 reports downstream sectors)
+            ch = ch[[i for i in ch.index if i not in PM.TECH_GROUP]]
             R.add("B", "Fig. 13", c, f"top-sector price change {sc} (%)", th, float(ch.max()), "pp", 0.15,
                   note=f"model top sector: {ch.idxmax()}")
 
