@@ -100,6 +100,15 @@ vm_cols = sec_wo_D + ["D_Gas", "D_Wind", "D_Solar", "D_Hydro", "D_Other"]
 vmfb = shares(vm_cols)
 _, gtap = create_import_alternatives(io=dis, eia_weights=None, vmfb_shares=vmfb)
 
+# imported electricity by purchaser must be shared out exactly as the GTAP 12 Power (VMFB) shares
+for col in sec_wo_D:
+    total_imp = io.at["IMP_D", col]
+    parts = pd.Series({t: gtap.at[f"IMP_{t}", col] for t in ACTIVITIES if f"IMP_{t}" in gtap.index})
+    assert abs(parts.sum() - total_imp) < 1e-6 * max(1.0, abs(total_imp)), col        # conserved
+    if total_imp > 0:
+        assert np.allclose(parts / total_imp, vmfb.loc[parts.index, col], atol=1e-9), col  # = VMFB shares
+print("GTAP/VMFB import split matches the GTAP 12 Power shares")
+
 # --------------------------------------------- 3. RAS, every mode / blend
 ras_out = {}
 for mode in ("intermediate", "full"):
@@ -189,7 +198,7 @@ import tempfile
 from pathlib import Path
 
 args = app.parse_args([])
-assert (args.ras_modes, args.ras_sensitivities, args.import_alternatives) == ("full", "baseline", "preferred")
+assert (args.ras_modes, args.ras_sensitivities, args.import_alternatives) == ("full", "baseline", "GTAP")
 assert args.keep_diagnostics is False
 modes, sens = app._parse_ras_choices(args)
 assert modes == ["full"] and sens == {"baseline": 0.0}
@@ -203,6 +212,7 @@ for bad in (["--ras_modes", "fulll"], ["--ras_sensitivities", "baseline foo"]):
 avail_lva = {"GTAP": gtap}
 avail_est = {"GTAP": gtap, "EIA": gtap.copy()}
 assert list(app.select_import_alternatives(avail_lva, "preferred")) == ["GTAP"]      # Latvia: GTAP only
+assert list(app.select_import_alternatives(avail_est, "GTAP")) == ["GTAP"]            # default: GTAP 12 Power
 assert list(app.select_import_alternatives(avail_est, "preferred")) == ["EIA"]       # EST / LTU: EIA
 assert list(app.select_import_alternatives(avail_est, "all")) == ["GTAP", "EIA"]
 assert list(app.select_import_alternatives(avail_est, "gtap")) == ["GTAP"]
@@ -213,11 +223,11 @@ except ValueError:
     pass
 
 with tempfile.TemporaryDirectory() as tmp:
-    sel = {"Latvia": app.select_import_alternatives(avail_lva, "preferred"),
-           "Estonia": app.select_import_alternatives(avail_est, "preferred")}
+    sel = {"Latvia": app.select_import_alternatives(avail_lva, args.import_alternatives),
+           "Estonia": app.select_import_alternatives(avail_est, args.import_alternatives)}
     reb = app.rebalance_alternatives(sel, modes, sens, tmp, diagnostics=False)
     assert {c: list(v) for c, v in reb.items()} == {"Latvia": ["GTAP_full_baseline"],
-                                                    "Estonia": ["EIA_full_baseline"]}
+                                                    "Estonia": ["GTAP_full_baseline"]}   # GTAP everywhere by default
     assert list(Path(tmp).iterdir()) == [], "no files expected without --keep_diagnostics"
 
     out = run_projection(reb, {"Latvia": "LVA", "Estonia": "EST"}, "2022", tmp,
@@ -225,8 +235,8 @@ with tempfile.TemporaryDirectory() as tmp:
     names = sorted(p.name for p in Path(tmp).iterdir())
     print(names)
     assert names == sorted([
-        "EST2022_eia_full_baseline_disaggregated_2030BAU.csv",
-        "EST_eia_full_baseline_price_model_2022.csv", "EST_eia_full_baseline_price_model_2030BAU.csv",
+        "EST2022_gtap_full_baseline_disaggregated_2030BAU.csv",
+        "EST_gtap_full_baseline_price_model_2022.csv", "EST_gtap_full_baseline_price_model_2030BAU.csv",
         "LVA2022_gtap_full_baseline_disaggregated_2030BAU.csv",
         "LVA_gtap_full_baseline_price_model_2022.csv", "LVA_gtap_full_baseline_price_model_2030BAU.csv",
     ])

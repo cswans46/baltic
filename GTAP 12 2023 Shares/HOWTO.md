@@ -13,8 +13,10 @@ price model work. For the electricity/heat emissions allocation itself see
 2. Calculate domestic and import allocation shares from GTAP (`shares_gams.py`).
 3. Disaggregate the OECD electricity sector (D) into the 12 GTAP generating activities
    plus `GDT` (district heat), using the JRC-IDEES generation mix, then split the
-   electricity imports (`IMP_D` row) across those activities. Two import alternatives
-   exist: **GTAP/VMFB** (all countries) and **EIA** (Estonia and Lithuania only).
+   electricity imports (`IMP_D` row) across those activities. By default imports are
+   shared out with the **GTAP 12 Power** import shares (`VMFB`, imported intermediate
+   purchases by activity) for all three countries. An **EIA**-based alternative
+   (Estonia and Lithuania only) is available as an option.
 4. Rebalance the 2022 table with RAS.
 5. Export the balanced 2022 table.
 6. **Project** the balanced table to 2030 (BAU), **rebalance it with RAS again**, grow the
@@ -45,7 +47,7 @@ All outputs go to `<root>\Disaggregated IO`. The code only **writes** to that fo
 |---|---|---|
 | `--ras_modes` | `full` | RAS modes to run: `full`, `intermediate`, or `"full intermediate"` |
 | `--ras_sensitivities` | `baseline` | From `baseline`, `sensitivity_10pct`, `sensitivity_25pct` (space-separated) |
-| `--import_alternatives` | `preferred` | `preferred` = EIA where an EIA workbook exists (Estonia, Lithuania), otherwise GTAP (Latvia). Or `EIA`, `GTAP`, `all` |
+| `--import_alternatives` | `GTAP` | `GTAP` = GTAP 12 Power VMFB shares, all countries (default). `EIA` = EIA weights (Estonia, Lithuania only). `preferred` = EIA where an EIA workbook exists, otherwise GTAP. `all` = every available alternative |
 | `--keep_diagnostics` | off | Also write the unbalanced import-alternative CSVs, JRC generation shares, RAS convergence plots and before/after comparison files |
 | `--skip_projection` | off | Stop after the 2022 tables (skip step 6) |
 | `--emissions_file` | none | Optional emissions for the non-electricity sectors (section 7) |
@@ -66,17 +68,19 @@ python application.py --ras_modes "full intermediate" --ras_sensitivities "basel
   balances the whole table, including value added and final demand.
 * **Sensitivities.** `baseline` keeps the original allocation as the RAS seed; the 10% and
   25% variants blend in a proportional seed.
-* **EIA vs GTAP imports.** Both split `IMP_D` across the generating activities. EIA weights
-  set each purchaser's imported electricity across five categories (Gas, Wind, Solar,
-  Hydro, Other). GTAP/VMFB shares then split only *within* a category: Hydro between
-  `HydroBL` and `HydroP`, and Other across the remaining technologies. Gas maps directly
-  to `GDT`. GTAP/VMFB applies the VMFB shares directly. Latvia has no EIA workbook, so it
-  always uses GTAP.
+* **GTAP vs EIA imports.** Both split the electricity import row `IMP_D` across the
+  generating activities, purchaser by purchaser. **GTAP** (default) applies the GTAP 12
+  Power `VMFB` shares directly, so each purchaser's imported electricity is split exactly
+  as GTAP records it. **EIA** weights instead set each purchaser's imported electricity
+  across five categories (Gas, Wind, Solar, Hydro, Other); GTAP/VMFB shares then split
+  only *within* a category (Hydro between `HydroBL` and `HydroP`, Other across the
+  remaining technologies; Gas maps directly to `GDT`). Latvia has no EIA workbook, so it
+  always uses GTAP. The EIA workbook is only loaded when EIA is requested.
 
 ## 4. Output files (default settings)
 
 For each country, with `<code>` = `EST`, `LVA`, `LTU`, `<year>` = `--year` (default 2022),
-and `<alt>` = `eia` (EST, LTU) or `gtap` (LVA):
+and `<alt>` = `gtap` (default; `eia` if you choose `--import_alternatives EIA`):
 
 | File | Contents |
 |---|---|
@@ -172,7 +176,7 @@ allocation code.
 |---|---|
 | `No Table C1 growth factor for these sector labels` | A sector code in the table is not in `growth.TABLE_C1`; add it (or an alias) |
 | `Household column 'X' not in the table` (price model warning) | Set `--household_column` to a final-demand column that exists |
-| `Import alternative 'EIA' is not available here` | `--import_alternatives EIA` was used for Latvia; use `preferred` or `all` |
+| `Import alternative 'EIA' is not available here` | `--import_alternatives EIA` was used for Latvia; use `GTAP`, `preferred` or `all` |
 | `--ras_modes must be ...` / `--ras_sensitivities must be ...` | Misspelled value; see section 3 |
 | `cannot close grand total ...` | The projected margins cannot be reconciled; check the growth inputs and the table's import and tax rows |
 | `emissions allocated to [...] are dropped` | An activity with emissions is not a column of the table (for example removed by `--drop_inactive`) |

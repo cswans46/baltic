@@ -107,9 +107,10 @@ def parse_args(args=None):
     )
     parser.add_argument(
         "--import_alternatives",
-        default="preferred",
-        help="Import-allocation alternative(s) to keep: 'preferred' (EIA where an EIA "
-             "workbook exists, otherwise GTAP), 'EIA', 'GTAP' or 'all' (default: preferred).",
+        default="GTAP",
+        help="Import-allocation alternative(s) to keep: 'GTAP' (GTAP 12 Power VMFB shares, "
+             "all countries; default), 'EIA' (Estonia and Lithuania only), "
+             "'preferred' (EIA where an EIA workbook exists, otherwise GTAP) or 'all'.",
     )
     parser.add_argument(
         "--keep_diagnostics",
@@ -203,18 +204,20 @@ def add_import_alternatives(
     vmfb_import_shares,
     purchaser_to_eia=None,
     save_outputs=True,
+    load_eia=True,
 ):
     """
     Add the available import-allocation alternatives to an already
     domestically disaggregated IO table.
 
     Latvia: GTAP/VMFB only.
-    Lithuania and Estonia: EIA and GTAP/VMFB.
+    Lithuania and Estonia: EIA and GTAP/VMFB (the EIA workbook is loaded only
+    when load_eia is True, i.e. when EIA is requested).
     """
-    if country == "Latvia":
+    if country == "Latvia" or not load_eia:
         print(
             f"{country}: no EIA workbook will be loaded; "
-            "using the GTAP/VMFB import allocation only."
+            "using the GTAP 12 Power (VMFB) import allocation only."
         )
         eia_weights = None
         purchaser_mapping = None
@@ -1250,6 +1253,7 @@ def main(args=None):
             output_folder=output_dir,
             vmfb_import_shares=vmfb_import_shares,
             save_outputs=parsed_args.keep_diagnostics,
+            load_eia=parsed_args.import_alternatives.strip().lower() != "gtap",
         )
 
         # Only alternatives that were actually generated are available;
