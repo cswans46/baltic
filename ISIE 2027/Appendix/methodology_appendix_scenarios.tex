@@ -65,9 +65,31 @@ weather year. LOLE is the expected number of shortfall hours; EUE the expected u
 Estonia a 10\% capacity margin (deterministic), Latvia LOLE $\le3$ h/yr, Lithuania LOLE $\le8$ h/yr. Capacity inadequacy is the perfectly firm capacity needed to meet the criterion.
 The planning-reserve-margin sensitivity re-runs LOLE and EUE at PRM $=0$--20\%. The unserved-energy share $\epsilon=\mathrm{EUE}/D$ is mapped to the economy through the
 inoperability input--output model \citep{HaimesJiang2001,Santos2004}, $q=(I-A^*)^{-1}c^*$ with $A^*=\hat x^{-1}A\hat x$ and $c^*=\epsilon$ on electricity sectors, and alternatively as a cut in electricity final demand.
+\paragraph{What PRAS needs and what this implementation covers.} PRAS \citep{PRAS} supports three simulation specifications --
+convolution (capacity-outage probability tables, copper-plate), non-sequential Monte Carlo with a pipe-and-bubble network-flow
+problem, and sequential Monte Carlo with a two-state Markov outage model and conservative storage dispatch. A PRAS system comprises
+regions (hourly load), generators (capacity time series and availability transition probabilities), storages, generator-storages and
+interfaces/lines (forward and backward limits and transition probabilities). \texttt{adequacy.py} implements the sequential two-state
+generator model for one region per country with an import unit; it does \emph{not} yet implement storage, line outages or the
+multi-region network flow, which matter for the synchronised Baltic system and for pumped storage (Kruonis). The closest open-source Python
+alternative is \texttt{assetra} \citep{Assetra} (Monte Carlo state sampling, storage dispatch, ELCC); the pan-European reference is the ERAA
+\citep{ERAA}. The SESIT \texttt{pras-linkage} repository named in the project brief could not be located by web search and its content
+is therefore not used.
 \paragraph{Data limitation.} PRAS (Julia) and pras-linkage/ERAA data were not reachable in the build environment; \texttt{adequacy.py} is an independent Python
 implementation and requires unit, outage and hourly-profile inputs from ERAA, the TSOs (Elering, AST, Litgrid) or pras-linkage exports.
 The demo fixture in the module is synthetic and carries no Baltic information.
+
+\subsection{D.5 Data sources and replication results}
+\begin{itemize}
+\item Household electricity prices: Eurostat \texttt{nrg\_pc\_204}, band DC (2\,500--4\,999 kWh), all taxes and levies, EUR/kWh, semiannual 2007-S2--2026-S1
+ (38 observations per country; extract of 30/11/2026, dataset last updated 19/10/2026). Eurostat is the official EU statistical office and the source used by the thesis.
+\item HICP electricity index: Eurostat \texttt{prc\_hicp\_midx}, COICOP electricity, 2015=100, monthly 2017-01--2025-12 (108 observations; last updated 06/02/2026).
+\item Capital stock, GDP, depreciation and labour share: Penn World Table 11.0 \citep{Feenstra2015}, variables \texttt{rnna}, \texttt{rgdpna}, \texttt{delta}, \texttt{labsh}, 1995--2023.
+\item Replication of the thesis baseline: an OLS linear trend on annual means of the band-DC series, 2015--2025 excluding 2022--23, gives 0.2746 (EE), 0.2733 (LV) and 0.2544 (LT) EUR/kWh,
+ matching the thesis to four decimals; the thesis' ``crisis adjustment'' therefore has no numerical effect.
+\item ARIMA selection (BIC over $p,q\le2$, drift and no drift, with a 2022--23 crisis dummy): a driftless random walk in log price is selected for all three countries on the semiannual series. The 2030 mean is therefore close to the latest observed level (EE 0.212, LV 0.242, LT 0.216 EUR/kWh) with a bootstrap SD of 31--38\%, i.e.\ well below the thesis' trend extrapolation of the 2015--2021 upward drift (0.25--0.27). The monthly HICP model gives much wider intervals because of the crisis volatility; it is reported as a robustness check.
+\item Capital: PIM wins the rolling-origin backtest in all three countries (MAPE 2.0--2.6\% vs 3.4--10.7\%); capital growth to 2030 of 2.7\%, 3.1\% and 1.1\% a year (EE, LT, LV). Because PWT builds its capital stock by a perpetual-inventory method, the PIM advantage is partly by construction.
+\end{itemize}
 
 \begin{thebibliography}{99}
 \bibitem[Berlemann \& Wessel\"ohft(2014)]{Berlemann2014} Berlemann, M., \& Wessel\"ohft, J.-E. (2014). Estimating aggregate capital stocks using the perpetual inventory method. \emph{Review of Economics}, 65(1). [verify]
@@ -88,7 +110,10 @@ The demo fixture in the module is synthetic and carries no Baltic information.
 \bibitem[Llop(2020)]{Llop2020} As cited in the baseline article (reference list).
 \bibitem[Mammen(1993)]{Mammen1993} Mammen, E. (1993). Bootstrap and wild bootstrap for high dimensional linear models. \emph{Annals of Statistics}, 21(1).
 \bibitem[Miller \& Blair(2009)]{MillerBlair2009} Miller, R. E., \& Blair, P. D. (2009). \emph{Input--Output Analysis: Foundations and Extensions}, 2nd ed. Cambridge University Press.
-\bibitem[NREL(PRAS)]{PRAS} Probabilistic Resource Adequacy Suite (PRAS), National Laboratory of the Rockies/NREL. github.com/NatLabRockies/PRAS. Methodology paper to be cited from the repository's reference list [verify].
+\bibitem[Stephen(2021)]{PRAS} Stephen, G. (2021). \emph{Probabilistic Resource Adequacy Suite (PRAS) v0.6 Model Documentation}. NREL Technical Report NREL/TP-5C00-79698. National Renewable Energy Laboratory, Golden, CO. Software: PRAS, OSTI code-28741 (MIT licence), github.com/NatLabRockies/PRAS.
+\bibitem[Evans et al.(2019)]{Evans2019} Evans, M. P., Tindemans, S. H., \& Angeli, D. (2019). Minimizing unserved energy using heterogeneous storage units. \emph{IEEE Transactions on Power Systems}, 34(5). [verify; cited in Stephen (2021) for PRAS storage dispatch]
+\bibitem[Bromley-Dulfano(assetra)]{Assetra} Bromley-Dulfano, I. \emph{assetra: ASSET Lab Resource Adequacy Package}. University of Michigan ASSET Lab; Python, MIT licence; pypi.org/project/assetra, github.com/ijbd/assetra (Monte Carlo state sampling, EUE/LOLH/LOLD/LOLF, ELCC).
+\bibitem[ENTSO-E(2023)]{ERAA} ENTSO-E. \emph{Methodology for the European Resource Adequacy Assessment (ERAA)}, as approved by ACER (the ERAA is the pan-European Monte Carlo adequacy study that includes the Estonian, Latvian and Lithuanian bidding zones). entsoe.eu/outlooks/eraa. [verify version/year]
 \bibitem[Pascual et al.(2004)]{Pascual2004} Pascual, L., Romo, J., \& Ruiz, E. (2004). Bootstrap predictive inference for ARIMA processes. \emph{Journal of Time Series Analysis}, 25(4).
 \bibitem[Santos \& Haimes(2004)]{Santos2004} Santos, J. R., \& Haimes, Y. Y. (2004). Modeling the demand reduction input-output (I-O) inoperability due to terrorism of interconnected infrastructures. \emph{Risk Analysis}, 24(6).
 \bibitem[Schwarz(1978)]{Schwarz1978} Schwarz, G. (1978). Estimating the dimension of a model. \emph{Annals of Statistics}, 6(2).

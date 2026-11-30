@@ -180,3 +180,23 @@ allocation code.
 | `--ras_modes must be ...` / `--ras_sensitivities must be ...` | Misspelled value; see section 3 |
 | `cannot close grand total ...` | The projected margins cannot be reconciled; check the growth inputs and the table's import and tax rows |
 | `emissions allocated to [...] are dropped` | An activity with emissions is not a column of the table (for example removed by `--drop_inactive`) |
+
+## Scenarios (articles' scenarios plus price, capital and adequacy extensions)
+
+`run.bat` takes an optional argument: `run.bat` (build, then scenarios), `run.bat build` (model only), `run.bat scenarios`
+(scenarios only, on the tables already in `Disaggregated IO`).
+
+Put these downloads in `scenario_data\` with these names (edit the `set` lines at the top of `run.bat` to change them):
+
+| File | Source |
+|---|---|
+| `nrg_pc_204.xlsx` | Eurostat nrg_pc_204 data-browser spreadsheet, all bands/taxes/currencies, 1985-S1 onwards |
+| `prc_hicp_midx.xlsx` | Eurostat prc_hicp_midx, COICOP electricity, index 2015=100, monthly |
+| `pwt110.xlsx` | Penn World Table 11.0 (ggdc.net/pwt) |
+
+Steps run by the scenarios part: `run_price_projection.py` (ARIMA + self-coded wild bootstrap, 2030 mean and SD, thesis replication,
+2023-vintage projection), `run_scenarios.py` (S0-S4, P0-P4, SD-band price scenarios, capital-constrained growth from PWT, optional adequacy
+output losses) and `reproduce_articles\make_tables_figures.py`. Results go to `scenario_results\`, article/thesis tables and figures to
+`reproduce_articles\output\`. Adequacy: `adequacy.py` needs system data (units, outage rates, hourly profiles); write the resulting
+unserved-energy share per country to a JSON `{"EST": {"eps": 0.001}, ...}` and set `ADEQUACY_JSON` in `run.bat`.
+Tests: `python test_scenarios.py`. Methodology: `ISIE 2027\Appendix\methodology_appendix_scenarios.tex`.

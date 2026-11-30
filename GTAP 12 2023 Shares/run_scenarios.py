@@ -92,6 +92,7 @@ def main():
     ap.add_argument("--bau_glob", default="{code}*disaggregated_2030BAU.csv")
     ap.add_argument("--emission_row", default="GHG")
     ap.add_argument("--price_json"); ap.add_argument("--capital_json"); ap.add_argument("--adequacy_json")
+    ap.add_argument("--pwt", help="Penn World Table xlsx: capital stock is projected per country with g_Y taken from the BAU table")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     price = json.load(open(a.price_json)) if a.price_json else {}
@@ -115,6 +116,13 @@ def main():
             sd = price_sd_scenarios(bau, c, p["mean"], p["sd"], S.TABLE_C6["kWh_hh"][c])
             sd.to_csv(f"{a.out}/{c}_price_sd_bands.csv")
             S.monetary_block(c, T_bau=p["mean"]).to_csv(f"{a.out}/{c}_monetary_block_own_projection.csv")
+        if a.pwt:
+            from eurostat_loader import load_pwt
+            from run_capital_projection import project_country
+            pw = load_pwt(a.pwt); d = pw[pw.countrycode == c].set_index("year").sort_index()
+            gYa = (bau.loc["OUTPUT", S.IOModel(bau).sectors].sum() / s0.loc["OUTPUT", S.IOModel(s0).sectors].sum()) ** (1 / 8) - 1
+            kp = project_country(d, float(gYa)); kp.pop("path"); cap[c] = kp
+            json.dump(cap, open(f"{a.out}/capital_projection.json", "w"), indent=1)
         if c in cap:
             capital_sensitivity(s0, c, cap[c]["kappa"], cap[c].get("alpha", 0.35)).to_csv(f"{a.out}/{c}_capital_sensitivity.csv")
         if c in ade:

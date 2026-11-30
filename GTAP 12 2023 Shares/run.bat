@@ -1,5 +1,24 @@
 @echo Produce GTAP 2023 Shares
 @ECHO on
+REM ---------------------------------------------------------------------------
+REM  run.bat            build the model, then run the scenarios   (default)
+REM  run.bat build      build the model only (shares -> disaggregation -> RAS -> 2030 projection)
+REM  run.bat scenarios  run the scenarios only, on the tables already in "Disaggregated IO"
+REM ---------------------------------------------------------------------------
+set MODE=%1
+if "%MODE%"=="" set MODE=all
+
+REM ---- settings for the scenarios step (edit these) -------------------------
+set IO_ROOT=D:\Research\Baltic Paper Daria\Carl - Baltic states methodology
+set DATA=scenario_data
+set NRG_XLSX=%DATA%\nrg_pc_204.xlsx
+set HICP_XLSX=%DATA%\prc_hicp_midx.xlsx
+set PWT_XLSX=%DATA%\pwt110.xlsx
+set RESULTS=scenario_results
+REM  optional JSON with the adequacy output (eps per country) - leave empty to skip
+set ADEQUACY_JSON=
+
+if /i "%MODE%"=="scenarios" goto scenarios
 goto application
 @ECHO ======= Running shares.py ============
 call python shares.py --database "../GTAP 2023 Baltic countries RE sector input cost structure.xlsx"
@@ -9,3 +28,17 @@ call python shares_gams.py --shares_database "..\GDX12aPower23\GSDFDAT.GDX"
 
 :application
 call python application.py
+if /i "%MODE%"=="build" goto end
+
+:scenarios
+@ECHO ======= Running run_price_projection.py (ARIMA + wild bootstrap, 2030 price) ============
+call python run_price_projection.py --hicp "%HICP_XLSX%" --nrg "%NRG_XLSX%" --B 999 --out "%DATA%\price_projection_2030.json"
+@ECHO ======= Running run_scenarios.py ============
+set ADE=
+if not "%ADEQUACY_JSON%"=="" set ADE=--adequacy_json "%ADEQUACY_JSON%"
+call python run_scenarios.py --tables_dir "%IO_ROOT%\Disaggregated IO" --out "%RESULTS%" --price_json "%DATA%\price_projection_2030_for_scenarios.json" --pwt "%PWT_XLSX%" %ADE%
+@ECHO ======= Recreating article / thesis tables and figures ============
+call python reproduce_articles\make_tables_figures.py --results "%RESULTS%" --out reproduce_articles\output
+
+:end
+@ECHO ======= Finished ============

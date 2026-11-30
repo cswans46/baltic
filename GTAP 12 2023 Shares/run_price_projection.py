@@ -1,62 +1,97 @@
 """
-Fit the ARIMA + wild-bootstrap model to long monthly series and write the 2030 mean/SD per country.
+Fit the ARIMA + wild-bootstrap model to the Eurostat price series and write the 2030 mean/SD per country.
 
-    python run_price_projection.py --hicp scenario_data/eurostat_prc_hicp_midx.csv \
-         --anchor_xlsx "nrg_pc_204defaultview_spreadsheet.xlsx" [--wholesale_csv monthly_day_ahead.csv] [--exog_csv drivers.csv]
+    python run_price_projection.py --hicp <prc_hicp_midx xlsx> --nrg <nrg_pc_204 xlsx> [--B 999] [--vintage 2023]
 
-Series (primary): Eurostat HICP electricity index (CP0451), monthly from 1996/97: maximises observations and is a
-household *retail* price (tax- and regulation-inclusive) - the object the thesis' household tariff refers to.
-The index forecast is converted to EUR/kWh by anchoring the 2025 annual index to the Eurostat nrg_pc_204(_h)
-band-DC all-taxes price of the same year.  Secondary: day-ahead wholesale prices (ENTSO-E / Nord Pool, 2013-), where
-the SD of wholesale prices is reported as a sensitivity.  Optional exogenous drivers (TTF gas, EUA carbon, wind/hydro
-share, demand) go into the ARMAX via --exog_csv; their future paths must be supplied in the same file (column 'x_*',
-rows beyond the last observation).
+Series
+  semi : Eurostat nrg_pc_204 band DC, all taxes and levies, EUR/kWh, semiannual 2007-S2 .. 2026-S1 (38 obs) - the same
+         source and band as the thesis; this is the level that enters the monetary block.
+  hicp : Eurostat HICP electricity index CP0451 (2015=100), monthly (108 obs in the supplied extract, 2017-01 .. 2025-12);
+         converted to EUR/kWh by anchoring the 2025 annual mean index to the 2025 annual mean band-DC price.
+Outputs (JSON): per country, per series: 2030 point, bootstrap mean/SD, order, plus the thesis-replication trend and the
+vintage-V projection (data truncated at the end of year V; default 2023) used for the 'projections made in 2023' scenarios.
 """
 import argparse, json
 import numpy as np, pandas as pd
 import electricity_price_model as E
-from eurostat_loader import load_eurostat_xlsx, household_series
+from eurostat_loader import load_eurostat_xlsx, household_series, load_hicp_xlsx
 
 GEO = ["EE", "LV", "LT"]; CC = {"EE": "EST", "LV": "LVA", "LT": "LTU"}
+THESIS_T2030 = {"EE": 0.2746, "LV": 0.2733, "LT": 0.2544}
 
 
-def read_hicp(path):
-    d = pd.read_csv(path)
-    d = d.rename(columns={c: c.lower() for c in d.columns})
-    d["time"] = pd.PeriodIndex(d["time_period"], freq="M")
-    return {g: d[d.geo == g].set_index("time")["obs_value"].astype(float).sort_index() for g in GEO}
-
-
-def thesis_trend_projection(annual: pd.Series, exclude=(2022, 2023), target=2030):
-    """Replication of the thesis' method: OLS linear trend on annual means 2015-2025 excluding crisis years."""
-    a = annual[(annual.index >= 2015) & (annual.index <= 2025) & (~annual.index.isin(exclude))]
+def thesis_trend_projection(annual: pd.Series, exclude=(2022, 2023), target=2030, first=2015, last=2025):
+    """Thesis method: OLS linear trend on annual means 2015-2025 excluding the crisis years."""
+    a = annual[(annual.index >= first) & (annual.index <= last) & (~annual.index.isin(exclude))]
     b = np.polyfit(a.index.to_numpy(float), a.to_numpy(float), 1)
     return float(np.polyval(b, target))
 
 
-def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--hicp"); ap.add_argument("--anchor_xlsx", nargs="*", default=[])
-    ap.add_argument("--B", type=int, default=999); ap.add_argument("--kind", default="rademacher")
-    ap.add_argument("--out", default="price_projection_2030.json"); ap.add_argument("--year", type=int, default=2030)
-    a = ap.parse_args()
-    hh = household_series([load_eurostat_xlsx(p) for p in a.anchor_xlsx]) if a.anchor_xlsx else None
-    hicp = read_hicp(a.hicp)
-    out = {}
+def semi_series(hh, g, upto_year=None):
+    d = hh[hh.geo == g].sort_values(["year", "semester"])
+    if upto_year:
+        d = d[d.year <= upto_year]
+    return pd.Series(d.value.to_numpy(float), index=(d.year + (d.semester - 1) / 2.0).to_numpy())
+
+
+def crisis_dummy(index):
+    """1 during the 2022-23 energy-price crisis (the years the thesis also excludes), 0 otherwise; future values are 0."""
+    if isinstance(index, pd.PeriodIndex):
+        yr = np.array([p.year for p in index])
+    else:
+        yr = np.floor(np.asarray(index, float) + 1e-9)
+    return np.isin(yr, (2022, 2023)).astype(float)[:, None]
+
+
+def _h_semi(index, target):
+    last_year, last_sem = int(np.floor(index[-1] + 1e-9)), int(round((index[-1] % 1) * 2)) + 1
+    return (target - last_year) * 2 + (2 - last_sem)
+
+
+def run(args):
+    hh = household_series([load_eurostat_xlsx(args.nrg)])
+    hicp = load_hicp_xlsx(args.hicp)
+    out = {"meta": {"B": args.B, "bootstrap": args.kind, "vintage": args.vintage, "target": args.year}}
     for g in GEO:
-        r = E.project_to_year(hicp[g], a.year, B=a.B, kind=a.kind, seed=11)
-        rel_mean, rel_sd = r["annual_point"], r["annual_boot_sd"]
-        last_year_idx = hicp[g][hicp[g].index.year == 2025].mean()
-        scale = 1.0
-        if hh is not None:
-            p25 = hh[(hh.geo == g) & (hh.year == 2025)].value.mean()
-            scale = p25 / last_year_idx                    # EUR/kWh per index point
-        out[CC[g]] = {"mean": rel_mean * scale, "sd": rel_sd * scale, "sd_analytic_log": r["annual_analytic_se_log"],
-                      "order": [r["fit"].p, r["fit"].d, r["fit"].q], "bootstrap": a.kind, "B": a.B,
-                      "bootstrap_mean": r["annual_boot_mean"] * scale}
-        print(g, out[CC[g]])
-        r["order_table"].to_csv(a.out.replace(".json", f"_{g}_order_selection.csv"), index=False)
-    json.dump(out, open(a.out, "w"), indent=1)
+        ann = hh[hh.geo == g].groupby("year").value.mean()
+        res = {"thesis_trend_2030": thesis_trend_projection(ann, target=args.year),
+               "thesis_published": THESIS_T2030[g],
+               "vintage_trend_2030": thesis_trend_projection(ann, exclude=(2022, 2023), last=args.vintage)}
+        for tag, upto in (("current", None), ("vintage", args.vintage)):
+            s = semi_series(hh, g, upto)
+            Xs = crisis_dummy(s.index)
+            r = E.project_to_year(s, args.year, B=args.B, kind=args.kind, seed=11, max_p=2, max_q=2, X=Xs,
+                                  Xf=np.zeros((_h_semi(s.index, args.year), 1)))
+            res[f"semi_{tag}"] = {"mean": r["annual_point"], "boot_mean": r["annual_boot_mean"], "sd": r["annual_boot_sd"],
+                                  "sd_pct": r["annual_boot_sd"] / r["annual_point"] * 100, "order": [r["fit"].p, r["fit"].d, r["fit"].q],
+                                  "nobs": len(s), "sd_analytic_log_innovation_only": r["annual_analytic_se_log"],
+                                  "pctl_5_95": [float(np.percentile(r["ann_paths"], 5)), float(np.percentile(r["ann_paths"], 95))]}
+            hs = hicp[g] if upto is None else hicp[g][hicp[g].index.year <= upto]
+            rh = E.project_to_year(hs, args.year, B=args.B, kind=args.kind, seed=12, max_p=2, max_q=2,
+                                   X=crisis_dummy(hs.index), Xf=np.zeros(((args.year - hs.index[-1].year) * 12 + 12 - hs.index[-1].month, 1)))
+            base = hs[hs.index.year == hs.index[-1].year].mean()
+            p_last = ann[hs.index[-1].year]
+            sc = p_last / base                      # EUR/kWh per index point, anchored on the last observed full year
+            res[f"hicp_{tag}"] = {"mean": rh["annual_point"] * sc, "boot_mean": rh["annual_boot_mean"] * sc,
+                                  "sd": rh["annual_boot_sd"] * sc, "sd_pct": rh["annual_boot_sd"] / rh["annual_point"] * 100,
+                                  "order": [rh["fit"].p, rh["fit"].d, rh["fit"].q], "nobs": len(hs),
+                                  "pctl_5_95": [float(np.percentile(rh["ann_paths"], 5) * sc), float(np.percentile(rh["ann_paths"], 95) * sc)]}
+            rh["order_table"].to_csv(args.out.replace(".json", f"_{g}_hicp_{tag}_orders.csv"), index=False)
+        # series used downstream
+        res["selected"] = res["semi_current"] if args.primary == "semi" else res["hicp_current"]
+        out[CC[g]] = res
+        print(g, json.dumps({k: (v if not isinstance(v, dict) else {kk: (round(vv, 4) if isinstance(vv, float) else vv) for kk, vv in v.items()}) for k, v in res.items()}, default=float)[:900])
+    json.dump(out, open(args.out, "w"), indent=1, default=float)
+    # the scenario runner reads {EST: {mean, sd}}
+    json.dump({c: {"mean": out[c]["selected"]["mean"], "sd": out[c]["selected"]["sd"]} for c in CC.values()},
+              open(args.out.replace(".json", "_for_scenarios.json"), "w"), indent=1)
+    json.dump({c: {"mean": out[c]["semi_vintage"]["mean"], "sd": out[c]["semi_vintage"]["sd"]} for c in CC.values()},
+              open(args.out.replace(".json", "_vintage_for_scenarios.json"), "w"), indent=1)
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser(); ap.add_argument("--hicp", required=True); ap.add_argument("--nrg", required=True)
+    ap.add_argument("--B", type=int, default=999); ap.add_argument("--kind", default="rademacher")
+    ap.add_argument("--out", default="price_projection_2030.json"); ap.add_argument("--year", type=int, default=2030)
+    ap.add_argument("--vintage", type=int, default=2023); ap.add_argument("--primary", default="semi", choices=["semi", "hicp"])
+    run(ap.parse_args())

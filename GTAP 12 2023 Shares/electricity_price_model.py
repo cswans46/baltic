@@ -14,7 +14,7 @@ Bootstrap:   wild bootstrap of Davidson & MacKinnon (2004, Econometric Theory an
 Selection:   BIC over a (p,q) grid; d from an ADF test unless supplied.
 """
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import numpy as np
 import pandas as pd
 from scipy.optimize import least_squares
@@ -23,7 +23,7 @@ from scipy.signal import lfilter
 
 def diff(y, d):
     for _ in range(d):
-        y = np.diff(y)
+        y = np.diff(y, axis=0)
     return y
 
 
@@ -60,9 +60,9 @@ def _penalised(theta, w, X, p, q):
     pen = 0.0
     for poly in (np.r_[1.0, -phi] if p else None, np.r_[1.0, th] if q else None):
         if poly is not None and len(poly) > 1:
-            m = np.abs(np.roots(poly)).min() if len(poly) > 1 else 2
-            if m < 1.001:
-                pen += 1e3 * (1.001 - m + 1e-3)
+            m = np.abs(np.roots(poly)).max()          # np.roots gives the *inverse* roots of the lag polynomial
+            if m > 0.995:
+                pen += 1e3 * (m - 0.995 + 1e-3)
     e = css_residuals(theta, w, X, p, q)
     return np.r_[e, pen * np.ones(1)]
 
@@ -80,39 +80,65 @@ class ARIMAFit:
     nobs: int
     bic: float
     aic: float
+    const: bool = True
+
+    @property
+    def k_free(self):
+        return len(self.theta) - (0 if self.const else 1)
+
+    def stationary(self, margin=1.02):
+        """All inverse AR and MA roots strictly inside the unit circle by the factor `margin`."""
+        c, phi, th, _ = _unpack(self.theta, self.p, self.q, 0 if self.X is None else self.X.shape[1])
+        ok = True
+        for poly in (np.r_[1.0, -phi] if self.p else None, np.r_[1.0, th] if self.q else None):
+            if poly is not None and len(poly) > 1 and np.abs(np.roots(poly)).max() > 1.0 / margin:
+                ok = False
+        return ok
 
     def table(self):
         se = np.sqrt(np.diag(self.cov))
         return pd.DataFrame({"coef": self.theta, "se": se, "t": self.theta / se}, index=self.names)
 
 
-def fit_arima(y, p=1, d=1, q=1, X=None, start=None):
+def fit_arima(y, p=1, d=1, q=1, X=None, start=None, const=True):
     y = np.asarray(y, float)
     w = diff(y, d)
     Xw = None if X is None else diff(np.asarray(X, float), d) if d else np.asarray(X, float)
     if Xw is not None and Xw.ndim == 1:
         Xw = Xw[:, None]
+    if X is not None and np.ndim(X) == 1:
+        X = np.asarray(X, float)[:, None]
     k = 0 if Xw is None else Xw.shape[1]
     th0 = np.zeros(1 + p + q + k)
-    th0[0] = w.mean()
+    th0[0] = w.mean() if const else 0.0
     if start is not None:
-        th0 = start
-    res = least_squares(_penalised, th0, args=(w, Xw, p, q), method="lm", xtol=1e-10, ftol=1e-10)
-    theta = res.x
+        th0 = np.array(start, float).copy()
+        if not const:
+            th0[0] = 0.0
+    free = np.ones(len(th0), bool)
+    if not const:
+        free[0] = False
+
+    def fun(z):
+        full = th0.copy(); full[free] = z
+        return _penalised(full, w, Xw, p, q)
+    res = least_squares(fun, th0[free], method="lm", xtol=1e-10, ftol=1e-10)
+    theta = th0.copy(); theta[free] = res.x
     e = css_residuals(theta, w, Xw, p, q)
     n = len(e)
-    kk = len(theta)
-    sigma2 = float(e @ e / (n - kk))
+    kk = int(free.sum())
+    sigma2 = float(e @ e / max(n - kk, 1))
     J = res.jac[:-1]
     try:
-        cov = sigma2 * np.linalg.inv(J.T @ J)
+        small = sigma2 * np.linalg.inv(J.T @ J)
     except np.linalg.LinAlgError:
-        cov = sigma2 * np.linalg.pinv(J.T @ J)
+        small = sigma2 * np.linalg.pinv(J.T @ J)
+    cov = np.zeros((len(theta), len(theta))); cov[np.ix_(free, free)] = small
     ll = -0.5 * n * (np.log(2 * np.pi * sigma2) + 1)
     names = ["const"] + [f"AR{i + 1}" for i in range(p)] + [f"MA{i + 1}" for i in range(q)] + \
             [f"x{i + 1}" for i in range(k)]
-    return ARIMAFit(p, d, q, theta, e, sigma2, cov, names, y, None if Xw is None else np.asarray(X, float),
-                    n, -2 * ll + kk * np.log(n), -2 * ll + 2 * kk)
+    return ARIMAFit(p, d, q, theta, e, sigma2, cov, names, y, None if X is None else np.asarray(X, float),
+                    n, -2 * ll + kk * np.log(n), -2 * ll + 2 * kk, const)
 
 
 def select_order(y, d=None, max_p=3, max_q=3, X=None):
@@ -122,14 +148,19 @@ def select_order(y, d=None, max_p=3, max_q=3, X=None):
     best, rows = None, []
     for p in range(max_p + 1):
         for q in range(max_q + 1):
-            try:
-                f = fit_arima(y, p, d, q, X)
-            except Exception:
-                continue
-            rows.append((p, d, q, f.bic, f.aic))
-            if best is None or f.bic < best.bic:
-                best = f
-    return best, pd.DataFrame(rows, columns=["p", "d", "q", "BIC", "AIC"]).sort_values("BIC")
+            for const in (True, False):
+                if d == 0 and not const:
+                    continue
+                try:
+                    f = fit_arima(y, p, d, q, X, const=const)
+                except Exception:
+                    continue
+                if not f.stationary():
+                    continue
+                rows.append((p, d, q, const, f.bic, f.aic))
+                if best is None or f.bic < best.bic:
+                    best = f
+    return best, pd.DataFrame(rows, columns=["p", "d", "q", "const", "BIC", "AIC"]).sort_values("BIC")
 
 
 # ------------------------------------------------------------------ forecasting
@@ -197,7 +228,7 @@ def wild_bootstrap(fit: ARIMAFit, h, B=999, kind="rademacher", seed=0, refit=Tru
     """
     rng = np.random.default_rng(seed)
     n = len(fit.resid)
-    s = np.sqrt(n / (n - len(fit.theta)))
+    s = np.sqrt(n / (n - fit.k_free))
     c, phi, th, beta = _unpack(fit.theta, fit.p, fit.q, 0 if fit.X is None else fit.X.shape[1])
     w_hat = diff(fit.y, fit.d)
     lead = len(w_hat) - n
@@ -217,10 +248,13 @@ def wild_bootstrap(fit: ARIMAFit, h, B=999, kind="rademacher", seed=0, refit=Tru
                 d1 = fit.y[1] - fit.y[0] + np.cumsum(wb)
                 yb = np.r_[fit.y[:2], fit.y[1] + np.cumsum(d1)]
         try:
-            fb = fit_arima(yb, fit.p, fit.d, fit.q, fit.X, start=fit.theta) if refit else fit
+            fb = fit_arima(yb, fit.p, fit.d, fit.q, fit.X, start=fit.theta, const=fit.const) if refit else fit
         except Exception:
             continue
+        if not fb.stationary(1.01):                 # re-estimate landed on a non-stationary/non-invertible model: discard
+            continue
         pool = s * fb.resid
+        fb = replace(fb, y=fit.y, X=fit.X)           # condition on the *observed* history (Pascual, Romo & Ruiz 2004)
         eps_f = rng.choice(pool, size=h) * _multipliers(rng, h, kind)
         paths.append(transform(forecast(fb, h, eps_f, Xf)) if transform else forecast(fb, h, eps_f, Xf))
         params.append(fb.theta)
@@ -239,28 +273,35 @@ def project_to_year(series: pd.Series, target_year=2030, d=None, max_p=3, max_q=
     idx = s.index
     if isinstance(idx, pd.DatetimeIndex):
         idx = idx.to_period("M")
-    freq = idx.freqstr[0]
-    per_year = {"M": 12, "Q": 4, "S": 2, "A": 1}.get(freq, 12)
     y = np.log(s.to_numpy(float))
     fit, table = select_order(y, d, max_p, max_q, X)
-    last = idx[-1]
-    if per_year == 12:
-        h = (target_year - last.year) * 12 + (12 - last.month)
-        fut = pd.period_range(last + 1, periods=h, freq="M")
-    elif per_year == 4:
-        h = (target_year - last.year) * 4 + (4 - last.quarter)
-        fut = pd.period_range(last + 1, periods=h, freq="Q")
+    if isinstance(idx, pd.PeriodIndex):
+        freq = idx.freqstr[0]
+        last = idx[-1]
+        if freq == "M":
+            h = (target_year - last.year) * 12 + (12 - last.month)
+            fut = pd.period_range(last + 1, periods=h, freq="M")
+            yr = np.array([p.year for p in fut])
+        elif freq == "Q":
+            h = (target_year - last.year) * 4 + (4 - last.quarter)
+            fut = pd.period_range(last + 1, periods=h, freq="Q")
+            yr = np.array([p.year for p in fut])
+        else:
+            raise ValueError("PeriodIndex must be monthly or quarterly")
     else:
-        raise ValueError("monthly or quarterly series expected (use freq conversion for semesters)")
+        # semiannual: float index year + (semester-1)/2, e.g. 2007.5 = 2007-S2
+        last_year, last_sem = int(np.floor(idx[-1] + 1e-9)), int(round((idx[-1] % 1) * 2)) + 1
+        h = (target_year - last_year) * 2 + (2 - last_sem)
+        fut = np.array([idx[-1] + 0.5 * (k + 1) for k in range(h)])
+        yr = np.floor(fut + 1e-9).astype(int)
     point = np.exp(forecast(fit, h, None, Xf))
     bs = wild_bootstrap(fit, h, B, kind, seed, Xf=Xf)
-    yr = np.array([p.year for p in fut])
     sel = yr == target_year
     ann_point = point[sel].mean()
     ann_paths = bs["paths"][:, sel].mean(axis=1)
     sd_boot = ann_paths.std(ddof=1)
     se_an = analytic_forecast_se(fit, h)[sel].mean()
-    return {"fit": fit, "order_table": table, "horizon": fut, "point_path": pd.Series(point, index=fut),
+    return {"fit": fit, "order_table": table, "horizon": fut, "point_path": pd.Series(point, index=list(fut)),
             "annual_point": ann_point, "annual_boot_mean": ann_paths.mean(), "annual_boot_sd": sd_boot,
             "annual_analytic_se_log": se_an, "bootstrap": bs, "ann_paths": ann_paths,
             "param_sd_boot": bs["params"].std(axis=0, ddof=1), "param_se_asymptotic": np.sqrt(np.diag(fit.cov))}

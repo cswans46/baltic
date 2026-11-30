@@ -20,6 +20,10 @@ share of peak).  The expected-unserved-energy share eps = EUE / annual demand is
 with the inoperability input-output model (Haimes & Jiang 2001; Santos & Haimes 2004) or, alternatively,
 a direct cut of electricity final demand.
 
+Reference: Stephen, G. (2021) PRAS v0.6 Model Documentation, NREL/TP-5C00-79698 (convolution / non-sequential / sequential MC;
+regions, generators with transition probabilities, storages, interfaces).  Not implemented here: storage, line outages,
+multi-region network flow.  Python alternative: assetra (Bromley-Dulfano, Univ. of Michigan ASSET Lab).
+
 NOTE: PRAS itself (Julia) and its data were not reachable from the build environment; this is an
 independent Python implementation of the same sequential-Monte-Carlo method.  System data (capacities,
 FOR/MTTR, hourly profiles) must be supplied from ERAA / TSO adequacy reports / pras-linkage exports.
