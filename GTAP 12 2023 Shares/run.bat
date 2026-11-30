@@ -32,6 +32,7 @@ call python application.py
 if /i "%MODE%"=="build" goto end
 
 :scenarios
+if not exist "%DATA%" echo Folder %DATA% not found - create it and put the three downloads in it& goto end
 @ECHO ======= Running run_price_projection.py (ARIMA + wild bootstrap, 2030 price) ============
 call python run_price_projection.py --hicp "%HICP_XLSX%" --nrg "%NRG_XLSX%" --B 999 --out "%DATA%\price_projection_2030.json"
 @ECHO ======= Running adequacy_inputs.py ============

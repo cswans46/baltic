@@ -69,3 +69,39 @@ def load_pwt(path: str, codes=("EST", "LVA", "LTU"), first_year=1995) -> pd.Data
     p = pd.read_excel(path, sheet_name="Data")
     cols = ["countrycode", "year", "rgdpna", "rnna", "rkna", "csh_i", "delta", "labsh", "emp", "irr"]
     return p[p.countrycode.isin(codes) & (p.year >= first_year)][cols].reset_index(drop=True)
+
+
+def find_file(path: str, keyword: str, exclude=("capital_detail",)) -> str:
+    """
+    Resolve a data file. If `path` exists it is used; otherwise the folder of `path` is searched for an .xlsx whose name contains
+    `keyword` (Eurostat/PWT downloads carry names such as nrg_pc_204__custom_24540536_spreadsheet.xlsx). Several matches: the newest wins.
+    """
+    import glob, os
+    if os.path.isfile(path):
+        return path
+    folder = os.path.dirname(path) or "."
+    hits = [f for f in glob.glob(os.path.join(folder, "*.xlsx"))
+            if keyword.lower() in os.path.basename(f).lower() and not any(x in os.path.basename(f).lower() for x in exclude)
+            and not os.path.basename(f).startswith("~$")]
+    if not hits:
+        listing = sorted(os.listdir(folder)) if os.path.isdir(folder) else "(folder does not exist)"
+        raise FileNotFoundError(f"No file '{path}' and no .xlsx containing '{keyword}' in '{os.path.abspath(folder)}'. "
+                                f"Folder contents: {listing}")
+    hits.sort(key=os.path.getmtime, reverse=True)
+    print(f"Using {hits[0]} for '{keyword}'")
+    return hits[0]
+
+
+def find_files(path: str, keyword: str):
+    """All .xlsx files matching `keyword` in the folder of `path` (oldest first); falls back to `path` itself."""
+    import glob, os
+    if os.path.isfile(path) and not glob.glob(os.path.join(os.path.dirname(path) or ".", f"*{keyword}*.xlsx")):
+        return [path]
+    folder = os.path.dirname(path) or "."
+    hits = sorted([f for f in glob.glob(os.path.join(folder, "*.xlsx"))
+                   if keyword.lower() in os.path.basename(f).lower() and not os.path.basename(f).startswith("~$")],
+                  key=os.path.getmtime)
+    if not hits:
+        return [find_file(path, keyword)]
+    print(f"Using {len(hits)} file(s) for '{keyword}': {[os.path.basename(h) for h in hits]}")
+    return hits

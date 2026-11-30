@@ -117,9 +117,9 @@ def main():
             sd.to_csv(f"{a.out}/{c}_price_sd_bands.csv")
             S.monetary_block(c, T_bau=p["mean"]).to_csv(f"{a.out}/{c}_monetary_block_own_projection.csv")
         if a.pwt:
-            from eurostat_loader import load_pwt
+            from eurostat_loader import load_pwt, find_file
             from run_capital_projection import project_country
-            pw = load_pwt(a.pwt); d = pw[pw.countrycode == c].set_index("year").sort_index()
+            pw = load_pwt(find_file(a.pwt, "pwt11")); d = pw[pw.countrycode == c].set_index("year").sort_index()
             gYa = (bau.loc["OUTPUT", S.IOModel(bau).sectors].sum() / s0.loc["OUTPUT", S.IOModel(s0).sectors].sum()) ** (1 / 8) - 1
             kp = project_country(d, float(gYa)); kp.pop("path"); cap[c] = kp
             json.dump(cap, open(f"{a.out}/capital_projection.json", "w"), indent=1)

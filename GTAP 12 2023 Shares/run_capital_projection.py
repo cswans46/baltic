@@ -15,7 +15,7 @@ from __future__ import annotations
 import argparse, json
 import numpy as np, pandas as pd
 import capital_stock as C
-from eurostat_loader import load_pwt
+from eurostat_loader import load_pwt, find_file
 
 
 def project_country(d: pd.DataFrame, g: float | None = None, target: int = 2030) -> dict:
@@ -35,7 +35,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--pwt", required=True); ap.add_argument("--gY_json")
     ap.add_argument("--out", default="scenario_data/capital_2030.json"); ap.add_argument("--target", type=int, default=2030)
     a = ap.parse_args()
-    pw = load_pwt(a.pwt)
+    pw = load_pwt(find_file(a.pwt, "pwt11"))
     gY = json.load(open(a.gY_json)) if a.gY_json else {}
     out, rows = {}, []
     for c, d in pw.groupby("countrycode"):

@@ -14,7 +14,7 @@ vintage-V projection (data truncated at the end of year V; default 2023) used fo
 import argparse, json
 import numpy as np, pandas as pd
 import electricity_price_model as E
-from eurostat_loader import load_eurostat_xlsx, household_series, load_hicp_xlsx
+from eurostat_loader import load_eurostat_xlsx, household_series, load_hicp_xlsx, find_file, find_files
 
 GEO = ["EE", "LV", "LT"]; CC = {"EE": "EST", "LV": "LVA", "LT": "LTU"}
 THESIS_T2030 = {"EE": 0.2746, "LV": 0.2733, "LT": 0.2544}
@@ -49,7 +49,9 @@ def _h_semi(index, target):
 
 
 def run(args):
-    hh = household_series([load_eurostat_xlsx(args.nrg)])
+    args.hicp = find_file(args.hicp, "prc_hicp")
+    # every nrg_pc_204 download in the folder is read (e.g. a long custom extract and the 2021+ default view); duplicates are dropped
+    hh = household_series([load_eurostat_xlsx(f) for f in find_files(args.nrg, "nrg_pc_204")])
     hicp = load_hicp_xlsx(args.hicp)
     out = {"meta": {"B": args.B, "bootstrap": args.kind, "vintage": args.vintage, "target": args.year}}
     for g in GEO:
