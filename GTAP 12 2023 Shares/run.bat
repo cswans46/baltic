@@ -15,8 +15,9 @@ set NRG_XLSX=%DATA%\nrg_pc_204.xlsx
 set HICP_XLSX=%DATA%\prc_hicp_midx.xlsx
 set PWT_XLSX=%DATA%\pwt110.xlsx
 set RESULTS=scenario_results
-REM  optional JSON with the adequacy output (eps per country) - leave empty to skip
-set ADEQUACY_JSON=
+REM  adequacy: unserved-energy share per country from published shortfalls (adequacy_inputs.py; --case baseline|stress|severe)
+set ADEQUACY_CASE=baseline
+set ADEQUACY_JSON=%DATA%\adequacy_eps.json
 
 if /i "%MODE%"=="scenarios" goto scenarios
 goto application
@@ -33,9 +34,10 @@ if /i "%MODE%"=="build" goto end
 :scenarios
 @ECHO ======= Running run_price_projection.py (ARIMA + wild bootstrap, 2030 price) ============
 call python run_price_projection.py --hicp "%HICP_XLSX%" --nrg "%NRG_XLSX%" --B 999 --out "%DATA%\price_projection_2030.json"
+@ECHO ======= Running adequacy_inputs.py ============
+call python adequacy_inputs.py --case %ADEQUACY_CASE% --out "%ADEQUACY_JSON%"
 @ECHO ======= Running run_scenarios.py ============
-set ADE=
-if not "%ADEQUACY_JSON%"=="" set ADE=--adequacy_json "%ADEQUACY_JSON%"
+set ADE=--adequacy_json "%ADEQUACY_JSON%"
 call python run_scenarios.py --tables_dir "%IO_ROOT%\Disaggregated IO" --out "%RESULTS%" --price_json "%DATA%\price_projection_2030_for_scenarios.json" --pwt "%PWT_XLSX%" %ADE%
 @ECHO ======= Recreating article / thesis tables and figures ============
 call python reproduce_articles\make_tables_figures.py --results "%RESULTS%" --out reproduce_articles\output

@@ -75,6 +75,13 @@ multi-region network flow, which matter for the synchronised Baltic system and f
 alternative is \texttt{assetra} \citep{Assetra} (Monte Carlo state sampling, storage dispatch, ELCC); the pan-European reference is the ERAA
 \citep{ERAA}. The SESIT \texttt{pras-linkage} repository named in the project brief could not be located by web search and its content
 is therefore not used.
+\paragraph{Published inadequacy figures (\texttt{adequacy\_inputs.py}).} The abstract states only the criteria, so the estimates come from TSO and ENTSO-E publications
+(figures transcribed from the cited documents; verify against the originals). \emph{Estonia:} Elering's December 2025 security-of-supply report puts the dispatchable-capacity need at
+1\,200/1\,300/2\,100 MW in 2028/2030/2035 against 851/751/976 MW secured by the market alone, a shortfall of 349/549/1\,124 MW (2030: 42\% of the need). \emph{Latvia:} ERAA 2024 reports LOLE only in 2035
+(0.3 h/yr, inside the 3 h standard), so the baseline inadequacy is zero; the stress case uses AST's EU2030 scenario deficit (349--617 MW). \emph{Lithuania:} the Litgrid/Artelys national assessment finds the central
+scenario above 8 h from 2030 and 0.4 GW of remedial capacity needed (0.8 GW with HVDC outages, up to 2.6 GW with long outages); ERAA 2025 has Lithuanian LOLE peaking at 35.6--47.0 h in 2033.
+With the standards' LOLE hours as parameters, $\epsilon=\mathrm{LOLE}\times\text{shortfall}/(8760\times\bar L)$ ($\bar L$ = average load from the 2022 electricity balance), giving 0.058\% (EE), 0\% (LV) and 0.026\% (LT)
+in the baseline case. These shares are small, so the output losses of the adequacy scenario are small too; \texttt{--case stress|severe} scales them up.
 \paragraph{Data limitation.} PRAS (Julia) and pras-linkage/ERAA data were not reachable in the build environment; \texttt{adequacy.py} is an independent Python
 implementation and requires unit, outage and hourly-profile inputs from ERAA, the TSOs (Elering, AST, Litgrid) or pras-linkage exports.
 The demo fixture in the module is synthetic and carries no Baltic information.
@@ -92,6 +99,9 @@ The demo fixture in the module is synthetic and carries no Baltic information.
 \end{itemize}
 
 \begin{thebibliography}{99}
+\bibitem[Elering(2025)]{Elering2025} Elering (2025). \emph{Security of supply report}, December 2025 (as reported by ERR News, 9 Dec 2025, news.err.ee/1609880713). [verify against the report]
+\bibitem[AST(2025)]{AST2025} Augstsprieguma tīkls (2025). \emph{Transmission System Operator's Annual Report 2025}, pp.\,12--17, 26--28.
+\bibitem[Litgrid/Artelys]{Litgrid} Litgrid / Artelys. National Resource Adequacy and Flexibility Needs Assessment for Lithuania, artelys.com/news/lithuania-energy-security-nraa-fna. [verify against the report]
 \bibitem[Berlemann \& Wessel\"ohft(2014)]{Berlemann2014} Berlemann, M., \& Wessel\"ohft, J.-E. (2014). Estimating aggregate capital stocks using the perpetual inventory method. \emph{Review of Economics}, 65(1). [verify]
 \bibitem[Billinton \& Allan(1996)]{BillintonAllan1996} Billinton, R., \& Allan, R. N. (1996). \emph{Reliability Evaluation of Power Systems}, 2nd ed. Plenum.
 \bibitem[Box \& Jenkins(1976)]{BoxJenkins1976} Box, G. E. P., \& Jenkins, G. M. (1976). \emph{Time Series Analysis: Forecasting and Control}. Holden-Day.

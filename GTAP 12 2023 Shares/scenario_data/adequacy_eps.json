@@ -1,0 +1,23 @@
+{
+ "EST": {
+  "eps": 0.0005789103690685413,
+  "shortfall_MW": 549.0,
+  "lole_h": 9.0,
+  "avg_load_MW": 974.3150684931506,
+  "margin_shortfall_share_of_need": 0.42230769230769233
+ },
+ "LVA": {
+  "eps": 0.0,
+  "shortfall_MW": 0.0,
+  "lole_h": 3.0,
+  "avg_load_MW": 838.1278538812785,
+  "margin_shortfall_share_of_need": null
+ },
+ "LTU": {
+  "eps": 0.00025583626479053407,
+  "shortfall_MW": 400.0,
+  "lole_h": 8.0,
+  "avg_load_MW": 1427.853881278539,
+  "margin_shortfall_share_of_need": null
+ }
+}
