@@ -200,3 +200,23 @@ output losses) and `reproduce_articles\make_tables_figures.py`. Results go to `s
 `reproduce_articles\output\`. Adequacy: `adequacy.py` needs system data (units, outage rates, hourly profiles); write the resulting
 unserved-energy share per country to a JSON `{"EST": {"eps": 0.001}, ...}` and set `ADEQUACY_JSON` in `run.bat`.
 Tests: `python test_scenarios.py`. Methodology: `ISIE 2027\Appendix\methodology_appendix_scenarios.tex`.
+
+### Validating against the thesis
+
+`python validate_against_thesis.py --results scenario_results --tables_dir "<IO_ROOT>\Disaggregated IO" --out validation_report`
+(also called at the end of `run.bat`). It compares the model with the numbers printed in the thesis and writes
+`validation_report/validation_report.csv` and `.md`; `--strict` returns exit code 1 on any FAIL.
+
+| layer | what | needs |
+|---|---|---|
+| A | Table 4/6 shares vs levels, RES-E+ uplift, Table C6 weighted shocks, Table 14 costs/subsidies, baseline tariff replication (0.2746/0.2733/0.2544) | nothing (repo parameters; optional price json) |
+| B | Table 7 and 8 (output, GDP, employment), emissions (Fig. 7/8), Table 12, Table 13 (S4), Fig. 12 dHPI, Fig. 13 top sector | `scenario_results/*.csv` |
+| C | Table 6 demand levels and shares rebuilt from the 2030 BAU table | `--tables_dir` |
+
+Status: PASS within tolerance (`--rel_tol` % for levels, `--pp_tol` percentage points, `--ratio_tol` for ratios);
+WARN within 3x tolerance, a known thesis inconsistency (Lithuania Table C6 P3/P4; Estonia S4 coefficient 20 % vs 40 %)
+or a quantity that depends on inputs outside this repository (2030 BAU levels, employment coefficients, direct/indirect
+split definition); FAIL otherwise; N/A when the result file or column is missing (employment is N/A until employment
+coefficients are supplied). Not validated because the thesis prints no number: P1/P2 dHPI except the quoted ones,
+SD-band, capital and adequacy extensions (these are new, not in the thesis).
+Test: `python test_validation.py`.

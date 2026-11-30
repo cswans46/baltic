@@ -32,7 +32,6 @@ call python application.py
 if /i "%MODE%"=="build" goto end
 
 :scenarios
-if not exist "%DATA%" echo Folder %DATA% not found - create it and put the three downloads in it& goto end
 @ECHO ======= Running run_price_projection.py (ARIMA + wild bootstrap, 2030 price) ============
 call python run_price_projection.py --hicp "%HICP_XLSX%" --nrg "%NRG_XLSX%" --B 999 --out "%DATA%\price_projection_2030.json"
 @ECHO ======= Running adequacy_inputs.py ============
@@ -40,6 +39,8 @@ call python adequacy_inputs.py --case %ADEQUACY_CASE% --out "%ADEQUACY_JSON%"
 @ECHO ======= Running run_scenarios.py ============
 set ADE=--adequacy_json "%ADEQUACY_JSON%"
 call python run_scenarios.py --tables_dir "%IO_ROOT%\Disaggregated IO" --out "%RESULTS%" --price_json "%DATA%\price_projection_2030_for_scenarios.json" --pwt "%PWT_XLSX%" %ADE%
+@ECHO ======= Validating results against the thesis ============
+call python validate_against_thesis.py --results "%RESULTS%" --tables_dir "%IO_ROOT%\Disaggregated IO" --price_json "%DATA%\price_projection_2030.json" --out validation_report
 @ECHO ======= Recreating article / thesis tables and figures ============
 call python reproduce_articles\make_tables_figures.py --results "%RESULTS%" --out reproduce_articles\output
 
