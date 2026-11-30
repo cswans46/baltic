@@ -1,0 +1,98 @@
+% Methodology appendix - Scenarios section.  Add to the paper (\input) or merge into the existing appendix.
+% Citations were compiled from the authors' knowledge of the literature without live database access:
+% every entry marked [verify] must be checked against the publisher record before submission.
+\section{Appendix D. Scenario design, price projection, capital and adequacy extensions}
+
+\subsection{D.1 Scenarios inherited from the baseline study}
+All quantity scenarios use the domestic Leontief system $x=(I-A)^{-1}y$ \citep{Leontief1936,MillerBlair2009}
+with $A$ the domestic coefficient matrix of the disaggregated, RAS-balanced table (13 GTAP-Power activities, 2022 and 2030
+BAU). Scenarios are defined in \texttt{scenarios.py}.
+\begin{description}
+\item[S0/S1] 2022 observed table and 2030 BAU: final demand and industry columns grown with the cumulative factors of
+ Table C1 and re-balanced with RAS after projection; every generating technology takes the electricity factor, gas-steam-air
+ conditioning (GDT) takes its own factor.
+\item[S2 RES-E] Following the substitution logic of \citet{Kamidelivand2018}, domestic final demand for electricity is
+ reallocated between wind, solar PV, hydropower and ``other'' so that the shares equal Table~4; the electricity total is
+ unchanged. Within a group demand is split in proportion to the technologies' current demand.
+\item[S3 RES-E+] S2 plus a reduction of gas/steam final demand of 10/15/20\% (EE/LV/LT, Table C3) transferred to
+ renewables pro rata to their S2 shares. Recomputing Table~4 from this rule reproduces the published RES-E+ shares to
+ $\pm0.15$ pt provided Latvian hydropower (``existing capacity maintained'') is excluded from the receiving groups.
+\item[S4] S2 with the import coefficients of the electricity sectors reduced by 40/27/50\% (EE/LV/LT), applied to all
+ electricity sectors or to renewable ones only (Eq.~74 of the thesis). The article's Table~C4 prints $-20\%$ for Estonia while
+ the text and the thesis (Appendix 11.2) give $-40\%$; the code uses 40\% and keeps 20\% as an alternative.
+\item[P0--P4] Exogenous tariff shocks $p_k=1+\delta_k$ (Table~C5) in the price model $p=(I-A')^{-1}v$
+ \citep{MillerBlair2009,Llop2020}; household price index $HPI=\sum_i w_ip_i$, direct and indirect components.
+ P1 uses BAU household weights, P2--P4 the RES-E weights. Monetary block: $\Delta E_s=(T_s-T_{BAU})Q_h$, subsidy
+ $=\Delta E_s\cdot HH_{poverty}$ (thesis Eq.~60--64).
+\end{description}
+\paragraph{Validation.} With the printed Table~4 shares, the weighted tariff shocks of Table~C6 are reproduced to
+$\le0.13$ pt for all cases except Lithuania P3/P4, where the printed $11.83/-5.83\%$ imply a 20\% conventional share whereas
+Table~4 gives 4.0\% (recomputed $9.43/-8.23\%$). The scenario tariffs and the per-household costs of thesis Table~14 are
+reproduced to within rounding from the printed shocks (\texttt{test\_scenarios.py}). This discrepancy should be
+resolved by the authors before the Lithuanian P3/P4 figures are reported.
+
+\subsection{D.2 Electricity price projection and SD-band scenarios}
+\paragraph{Baseline replicated.} The thesis projects the household tariff (Eurostat nrg\_pc\_204, band DC, all taxes, 2015--2025,
+2022--23 excluded) with a linear trend to 2030 (\texttt{thesis\_trend\_projection}).
+\paragraph{Own projection.} We model $y_t=\ln P_t$ as ARIMA$(p,d,q)$, $\phi(L)(\Delta^dy_t-c-x_t'\beta)=\theta(L)\varepsilon_t$ with orders chosen
+by BIC on $p,q\le3$ and $d$ by an augmented Dickey--Fuller test \citep{BoxJenkins1976,Schwarz1978,DickeyFuller1979,HyndmanKhandakar2008}.
+The long monthly retail series is the Eurostat HICP electricity index (CP0451, monthly from 1996/97) anchored to the
+Eurostat band-DC EUR/kWh level; day-ahead wholesale prices (ENTSO-E) serve as a secondary series. Exogenous drivers
+established in the price-forecasting literature \citep{Weron2014} -- gas (TTF), carbon (EUA), hydro/wind availability and demand -- can enter as $x_t$ when future paths are available.
+Estimation is by conditional sum of squares with covariance $\hat\sigma^2(J'J)^{-1}$ from the Gauss--Newton Jacobian.
+\paragraph{Wild bootstrap (self-coded).} Following \citet[Sec.~4.6]{DavidsonMacKinnon2004} (bootstrap DGP built from the fitted model and the
+wild bootstrap of \citealt{Wu1986,Liu1988,Mammen1993}) each replicate sets $\varepsilon^*_t=s\,\hat\varepsilon_t v_t$ with $v_t$ Rademacher ($F_2$)
+or Mammen ($F_1$), $E v=0,Ev^2=1$, $s=\sqrt{n/(n-k)}$; rebuilds $y^*$ recursively, re-estimates the model and simulates the path to 2030.
+For ARMA models the wild scheme is justified by its robustness to unknown heteroskedasticity \citep{GoncalvesKilian2004}; forecast
+paths include parameter and innovation uncertainty as in \citet{Thombs1990,Pascual2004}. The reported SD is that of the
+2030 annual mean price over replicates; the analytic innovation-only standard error from the $\psi$-weights is reported for comparison.
+\paragraph{SD bands.} $\bar p_{2030}\pm k\,\hat\sigma$, $k=1,2,3$. Each deviation $\delta_k=\pm k\hat\sigma/\bar p$ is imposed as an exogenous
+price change on all generating technologies of the price model; the household price-index multiplier $m=\Delta HPI/\delta$ (direct and indirect parts) is then applied to
+our projected 2030 price. Because the price model is linear, $m$ is independent of $k$.
+\emph{Alternative:} Normal bands understate asymmetry of a log-price; percentile bands of the bootstrap distribution are written by the same routine.
+
+\subsection{D.3 Capital stock and capital-constrained growth}
+Capital is projected from AMECO/Eurostat/PWT inputs with three candidates -- perpetual inventory (PIM) with estimated depreciation and
+investment ratio \citep{Berlemann2014,Kamps2006,Feenstra2015,Havik2014}, a constant capital--output ratio, and a log trend -- and the model with the lowest
+rolling-origin pseudo-out-of-sample MAPE per country is used (\texttt{capital\_stock.py}). The sensitivity scales every sector's growth factor by
+$\min\{1,(\kappa/g_Y)^{\alpha}\}$, $\kappa=K_{2030}/K_{2022}$, $\alpha$ the capital income share (default 0.35; \citealt{Caselli2005} for the growth-accounting convention),
+mimicking insufficient investment capital for the build-out.
+
+\subsection{D.4 Resource adequacy: PRM and LOLE}
+\texttt{adequacy.py} implements sequential Monte Carlo adequacy assessment in the manner of PRAS \citep{PRAS} and standard reliability
+theory \citep{BillintonAllan1996}: each unit is a two-state Markov chain with forced-outage rate and repair time; demand, wind and solar are sampled jointly by
+weather year. LOLE is the expected number of shortfall hours; EUE the expected unserved energy. Reliability criteria enter as parameters:
+Estonia a 10\% capacity margin (deterministic), Latvia LOLE $\le3$ h/yr, Lithuania LOLE $\le8$ h/yr. Capacity inadequacy is the perfectly firm capacity needed to meet the criterion.
+The planning-reserve-margin sensitivity re-runs LOLE and EUE at PRM $=0$--20\%. The unserved-energy share $\epsilon=\mathrm{EUE}/D$ is mapped to the economy through the
+inoperability input--output model \citep{HaimesJiang2001,Santos2004}, $q=(I-A^*)^{-1}c^*$ with $A^*=\hat x^{-1}A\hat x$ and $c^*=\epsilon$ on electricity sectors, and alternatively as a cut in electricity final demand.
+\paragraph{Data limitation.} PRAS (Julia) and pras-linkage/ERAA data were not reachable in the build environment; \texttt{adequacy.py} is an independent Python
+implementation and requires unit, outage and hourly-profile inputs from ERAA, the TSOs (Elering, AST, Litgrid) or pras-linkage exports.
+The demo fixture in the module is synthetic and carries no Baltic information.
+
+\begin{thebibliography}{99}
+\bibitem[Berlemann \& Wessel\"ohft(2014)]{Berlemann2014} Berlemann, M., \& Wessel\"ohft, J.-E. (2014). Estimating aggregate capital stocks using the perpetual inventory method. \emph{Review of Economics}, 65(1). [verify]
+\bibitem[Billinton \& Allan(1996)]{BillintonAllan1996} Billinton, R., \& Allan, R. N. (1996). \emph{Reliability Evaluation of Power Systems}, 2nd ed. Plenum.
+\bibitem[Box \& Jenkins(1976)]{BoxJenkins1976} Box, G. E. P., \& Jenkins, G. M. (1976). \emph{Time Series Analysis: Forecasting and Control}. Holden-Day.
+\bibitem[Caselli(2005)]{Caselli2005} Caselli, F. (2005). Accounting for cross-country income differences. In \emph{Handbook of Economic Growth}, vol.~1A. Elsevier.
+\bibitem[Davidson \& MacKinnon(2004)]{DavidsonMacKinnon2004} Davidson, R., \& MacKinnon, J. G. (2004). \emph{Econometric Theory and Methods}. Oxford University Press (course edition: russell-davidson.research.mcgill.ca/e662/Ectsbook.pdf). Section numbers [verify].
+\bibitem[Dickey \& Fuller(1979)]{DickeyFuller1979} Dickey, D. A., \& Fuller, W. A. (1979). Distribution of the estimators for autoregressive time series with a unit root. \emph{JASA}, 74(366).
+\bibitem[Feenstra et al.(2015)]{Feenstra2015} Feenstra, R. C., Inklaar, R., \& Timmer, M. P. (2015). The next generation of the Penn World Table. \emph{American Economic Review}, 105(10).
+\bibitem[Gon\c{c}alves \& Kilian(2004)]{GoncalvesKilian2004} Gon\c{c}alves, S., \& Kilian, L. (2004). Bootstrapping autoregressions with conditional heteroskedasticity of unknown form. \emph{Journal of Econometrics}, 123(1).
+\bibitem[Haimes \& Jiang(2001)]{HaimesJiang2001} Haimes, Y. Y., \& Jiang, P. (2001). Leontief-based model of risk in complex interconnected infrastructures. \emph{Journal of Infrastructure Systems}, 7(1).
+\bibitem[Havik et al.(2014)]{Havik2014} Havik, K., et al. (2014). The production function methodology for calculating potential growth rates and output gaps. European Economy Economic Papers 535. [verify authors]
+\bibitem[Hyndman \& Khandakar(2008)]{HyndmanKhandakar2008} Hyndman, R. J., \& Khandakar, Y. (2008). Automatic time series forecasting: the forecast package for R. \emph{Journal of Statistical Software}, 27(3).
+\bibitem[Kamidelivand et al.(2018)]{Kamidelivand2018} As cited in the baseline article (reference list).
+\bibitem[Kamps(2006)]{Kamps2006} Kamps, C. (2006). New estimates of government net capital stocks for 22 OECD countries, 1960--2001. \emph{IMF Staff Papers}, 53(1).
+\bibitem[Leontief(1936)]{Leontief1936} Leontief, W. (1936). Quantitative input and output relations in the economic systems of the United States. \emph{Review of Economics and Statistics}, 18(3).
+\bibitem[Liu(1988)]{Liu1988} Liu, R. Y. (1988). Bootstrap procedures under some non-i.i.d. models. \emph{Annals of Statistics}, 16(4).
+\bibitem[Llop(2020)]{Llop2020} As cited in the baseline article (reference list).
+\bibitem[Mammen(1993)]{Mammen1993} Mammen, E. (1993). Bootstrap and wild bootstrap for high dimensional linear models. \emph{Annals of Statistics}, 21(1).
+\bibitem[Miller \& Blair(2009)]{MillerBlair2009} Miller, R. E., \& Blair, P. D. (2009). \emph{Input--Output Analysis: Foundations and Extensions}, 2nd ed. Cambridge University Press.
+\bibitem[NREL(PRAS)]{PRAS} Probabilistic Resource Adequacy Suite (PRAS), National Laboratory of the Rockies/NREL. github.com/NatLabRockies/PRAS. Methodology paper to be cited from the repository's reference list [verify].
+\bibitem[Pascual et al.(2004)]{Pascual2004} Pascual, L., Romo, J., \& Ruiz, E. (2004). Bootstrap predictive inference for ARIMA processes. \emph{Journal of Time Series Analysis}, 25(4).
+\bibitem[Santos \& Haimes(2004)]{Santos2004} Santos, J. R., \& Haimes, Y. Y. (2004). Modeling the demand reduction input-output (I-O) inoperability due to terrorism of interconnected infrastructures. \emph{Risk Analysis}, 24(6).
+\bibitem[Schwarz(1978)]{Schwarz1978} Schwarz, G. (1978). Estimating the dimension of a model. \emph{Annals of Statistics}, 6(2).
+\bibitem[Thombs \& Schucany(1990)]{Thombs1990} Thombs, L. A., \& Schucany, W. R. (1990). Bootstrap prediction intervals for autoregression. \emph{JASA}, 85(410).
+\bibitem[Weron(2014)]{Weron2014} Weron, R. (2014). Electricity price forecasting: a review of the state-of-the-art with a look into the future. \emph{International Journal of Forecasting}, 30(4).
+\bibitem[Wu(1986)]{Wu1986} Wu, C. F. J. (1986). Jackknife, bootstrap and other resampling methods in regression analysis. \emph{Annals of Statistics}, 14(4).
+\end{thebibliography}
