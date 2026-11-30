@@ -220,3 +220,12 @@ split definition); FAIL otherwise; N/A when the result file or column is missing
 coefficients are supplied). Not validated because the thesis prints no number: P1/P2 dHPI except the quoted ones,
 SD-band, capital and adequacy extensions (these are new, not in the thesis).
 Test: `python test_validation.py`.
+
+### Generation-weighted average electricity price deviation
+
+`scenarios.generation_weighted_tariff_shock(bau, country, scenario)` computes dT = sum_k w_k dp_k over each GTAP-Power
+generating technology (T&D and gas/steam excluded), w_k = technology k's share of generation (gross output; P1 from the
+BAU table, P2-P4 from the RES-E table via the Leontief inverse), dp_k the Table C5 deviation (hydro 0).
+`run_scenarios.py` writes `{C}_generation_weights.csv` and `{C}_monetary_block_generation_weighted.csv`, and the
+"own projection" monetary block now uses these weights. The thesis' four-group version (Table C6) stays in
+`{C}_monetary_block_paper_inputs.csv` for validation.

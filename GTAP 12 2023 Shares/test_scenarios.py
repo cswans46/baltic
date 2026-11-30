@@ -120,3 +120,12 @@ with tempfile.TemporaryDirectory() as d:
     R.main()
     assert len(os.listdir(f"{d}/out")) >= 3 * 8
 print("GLUE TESTS PASSED")
+
+# ---- generation-weighted average price deviation (technology by technology)
+for c in S.COUNTRIES:
+    for sc in ("P1", "P2", "P3", "P4"):
+        g = S.generation_weighted_tariff_shock(T, c, sc)
+        assert abs(g["weights"].sum() - 1) < 1e-12 and "TnD" not in g["weights"].index
+        lo, hi = g["shocks"].min(), g["shocks"].max()
+        assert lo - 1e-9 <= g["dT_pct"] <= hi + 1e-9
+print("generation-weighted shock tests passed")

@@ -111,11 +111,15 @@ def main():
         ps, pr = S.run_price_set(bau, c)
         ps.to_csv(f"{a.out}/{c}_price_scenarios.csv"); pr.to_csv(f"{a.out}/{c}_price_by_sector.csv")
         S.monetary_block(c).to_csv(f"{a.out}/{c}_monetary_block_paper_inputs.csv")
+        gw = {sc: S.generation_weighted_tariff_shock(bau, c, sc) for sc in ("P1", "P2", "P3", "P4")}
+        pd.DataFrame({sc: g["weights"] for sc, g in gw.items()}).to_csv(f"{a.out}/{c}_generation_weights.csv")
+        dT_gen = {sc: g["dT_pct"] for sc, g in gw.items()}
+        S.monetary_block(c, dT_pct=dT_gen).to_csv(f"{a.out}/{c}_monetary_block_generation_weighted.csv")
         if c in price:
             p = price[c]
             sd = price_sd_scenarios(bau, c, p["mean"], p["sd"], S.TABLE_C6["kWh_hh"][c])
             sd.to_csv(f"{a.out}/{c}_price_sd_bands.csv")
-            S.monetary_block(c, T_bau=p["mean"]).to_csv(f"{a.out}/{c}_monetary_block_own_projection.csv")
+            S.monetary_block(c, T_bau=p["mean"], dT_pct=dT_gen).to_csv(f"{a.out}/{c}_monetary_block_own_projection.csv")
         if a.pwt:
             from eurostat_loader import load_pwt, find_file
             from run_capital_projection import project_country

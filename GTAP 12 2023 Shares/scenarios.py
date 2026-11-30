@@ -350,6 +350,24 @@ def weighted_tariff_shock(country: str, scenario: str, shares_pct: dict | None =
     return float(theta @ d)
 
 
+def generation_weighted_tariff_shock(bau: pd.DataFrame, country: str, scenario: str) -> dict:
+    """
+    Average electricity price deviation weighted by generation, technology by technology:
+        dT_s = sum_k w_k dp_k,   w_k = x_k / sum_j x_j   over generating activities k (GDT and T&D excluded)
+    with dp_k the Table C5 deviation of technology k (hydro 0) and x_k its gross output under the scenario's
+    final demand (P1: BAU table; P2-P4: RES-E table, output from the Leontief inverse).  Unlike
+    `weighted_tariff_shock` (four group shares of Table 4), this uses every GTAP-Power technology separately.
+    Returns {"dT_pct", "weights" (Series), "shocks" (Series, %)}.
+    """
+    tab = bau if scenario == "P1" else scenario_table(bau, country, "S2")
+    m = IOModel(tab)
+    x = m.output(m.final_demand(tab))
+    techs = [t for t in generation_techs(tab) if t != "TnD"]
+    w = x[techs] / x[techs].sum()
+    dp = pd.Series(tariff_shocks(country, scenario, techs)).reindex(techs).fillna(0.0) * 100
+    return {"dT_pct": float((w * dp).sum()), "weights": w, "shocks": dp}
+
+
 def monetary_block(country: str, T_bau: float | None = None, kwh_hh: float | None = None,
                    dT_pct: dict | None = None) -> pd.DataFrame:
     """Thesis Eq. 61-64: scenario tariffs, extra annual household bill, subsidy for at-risk households."""
