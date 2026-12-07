@@ -113,6 +113,11 @@ def load_tim(path: str, year: int = 2022) -> pd.DataFrame:
         mask &= df[c_cp].astype(str).str.upper().str.split(":").str[0].str.strip().isin(["W", "WLD", "WORLD"]) | df[c_cp].astype(str).str.contains("World", case=False)
     if c_unit:
         mask &= ~df[c_unit].astype(str).str.contains("thousand|index|percent|%", case=False)
+    if c_unit and df[c_unit].astype(str).str.contains("PT_EMP|percent", case=False).all():
+        raise ValueError("TiM file holds only percentage indicators (e.g. FFD_DEM 'employment embodied in foreign final demand'); "
+                         "download the employment LEVELS by activity (Measure = Employment, Unit = persons/thousands) instead")
+    if c_meas and not df[c_meas].astype(str).str.contains("^EMP|^EMPN|Employment$|^Employment ", case=False, regex=True).any():
+        raise ValueError(f"TiM file has no plain employment measure; measures found: {sorted(df[c_meas].astype(str).unique())[:6]}")
     d = d[mask].groupby(["country", "activity"], as_index=False).value.first()
     if d.empty:
         raise ValueError("TiM file: no rows left after filtering (year / measure / counterpart / unit)")

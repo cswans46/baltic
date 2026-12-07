@@ -217,7 +217,7 @@ def layer_b(R: Report, results):
                 for k in ("output", "GDP", "employment"):
                     a, p = T8[c][sc][k]
                     base, new = _val(q, "S1", k), _val(q, row, k)
-                    dv = None if base is None or new is None else new - base
+                    dv = None if not base or new is None else new - base
                     pv = None if dv is None else dv / base * 100
                     flip = dv is not None and abs(a) > 0.05 and np.sign(dv) != np.sign(a)
                     nt = ("SIGN DIFFERS from the thesis: the effect of moving final demand between technologies is set by their "

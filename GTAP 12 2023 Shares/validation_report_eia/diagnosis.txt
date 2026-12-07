@@ -74,6 +74,10 @@ P1         1.015     0.652       0.364
 P2         0.529     0.460       0.069
 P3         1.047     0.614       0.433
 P4        -0.011    -0.305       0.294
+   balance check 2022: x=L*y / table OUTPUT on D35 activities -> {'NuclearBL': nan, 'CoalBL': 2.479, 'GasBL': 2.297, 'WindBL': 1.846, 'HydroBL': 1.707, 'OilBL': 0.416, 'OtherBL': 0.564, 'GasP': nan, 'HydroP': nan, 'OilP': 0.415, 'SolarP': 1.593, 'GDT': 1.033}
+   2022: emissions with x=L*y = 17.298 Mt vs table OUTPUT 7.820 Mt
+   balance check 2030BAU: x=L*y / table OUTPUT on D35 activities -> {'NuclearBL': nan, 'CoalBL': 2.477, 'GasBL': 2.292, 'WindBL': 1.844, 'HydroBL': 1.705, 'OilBL': 0.413, 'OtherBL': 0.561, 'GasP': nan, 'HydroP': nan, 'OilP': 0.412, 'SolarP': 1.591, 'GDT': 1.039}
+   2030BAU: emissions with x=L*y = 24.868 Mt vs table OUTPUT 11.064 Mt
 
 -- emissions by block (Mt CO2e)
                         2022_Mt  2030BAU_Mt  2030_with_2022_intensities_Mt
@@ -171,6 +175,10 @@ P1         0.222      0.12       0.102
 P2         0.375      0.24       0.135
 P3         0.497      0.26       0.237
 P4        -0.253     -0.22      -0.033
+   balance check 2022: x=L*y / table OUTPUT on D35 activities -> {'NuclearBL': nan, 'CoalBL': 0.015, 'GasBL': 1.741, 'WindBL': 1.396, 'HydroBL': 1.318, 'OilBL': nan, 'OtherBL': 0.344, 'GasP': 1.761, 'HydroP': nan, 'OilP': 1.403, 'SolarP': 1.254, 'GDT': 0.91}
+   2022: emissions with x=L*y = 1.641 Mt vs table OUTPUT 1.480 Mt
+   balance check 2030BAU: x=L*y / table OUTPUT on D35 activities -> {'NuclearBL': nan, 'CoalBL': 0.015, 'GasBL': 1.74, 'WindBL': 1.396, 'HydroBL': 1.318, 'OilBL': nan, 'OtherBL': 0.343, 'GasP': 1.76, 'HydroP': nan, 'OilP': 1.403, 'SolarP': 1.254, 'GDT': 0.916}
+   2030BAU: emissions with x=L*y = 2.435 Mt vs table OUTPUT 2.175 Mt
 
 -- emissions by block (Mt CO2e)
                         2022_Mt  2030BAU_Mt  2030_with_2022_intensities_Mt
