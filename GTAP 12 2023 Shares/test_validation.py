@@ -27,3 +27,23 @@ assert os.path.exists(f"{out}/validation_report.md")
 # strict mode flags the (meaningless) toy results as failures
 assert V.main(["--results", res, "--out", out, "--price_json", "none", "--strict"]) == 1
 print("validation tests passed")
+
+# ---- diagnose_results.py runs on the toy tables
+import diagnose_results as D
+d = tempfile.mkdtemp()
+for c in S.COUNTRIES:
+    ts.T.to_csv(f"{d}/{c}2022_x_disaggregated.csv"); ts.T.to_csv(f"{d}/{c}2022_x_disaggregated_2030BAU.csv")
+    em = pd.DataFrame([ts.T.loc["OUTPUT"] * 0.1], index=["GHG"])
+    em.to_csv(f"{d}/{c}2022_x_emissions_2022.csv"); em.to_csv(f"{d}/{c}2022_x_emissions_2030BAU.csv")
+import contextlib, io
+with contextlib.redirect_stdout(io.StringIO()):
+    assert D.main(["--tables_dir", d, "--out", d + "/o"]) == 0
+assert os.path.exists(f"{d}/o/EST_diag_table8_channels.csv")
+t8 = pd.read_csv(f"{d}/o/EST_diag_table8_channels.csv")
+# decomposition reproduces the model's own change in output
+m = S.IOModel(ts.T); y1 = m.final_demand(ts.T); y2 = m.final_demand(S.scenario_table(ts.T, "EST", "S2"))
+assert abs(t8[(t8.scenario == "S2") & t8.structure.str.startswith("GTAP")].d_output.sum() - (m.output(y2).sum() - m.output(y1).sum())) < 1e-6
+# T&D handling: P4 must fall when renewables get cheaper and the RES-E weights are used
+ps, _ = S.run_price_set(ts.T, "EST", tnd_mode="average")
+assert ps.loc["P4", "dHPI_%"] < ps.loc["P1", "dHPI_%"]
+print("diagnose tests passed")

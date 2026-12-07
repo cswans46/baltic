@@ -14,9 +14,15 @@ set DATA=scenario_data
 set NRG_XLSX=%DATA%\nrg_pc_204.xlsx
 set HICP_XLSX=%DATA%\prc_hicp_midx.xlsx
 set PWT_XLSX=%DATA%\pwt110.xlsx
+REM  OECD Trade in Employment 2025 (CSV from data-explorer.oecd.org, see employment.py); optional, employment is skipped if missing
+set TIM_FILE=%DATA%\tim
 set RESULTS=scenario_results
 REM  adequacy: unserved-energy share per country from published shortfalls (adequacy_inputs.py; --case baseline|stress|severe)
 set ADEQUACY_CASE=baseline
+REM  Table variant to analyse when several exist in Disaggregated IO (substring of the file name, e.g. eia or gtap_full); empty = first match
+set TABLE_KEY=
+REM  Add --thesis_cost_structure to RUN_OPTS to give every generating technology the same intermediate share (thesis Eq. 17-18)
+set RUN_OPTS=
 set ADEQUACY_JSON=%DATA%\adequacy_eps.json
 
 if /i "%MODE%"=="scenarios" goto scenarios
@@ -38,9 +44,10 @@ call python run_price_projection.py --hicp "%HICP_XLSX%" --nrg "%NRG_XLSX%" --B 
 call python adequacy_inputs.py --case %ADEQUACY_CASE% --out "%ADEQUACY_JSON%"
 @ECHO ======= Running run_scenarios.py ============
 set ADE=--adequacy_json "%ADEQUACY_JSON%"
-call python run_scenarios.py --tables_dir "%IO_ROOT%\Disaggregated IO" --out "%RESULTS%" --price_json "%DATA%\price_projection_2030_for_scenarios.json" --pwt "%PWT_XLSX%" %ADE%
+call python run_scenarios.py --tables_dir "%IO_ROOT%\Disaggregated IO" --out "%RESULTS%" --price_json "%DATA%\price_projection_2030_for_scenarios.json" --pwt "%PWT_XLSX%" --tim "%TIM_FILE%" --key "%TABLE_KEY%" %RUN_OPTS% %ADE%
 @ECHO ======= Validating results against the thesis ============
-call python validate_against_thesis.py --results "%RESULTS%" --tables_dir "%IO_ROOT%\Disaggregated IO" --price_json "%DATA%\price_projection_2030.json" --out validation_report
+call python validate_against_thesis.py --results "%RESULTS%" --tables_dir "%IO_ROOT%\Disaggregated IO" --price_json "%DATA%\price_projection_2030.json" --key "%TABLE_KEY%" --out validation_report
+call python diagnose_results.py --tables_dir "%IO_ROOT%\Disaggregated IO" --key "%TABLE_KEY%" --out validation_report > validation_report\diagnosis.txt
 @ECHO ======= Recreating article / thesis tables and figures ============
 call python reproduce_articles\make_tables_figures.py --results "%RESULTS%" --out reproduce_articles\output
 

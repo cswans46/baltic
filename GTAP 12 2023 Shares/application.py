@@ -42,6 +42,9 @@ def parse_args(args=None):
         help="Root directory containing the country folders.",
     )
     parser.add_argument("--year", default="2022", help="Year of the OECD IO tables.")
+    parser.add_argument("--jrc_year", type=int, default=2023,
+                        help="Calendar year of the JRC-IDEES generation volumes used for the technology split and the "
+                             "emissions allocation (default 2023; the thesis used 2022 - see diagnose_electricity_shares.py).")
     parser.add_argument(
         "--countries_to_share",
         default="Latvia Lithuania Estonia",
@@ -1201,7 +1204,7 @@ def main(args=None):
             powergen_workbook,
             country_code,
             raw_levels,
-            year=2023,
+            year=parsed_args.jrc_year,
         )
         if parsed_args.keep_diagnostics:
             output_shares_path = output_dir / f"{country_code}2023_JRC_generation_shares.csv"
@@ -1214,7 +1217,7 @@ def main(args=None):
             co2_gtap,
             nonco2_gtap,
             emission_balance_workbook=emission_balance_workbook,
-            year=2023,
+            year=parsed_args.jrc_year,
             country_code=country_code,
         )
         emissions_path = output_dir / f"{country_code}2023_AEA_D35_GTAP_emissions.csv"

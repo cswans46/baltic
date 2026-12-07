@@ -229,3 +229,34 @@ BAU table, P2-P4 from the RES-E table via the Leontief inverse), dp_k the Table 
 `run_scenarios.py` writes `{C}_generation_weights.csv` and `{C}_monetary_block_generation_weighted.csv`, and the
 "own projection" monetary block now uses these weights. The thesis' four-group version (Table C6) stays in
 `{C}_monetary_block_paper_inputs.csv` for validation.
+
+### Employment (labour) coefficients
+
+The thesis (Section 3.3.4, Eq. 66; Table 5, Section 4.3) uses sectoral employment 2022 from the **OECD Trade in
+Employment (TiM) database, 2025 edition** (ISIC Rev. 4; dataset `DSD_TIM_2025@DF_TIM_2025`), matched to the OECD IO sectors,
+`e_c = employment_2022 / output_2022`, held fixed to 2030. `employment.py` rebuilds this. Download from
+https://data-explorer.oecd.org (search "Trade in employment (TiM) 2025 edition") -> Download -> filtered tabular CSV with
+Measure = Employment (EMPN), Counterpart area = World, Unit = persons, Time = 2022, Reference area = EST, LVA, LTU,
+all activities; save it as `scenario_data\tim.csv` (any name containing "tim"/"employment" works). Then
+`run.bat scenarios` writes `{C}_employment_coefficients.csv` (TiM codes used, jobs, output, coefficient) and fills the
+employment columns. Check: 2022 totals must be about 665.6 / 906.1 / 1451.4 thousand jobs (thesis Appendix 14.3);
+the validator tests this. Limitation shared with the thesis: D35 employment is not split by technology, so wind, solar,
+hydro, other, T&D and gas/steam get the same jobs per USD million.
+
+### Technology shares differ from the thesis?
+
+`python diagnose_electricity_shares.py --io_root "<IO_ROOT>" --tables_dir "<IO_ROOT>\Disaggregated IO"` lines up the thesis
+(Appendix 2, JRC-IDEES **2022** physical generation), JRC 2022 and 2023 rebuilt from the PowerGen workbook, and the model's
+2022 and 2030 BAU tables, and says whether the gap comes from the data year, the table build or the projection.
+`application.py --jrc_year 2022` rebuilds the tables on the thesis' year (default stays 2023).
+
+### Diagnosing differences from the thesis (`diagnose_results.py`)
+
+`run.bat` writes `validation_report\diagnosis.txt` (and CSVs) with: (1) the channel decomposition of the RES-E / RES-E+ change in
+output and GDP (technology-specific GTAP cost structures vs the thesis' equal intermediate share, Eq. 17-18); (2) household
+expenditure weights on each electricity activity and dHPI under the three T&D treatments; (3) 2022 emissions by block in Mt and the
+BAU-vs-2022 growth split into output growth and intensity change. Options: `TABLE_KEY` in `run.bat` selects one table variant when
+several exist (e.g. `eia` = import allocation by partner generation mix, the thesis' method; `gtap_full` = GTAP/VMFB shares);
+`RUN_OPTS=--thesis_cost_structure` reproduces the thesis' equal intermediate share; `--tnd_mode average|endogenous|conventional`
+sets how the transmission-and-distribution price reacts to the technology tariffs (default `average`: generation-weighted).
+Emissions files are read as tonnes CO2e (`--emission_unit`) and reported in Mt.

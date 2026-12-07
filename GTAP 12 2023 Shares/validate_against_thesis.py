@@ -71,6 +71,11 @@ T8 = {
     "LTU": {"RES-E": dict(output=(9.57, .006), GDP=(-0.19, .000), employment=(0.85, .048)),
             "RES-E+": dict(output=(9.85, .006), GDP=(-0.20, .000), employment=(0.87, .049))},
 }
+# Appendix 14.3 employment (thousand jobs): 2022, BAU, RES-E, RES-E+
+APP14_EMP = {"EST": (665.60, 704.12, 704.99, 705.05), "LVA": (906.10, 1024.31, 1024.70, 1024.74),
+             "LTU": (1451.40, 1769.74, 1770.59, 1770.61)}
+# Appendix 4.1 (Mt CO2e, 2022): electricity (generation) and electricity + gas, steam, A/C (D35 total)
+APP4_2022 = {"EST": (5.772, 7.820), "LVA": (0.513, 1.116), "LTU": (0.923, 1.480)}
 # Section 5.3 emissions: BAU vs 2022 (%), RES-E and RES-E+ vs BAU (%), direct / indirect (Mt CO2-eq)
 EM_BAU_VS_2022 = {"EST": 13.8, "LVA": 11.8, "LTU": 31.5}
 EM_VS_BAU = {"EST": {"RES-E": -15.55, "RES-E+": -16.03}, "LVA": {"RES-E": -0.65, "RES-E+": -0.93},
@@ -201,17 +206,24 @@ def layer_b(R: Report, results):
             # Table 7 - 2030 BAU levels (depend on the user's RAS / growth path -> WARN not FAIL beyond tolerance)
             for k in ("output", "GDP", "employment"):
                 R.add("B", "Table 7", c, f"BAU {k}", T7[c][k], _val(q, "S1", k), "rel", R.rel_tol, soft=True,
-                      note="depends on the 2030 BAU table" + ("; no employment coefficients in repo" if k == "employment" else ""))
+                      note="depends on the 2030 BAU table" + ("; needs --tim (OECD TiM)" if k == "employment" else ""))
+            # Appendix 14.3 - employment levels (validates the OECD TiM coefficients directly for 2022)
+            for lab, row, i in (("2022", "S0", 0), ("BAU", "S1", 1), ("RES-E", "S2", 2), ("RES-E+", "S3", 3)):
+                R.add("B", "App. 14.3", c, f"employment {lab} (thousand jobs)", APP14_EMP[c][i], _val(q, row, "employment"),
+                      "rel", 1.0 if i == 0 else R.rel_tol, soft=i > 0,
+                      note="needs --tim (OECD TiM 2025)" if _val(q, row, "employment") is None else "")
             # Table 8 - deltas
             for sc, row in (("RES-E", "S2"), ("RES-E+", "S3")):
                 for k in ("output", "GDP", "employment"):
                     a, p = T8[c][sc][k]
                     base, new = _val(q, "S1", k), _val(q, row, k)
                     dv = None if base is None or new is None else new - base
-                    R.add("B", "Table 8", c, f"{sc} d{k} vs BAU (abs)", a, dv, "rel", 15, soft=True,
-                          note="small differences of large numbers; compare sign and size")
                     pv = None if dv is None else dv / base * 100
-                    R.add("B", "Table 8", c, f"{sc} d{k} vs BAU (%)", p, pv, "pp", 0.01, soft=True)
+                    flip = dv is not None and abs(a) > 0.05 and np.sign(dv) != np.sign(a)
+                    nt = ("SIGN DIFFERS from the thesis: the effect of moving final demand between technologies is set by their "
+                          "cost structures (run diagnose_quantity_channels.py)") if flip else ""
+                    R.add("B", "Table 8", c, f"{sc} d{k} vs BAU (abs)", a, dv, "rel", 15, soft=not flip, note=nt)
+                    R.add("B", "Table 8", c, f"{sc} d{k} vs BAU (%)", p, pv, "pp", 0.01, soft=not flip, note=nt)
             # emissions
             et = lambda r: _val(q, r, "emissions_total")
             if et("S1") is not None and et("S0") is not None:
@@ -220,14 +232,19 @@ def layer_b(R: Report, results):
                     R.add("B", "Fig. 7", c, f"emissions {sc} vs BAU (%)", EM_VS_BAU[c][sc], (et(row) / et("S1") - 1) * 100, "pp", 0.3)
                 R.add("B", "Sect. 5.3.1", c, "emissions RES-E vs 2022 (%) (text: 'roughly')", EM_VS_2022_RESE[c],
                       (et("S2") / et("S0") - 1) * 100, "pp", 2.0)
+                el, gd = _val(q, "S0", "emissions_electricity"), _val(q, "S0", "emissions_gdt")
+                R.add("B", "App. 4.1", c, "2022 electricity-generation emissions (Mt CO2e)", APP4_2022[c][0], el, "rel", 5, soft=True,
+                      note="JRC allocation (CHP assigned to electricity, year per --jrc_year) differs from the thesis' JRC CO2 split")
+                R.add("B", "App. 4.1", c, "2022 D35 total emissions incl. gas, steam, A/C (Mt CO2e)", APP4_2022[c][1],
+                      None if el is None or gd is None else el + gd, "rel", 3)
                 for sc, row in (("BAU", "S1"), ("RES-E", "S2")):
                     dthe, ithe = EM_MT[c][sc]
                     for nm, th, col in (("direct", dthe, "emissions_direct_final_demand"), ("indirect", ithe, "emissions_indirect")):
                         if th is not None:
                             v = _val(q, row, col)
-                            R.add("B", "Fig. 8", c, f"{sc} {nm} emissions (Mt, model unit must be Mt)", th,
+                            R.add("B", "Fig. 8", c, f"{sc} {nm} emissions (Mt)", th,
                                   None if v is None else v, "rel", 5, soft=True,
-                                  note="direct/indirect split definition (e'y vs e'(x-y)) and units to be confirmed")
+                                  note="direct = e'y (final-demand weighted, thesis Eq. 36), indirect = total - direct (Eq. 37); Mt")
             else:
                 R.add("B", "Sect. 5.3", c, "emissions", 0, None, note="no emissions columns (emissions tables not found)")
             # Table 12
@@ -276,9 +293,11 @@ def layer_b(R: Report, results):
 # ----------------------------------------------------------------------------------------------
 # C. rebuild S2/S3 from the BAU table and compare with Table 6
 # ----------------------------------------------------------------------------------------------
-def layer_c(R: Report, tables_dir, bau_glob="{code}*disaggregated_2030BAU.csv"):
+def layer_c(R: Report, tables_dir, bau_glob="{code}*disaggregated_2030BAU.csv", key=""):
     for c in CTRY:
         f = sorted(glob.glob(os.path.join(tables_dir, bau_glob.format(code=c)))) if tables_dir else []
+        if key:
+            f = [x for x in f if key.lower() in os.path.basename(x).lower()]
         if not f:
             R.add("C", "Table 6", c, "BAU table", 0, None, note=f"not found ({bau_glob})")
             continue
@@ -298,10 +317,13 @@ def layer_c(R: Report, tables_dir, bau_glob="{code}*disaggregated_2030BAU.csv"):
 
 
 # ----------------------------------------------------------------------------------------------
-def to_markdown(df, path):
+def to_markdown(df, path, manifest=None):
     cnt = df.status.value_counts().to_dict()
     lines = ["# Validation against the thesis", "",
              "Status counts: " + ", ".join(f"{k} {cnt.get(k, 0)}" for k in ("PASS", "WARN", "FAIL", "N/A")), ""]
+    if manifest:
+        lines += ["Tables used: " + "; ".join(f"{c}: {m['table_2022']} / {m['table_2030BAU']} (tnd_mode {m['tnd_mode']}, "
+                  f"thesis_cost_structure {m['thesis_cost_structure']})" for c, m in manifest.items()), ""]
     for layer, title in (("A", "A. Parameters and thesis-internal arithmetic"), ("B", "B. Model results"), ("C", "C. Table 6 rebuilt from the BAU table")):
         sub = df[df.layer == layer]
         if sub.empty:
@@ -319,6 +341,7 @@ def main(argv=None):
     ap.add_argument("--results", default="scenario_results")
     ap.add_argument("--tables_dir", help="folder with the disaggregated tables (enables layer C)")
     ap.add_argument("--price_json", default="scenario_data/price_projection_2030.json")
+    ap.add_argument("--key", default="", help="table variant (substring of the file name) used for layer C")
     ap.add_argument("--out", default="validation_report")
     ap.add_argument("--rel_tol", type=float, default=2.0, help="tolerance for level comparisons (%% of thesis value)")
     ap.add_argument("--pp_tol", type=float, default=0.5, help="default tolerance for percentage-point comparisons")
@@ -328,11 +351,13 @@ def main(argv=None):
     R = Report(a.rel_tol, a.pp_tol, a.ratio_tol)
     layer_a(R, a.price_json)
     layer_b(R, a.results)
-    layer_c(R, a.tables_dir)
+    layer_c(R, a.tables_dir, key=a.key)
     df = R.frame()
     os.makedirs(a.out, exist_ok=True)
     df.to_csv(os.path.join(a.out, "validation_report.csv"), index=False)
-    to_markdown(df, os.path.join(a.out, "validation_report.md"))
+    mf = os.path.join(a.results, "run_manifest.json")
+    manifest = json.load(open(mf)) if os.path.exists(mf) else None
+    to_markdown(df, os.path.join(a.out, "validation_report.md"), manifest)
     summ = df.groupby(["layer", "status"]).size().unstack(fill_value=0)
     print(summ.to_string())
     bad = df[df.status.isin(["FAIL"])]

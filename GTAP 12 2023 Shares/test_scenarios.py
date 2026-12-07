@@ -129,3 +129,19 @@ for c in S.COUNTRIES:
         lo, hi = g["shocks"].min(), g["shocks"].max()
         assert lo - 1e-9 <= g["dT_pct"] <= hi + 1e-9
 print("generation-weighted shock tests passed")
+
+# ---- employment coefficients from a synthetic TiM extract
+import employment as EM
+import tempfile, os
+rows = [dict(REF_AREA="EST", ACTIVITY=a, MEASURE="EMPN", COUNTERPART_AREA="W", UNIT_MEASURE="PS", TIME_PERIOD=2022, OBS_VALUE=v)
+        for a, v in [("A01_02", 30000), ("F", 60000), ("G", 90000), ("K", 10000), ("D35", 9000), ("TOTAL", 665000)]]
+f = os.path.join(tempfile.mkdtemp(), "tim.csv"); pd.DataFrame(rows).to_csv(f, index=False)
+secs = S.IOModel(T).sectors
+out0 = T.loc["OUTPUT", secs].astype(float)
+coef, cov = EM.employment_coefficients(EM.load_tim(f), "EST", out0)
+assert abs(cov.jobs_thousand.sum() - 199.0) < 1e-9                       # all TiM jobs in matched sectors preserved
+ge = [t for t in secs if t in EM.ELEC_ACTIVITIES]
+assert np.allclose(coef[ge], coef[ge].iloc[0])                           # D35 shared at equal jobs/output
+summ, _, _ = S.run_quantity_scenarios(T, T, "EST", None, None, coef)
+assert abs(summ.loc["S0", "employment"] - 199.0) < 1e-6 and "d_employment_vs_BAU_%" in summ
+print("employment tests passed")

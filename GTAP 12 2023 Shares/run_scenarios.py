@@ -91,24 +91,64 @@ def main():
     ap.add_argument("--s0_glob", default="{code}2022*disaggregated.csv")
     ap.add_argument("--bau_glob", default="{code}*disaggregated_2030BAU.csv")
     ap.add_argument("--emission_row", default="GHG")
+    ap.add_argument("--emission_unit", default="t", choices=["t", "kt", "Mt"],
+                    help="unit of the emissions files (application.py writes tonnes CO2e); results are reported in Mt")
+    ap.add_argument("--key", default="", help="substring selecting one table variant when several exist, e.g. 'eia' or 'gtap_full'")
+    ap.add_argument("--thesis_cost_structure", action="store_true",
+                    help="give every generating technology the sector-average intermediate share (thesis Eq. 17-18)")
+    ap.add_argument("--tnd_mode", default="average", choices=["average", "endogenous", "conventional"],
+                    help="how the T&D price reacts in the price scenarios (see scenarios.run_price_set)")
     ap.add_argument("--price_json"); ap.add_argument("--capital_json"); ap.add_argument("--adequacy_json")
+    ap.add_argument("--tim", help="OECD Trade in Employment (TiM 2025) download: employment coefficients as in the thesis (Eq. 66)")
     ap.add_argument("--pwt", help="Penn World Table xlsx: capital stock is projected per country with g_Y taken from the BAU table")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     price = json.load(open(a.price_json)) if a.price_json else {}
     cap = json.load(open(a.capital_json)) if a.capital_json else {}
     ade = json.load(open(a.adequacy_json)) if a.adequacy_json else {}
+    manifest = {}
     for c in S.COUNTRIES:
         f0 = sorted(glob.glob(os.path.join(a.tables_dir, a.s0_glob.format(code=c))))
         f1 = sorted(glob.glob(os.path.join(a.tables_dir, a.bau_glob.format(code=c))))
+        if a.key:
+            f0 = [f for f in f0 if a.key.lower() in os.path.basename(f).lower()]
+            f1 = [f for f in f1 if a.key.lower() in os.path.basename(f).lower()]
         if not f0 or not f1:
-            print(f"{c}: tables not found ({a.s0_glob} / {a.bau_glob}) - skipped"); continue
+            print(f"{c}: tables not found ({a.s0_glob} / {a.bau_glob}, key '{a.key}') - skipped"); continue
+        if len(f0) > 1 or len(f1) > 1:
+            print(f"{c}: WARNING several table variants match - using the first; choose with --key.\n  2022: {[os.path.basename(f) for f in f0]}\n  2030: {[os.path.basename(f) for f in f1]}")
         s0, bau = _read(f0[0]), _read(f1[0])
-        e0 = _emission_intensity(next(iter(glob.glob(os.path.join(a.tables_dir, f"{c}*emissions_2022.csv"))), None), s0, a.emission_row)
-        e1 = _emission_intensity(next(iter(glob.glob(os.path.join(a.tables_dir, f"{c}*emissions_2030BAU.csv"))), None), bau, a.emission_row)
-        summ, tabs, outs = S.run_quantity_scenarios(s0, bau, c, e0, e1)
+        if a.thesis_cost_structure:
+            s0, bau = S.equalize_tech_cost_shares(s0), S.equalize_tech_cost_shares(bau)
+        em_scale = {"t": 1e-6, "kt": 1e-3, "Mt": 1.0}[a.emission_unit]
+        ef0 = next(iter(sorted(glob.glob(os.path.join(a.tables_dir, f"{c}*emissions_2022.csv"))
+                              if not a.key else [f for f in glob.glob(os.path.join(a.tables_dir, f"{c}*emissions_2022.csv")) if a.key.lower() in os.path.basename(f).lower()])), None)
+        ef1 = next(iter(sorted(glob.glob(os.path.join(a.tables_dir, f"{c}*emissions_2030BAU.csv"))
+                              if not a.key else [f for f in glob.glob(os.path.join(a.tables_dir, f"{c}*emissions_2030BAU.csv")) if a.key.lower() in os.path.basename(f).lower()])), None)
+        e0 = _emission_intensity(ef0, s0, a.emission_row); e1 = _emission_intensity(ef1, bau, a.emission_row)
+        if e0 is not None: e0 = e0 * em_scale          # tonnes (or kt) per USD m  ->  Mt per USD m
+        if e1 is not None: e1 = e1 * em_scale
+        manifest[c] = {"table_2022": os.path.basename(f0[0]), "table_2030BAU": os.path.basename(f1[0]),
+                       "emissions_2022": os.path.basename(ef0) if ef0 else None,
+                       "emissions_2030BAU": os.path.basename(ef1) if ef1 else None,
+                       "emission_unit_in": a.emission_unit, "emission_unit_out": "Mt",
+                       "thesis_cost_structure": a.thesis_cost_structure, "tnd_mode": a.tnd_mode}
+        emp = None
+        if a.tim:
+            import employment as EM
+            try:
+                tim = EM.load_tim(EM.find_tim_file(a.tim))
+                secs = S.IOModel(s0).sectors
+                emp, cov = EM.employment_coefficients(tim, c, s0.loc["OUTPUT", secs].astype(float))
+                cov.to_csv(f"{a.out}/{c}_employment_coefficients.csv")
+                print(f"{c}: employment 2022 = {cov.jobs_thousand.sum():.1f} thousand jobs (thesis App. 14.3: "
+                      f"{ {'EST': 665.6, 'LVA': 906.1, 'LTU': 1451.4}[c] }); unmatched sectors: "
+                      f"{[k for k, v in cov.tim_codes.items() if not v] or 'none'}")
+            except (FileNotFoundError, ValueError) as err:
+                print(f"{c}: employment skipped - {err}")
+        summ, tabs, outs = S.run_quantity_scenarios(s0, bau, c, e0, e1, emp)
         summ.to_csv(f"{a.out}/{c}_quantity_scenarios.csv")
-        ps, pr = S.run_price_set(bau, c)
+        ps, pr = S.run_price_set(bau, c, tnd_mode=a.tnd_mode)
         ps.to_csv(f"{a.out}/{c}_price_scenarios.csv"); pr.to_csv(f"{a.out}/{c}_price_by_sector.csv")
         S.monetary_block(c).to_csv(f"{a.out}/{c}_monetary_block_paper_inputs.csv")
         gw = {sc: S.generation_weighted_tariff_shock(bau, c, sc) for sc in ("P1", "P2", "P3", "P4")}
@@ -132,6 +172,7 @@ def main():
         if c in ade:
             r = adequacy_scenarios(bau, c, ade[c]["eps"])
             r["inoperability"].to_csv(f"{a.out}/{c}_adequacy_output_loss.csv")
+        json.dump(manifest, open(f"{a.out}/run_manifest.json", "w"), indent=1)
         print(c, "done")
 
 

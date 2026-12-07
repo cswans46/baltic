@@ -219,6 +219,29 @@ def scenario_table(bau: pd.DataFrame, country: str, scenario: str, exclude=("EXP
     raise KeyError(f"Unknown quantity scenario {scenario!r}")
 
 
+def equalize_tech_cost_shares(table: pd.DataFrame) -> pd.DataFrame:
+    """
+    Thesis Section 3.2.2 (Eq. 17-18): every generating technology has the intermediate-input share of the aggregated
+    electricity sector, alpha_k = alpha_elec; only the *composition* of the inputs differs by technology.
+    GTAP-Power gives each technology its own cost structure (wind/solar are factor-intensive, thermal plants fuel-
+    intensive).  This returns a copy of `table` in which the intermediate purchases (DOM_*, IMP_*, taxes) of each
+    generating technology are rescaled so that its intermediate share equals the output-weighted average and value
+    added absorbs the difference (OUTPUT is unchanged).  Use it to reproduce the thesis; the default model keeps the
+    GTAP technology-specific structures.
+    """
+    t = table.copy()
+    techs = generation_techs(t)
+    rows = [r for r in t.index if r not in ("TTL_INT_FNL", "OUTPUT", "VALU")]
+    out = t.loc["OUTPUT", techs].astype(float)
+    inter = t.loc[rows, techs].astype(float).sum(axis=0)
+    alpha_bar = float(inter.sum() / out.sum())
+    f = (alpha_bar * out / inter.where(inter > 0)).fillna(1.0)
+    t.loc[rows, techs] = t.loc[rows, techs].astype(float).mul(f, axis=1)
+    t.loc["TTL_INT_FNL", techs] = t.loc[rows, techs].sum(axis=0)
+    t.loc["VALU", techs] = out - t.loc["TTL_INT_FNL", techs]
+    return t
+
+
 # ----------------------------------------------------------------------------------------------
 # Leontief quantity model with the paper's indicators
 # ----------------------------------------------------------------------------------------------
@@ -281,6 +304,9 @@ class IOModel:
             # indirect = embodied minus direct own-sector (Miller & Blair 2009, Eq. 4 of the paper)
             res["emissions_direct_final_demand"] = float((e * y).sum())
             res["emissions_indirect"] = total_emissions - res["emissions_direct_final_demand"]
+            ex = e * x
+            res["emissions_electricity"] = float(ex[[t_ for t_ in self.elec]].sum())
+            res["emissions_gdt"] = float(ex.get("GDT", 0.0))
         return res
 
 
@@ -386,10 +412,17 @@ def monetary_block(country: str, T_bau: float | None = None, kwh_hh: float | Non
     return pd.DataFrame(rows).T
 
 
-def run_price_set(bau: pd.DataFrame, country: str, hh_energy: dict | None = None):
+def run_price_set(bau: pd.DataFrame, country: str, hh_energy: dict | None = None, tnd_mode: str = "average"):
     """
     P0-P4 household price index.  P1 is evaluated with the BAU household expenditure structure,
-    P2-P4 with the RES-E structure (article, 'Price scenarios').  Returns (summary, prices).
+    P2-P4 with the RES-E structure (thesis 3.4.3).  Returns (summary, prices).
+
+    Transmission and distribution (TnD) exists in GTAP-Power but not in the thesis, where every technology sells
+    directly.  tnd_mode decides what TnD's price does:
+      "average"      TnD carries the generation-weighted average tariff deviation of the scenario (the retail price of
+                     the mixed generation; P1 BAU weights, P2-P4 RES-E weights) - default, closest to the thesis
+      "endogenous"   TnD is not shocked; its price follows from the technologies' prices through its input costs
+      "conventional" legacy: TnD is treated as a conventional ('other') technology, +15 % in P1/P3/P4 (distorts P2/P4)
     """
     resE = scenario_table(bau, country, "S2")
     model = PriceModel(bau)
@@ -397,7 +430,18 @@ def run_price_set(bau: pd.DataFrame, country: str, hh_energy: dict | None = None
     w_res = PriceModel(resE).household_weights("HFCE", hh_energy)
     rows, prices = [], {}
     for sc in ("P0", "P1", "P2", "P3", "P4"):
-        shocks = {} if sc == "P0" else tariff_shocks(country, sc, model.techs)
+        if sc == "P0":
+            shocks = {}
+        else:
+            shocks = tariff_shocks(country, sc, model.techs)
+            if tnd_mode == "conventional":
+                pass
+            else:
+                shocks.pop("TnD", None)
+                if tnd_mode == "average" and "TnD" in model.sectors:
+                    shocks["TnD"] = generation_weighted_tariff_shock(bau, country, sc)["dT_pct"] / 100.0
+                elif tnd_mode not in ("average", "endogenous"):
+                    raise ValueError(f"tnd_mode {tnd_mode!r}")
         p = model.solve(shocks=shocks)
         w = w_bau if sc in ("P0", "P1") else w_res
         hpi, d, direct, indirect = model.household_price_index(p, w)
@@ -413,7 +457,7 @@ def uniform_price_shock(model: PriceModel, weights: pd.Series, delta: float, inc
     generating technologies (used for the SD-band scenarios).  Returns dict with dHPI, direct,
     indirect (fractions) and the pass-through multipliers per unit of delta.
     """
-    techs = [t for t in model.techs if group_of(t) is not None and (include_hydro or group_of(t) != "hydro")]
+    techs = [t for t in model.techs if (group_of(t) is not None and (include_hydro or group_of(t) != "hydro")) or t == "TnD"]
     p = model.solve(shocks={t: delta for t in techs})
     hpi, d, direct, indirect = model.household_price_index(p, weights)
     mult = d / delta if delta != 0 else np.nan
