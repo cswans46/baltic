@@ -260,3 +260,13 @@ several exist (e.g. `eia` = import allocation by partner generation mix, the the
 `RUN_OPTS=--thesis_cost_structure` reproduces the thesis' equal intermediate share; `--tnd_mode average|endogenous|conventional`
 sets how the transmission-and-distribution price reacts to the technology tariffs (default `average`: generation-weighted).
 Emissions files are read as tonnes CO2e (`--emission_unit`) and reported in Mt.
+
+### Output-share comparison and the two table variants
+
+    run.bat scenarios eia          (variant "eia": results in scenario_results_eia, report in validation_report_eia)
+    run.bat scenarios gtap_full    (variant "gtap_full": scenario_results_gtap_full, validation_report_gtap_full)
+
+`compare_output_shares.py` (called by run.bat) writes `output_share_comparison.csv`, `<C>_output_shares.csv`,
+`<C>_output_shares_by_activity.csv`, `output_share_heatmap.xlsx` (colour scales) and `output_share_heatmap.png`: output and
+final-demand shares of wind, solar, hydro and other (all other generating activities) for the model's 2022, 2030 BAU, RES-E and
+RES-E+ tables against thesis Appendix 2 and Table 6, differences in percentage points.

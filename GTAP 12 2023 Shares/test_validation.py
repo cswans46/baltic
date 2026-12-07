@@ -47,3 +47,13 @@ assert abs(t8[(t8.scenario == "S2") & t8.structure.str.startswith("GTAP")].d_out
 ps, _ = S.run_price_set(ts.T, "EST", tnd_mode="average")
 assert ps.loc["P4", "dHPI_%"] < ps.loc["P1", "dHPI_%"]
 print("diagnose tests passed")
+
+# ---- compare_output_shares.py
+import compare_output_shares as CO
+with contextlib.redirect_stdout(io.StringIO()):
+    assert CO.main(["--tables_dir", d, "--out", d + "/o2"]) == 0
+for f in ("output_share_comparison.csv", "output_share_heatmap.png", "output_share_heatmap.xlsx", "EST_output_shares.csv", "EST_output_shares_by_activity.csv"):
+    assert os.path.exists(f"{d}/o2/{f}"), f
+sh = pd.read_csv(f"{d}/o2/EST_output_shares.csv", index_col=0)
+assert abs(sh["OUTPUT | model 2030 BAU"].sum() - 100) < 1e-6 and abs(sh["DEMAND | thesis Table 6 RES-E"].sum() - 100) < 1e-6
+print("output-share tests passed")

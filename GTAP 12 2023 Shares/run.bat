@@ -20,10 +20,14 @@ set RESULTS=scenario_results
 REM  adequacy: unserved-energy share per country from published shortfalls (adequacy_inputs.py; --case baseline|stress|severe)
 set ADEQUACY_CASE=baseline
 REM  Table variant to analyse when several exist in Disaggregated IO (substring of the file name, e.g. eia or gtap_full); empty = first match
-set TABLE_KEY=
+set TABLE_KEY=%2
 REM  Add --thesis_cost_structure to RUN_OPTS to give every generating technology the same intermediate share (thesis Eq. 17-18)
 set RUN_OPTS=
 set ADEQUACY_JSON=%DATA%\adequacy_eps.json
+set VALDIR=validation_report
+REM  run.bat scenarios eia  ->  variant "eia", results in scenario_results_eia and validation_report_eia (second argument = TABLE_KEY)
+if not "%TABLE_KEY%"=="" set RESULTS=scenario_results_%TABLE_KEY%
+if not "%TABLE_KEY%"=="" set VALDIR=validation_report_%TABLE_KEY%
 
 if /i "%MODE%"=="scenarios" goto scenarios
 goto application
@@ -46,8 +50,9 @@ call python adequacy_inputs.py --case %ADEQUACY_CASE% --out "%ADEQUACY_JSON%"
 set ADE=--adequacy_json "%ADEQUACY_JSON%"
 call python run_scenarios.py --tables_dir "%IO_ROOT%\Disaggregated IO" --out "%RESULTS%" --price_json "%DATA%\price_projection_2030_for_scenarios.json" --pwt "%PWT_XLSX%" --tim "%TIM_FILE%" --key "%TABLE_KEY%" %RUN_OPTS% %ADE%
 @ECHO ======= Validating results against the thesis ============
-call python validate_against_thesis.py --results "%RESULTS%" --tables_dir "%IO_ROOT%\Disaggregated IO" --price_json "%DATA%\price_projection_2030.json" --key "%TABLE_KEY%" --out validation_report
-call python diagnose_results.py --tables_dir "%IO_ROOT%\Disaggregated IO" --key "%TABLE_KEY%" --out validation_report > validation_report\diagnosis.txt
+call python validate_against_thesis.py --results "%RESULTS%" --tables_dir "%IO_ROOT%\Disaggregated IO" --price_json "%DATA%\price_projection_2030.json" --key "%TABLE_KEY%" --out "%VALDIR%"
+call python compare_output_shares.py --tables_dir "%IO_ROOT%\Disaggregated IO" --results "%RESULTS%" --key "%TABLE_KEY%" --out "%VALDIR%"
+call python diagnose_results.py --tables_dir "%IO_ROOT%\Disaggregated IO" --key "%TABLE_KEY%" --out "%VALDIR%" > "%VALDIR%\diagnosis.txt"
 @ECHO ======= Recreating article / thesis tables and figures ============
 call python reproduce_articles\make_tables_figures.py --results "%RESULTS%" --out reproduce_articles\output
 
