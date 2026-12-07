@@ -29,6 +29,18 @@ REM  run.bat scenarios eia  ->  variant "eia", results in scenario_results_eia a
 if not "%TABLE_KEY%"=="" set RESULTS=scenario_results_%TABLE_KEY%
 if not "%TABLE_KEY%"=="" set VALDIR=validation_report_%TABLE_KEY%
 
+REM  run.bat scenarios eia thesisbau   thesis-style BAU (Eq. 68-71: y grows, fixed coefficients, Table 4 BAU shares)
+REM  run.bat scenarios eia commoncol    all generating technologies share one input column (tests the Table 8 sign)
+REM  run.bat scenarios eia both         both; results in scenario_results_<key>_<variant>, tables used in <results>\tables
+set VARIANT=%3
+set TDIR=%IO_ROOT%\Disaggregated IO
+if /i "%VARIANT%"=="thesisbau" set RUN_OPTS=--thesis_bau thesis
+if /i "%VARIANT%"=="commoncol" set RUN_OPTS=--common_column
+if /i "%VARIANT%"=="both" set RUN_OPTS=--thesis_bau thesis --common_column
+if not "%VARIANT%"=="" set RESULTS=%RESULTS%_%VARIANT%
+if not "%VARIANT%"=="" set VALDIR=%VALDIR%_%VARIANT%
+if not "%VARIANT%"=="" set TDIR=%RESULTS%\tables
+
 if /i "%MODE%"=="scenarios" goto scenarios
 goto application
 @ECHO ======= Running shares.py ============
@@ -50,9 +62,9 @@ call python adequacy_inputs.py --case %ADEQUACY_CASE% --out "%ADEQUACY_JSON%"
 set ADE=--adequacy_json "%ADEQUACY_JSON%"
 call python run_scenarios.py --tables_dir "%IO_ROOT%\Disaggregated IO" --out "%RESULTS%" --price_json "%DATA%\price_projection_2030_for_scenarios.json" --pwt "%PWT_XLSX%" --tim "%TIM_FILE%" --key "%TABLE_KEY%" %RUN_OPTS% %ADE%
 @ECHO ======= Validating results against the thesis ============
-call python validate_against_thesis.py --results "%RESULTS%" --tables_dir "%IO_ROOT%\Disaggregated IO" --price_json "%DATA%\price_projection_2030.json" --key "%TABLE_KEY%" --out "%VALDIR%"
-call python compare_output_shares.py --tables_dir "%IO_ROOT%\Disaggregated IO" --results "%RESULTS%" --key "%TABLE_KEY%" --out "%VALDIR%"
-call python diagnose_results.py --tables_dir "%IO_ROOT%\Disaggregated IO" --key "%TABLE_KEY%" --out "%VALDIR%" > "%VALDIR%\diagnosis.txt"
+call python validate_against_thesis.py --results "%RESULTS%" --tables_dir "%TDIR%" --price_json "%DATA%\price_projection_2030.json" --key "%TABLE_KEY%" --out "%VALDIR%"
+call python compare_output_shares.py --tables_dir "%TDIR%" --results "%RESULTS%" --key "%TABLE_KEY%" --out "%VALDIR%"
+call python diagnose_results.py --tables_dir "%TDIR%" --key "%TABLE_KEY%" --out "%VALDIR%" > "%VALDIR%\diagnosis.txt"
 @ECHO ======= Recreating article / thesis tables and figures ============
 call python reproduce_articles\make_tables_figures.py --results "%RESULTS%" --out reproduce_articles\output
 

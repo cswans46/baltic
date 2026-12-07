@@ -270,3 +270,11 @@ Emissions files are read as tonnes CO2e (`--emission_unit`) and reported in Mt.
 `<C>_output_shares_by_activity.csv`, `output_share_heatmap.xlsx` (colour scales) and `output_share_heatmap.png`: output and
 final-demand shares of wind, solar, hydro and other (all other generating activities) for the model's 2022, 2030 BAU, RES-E and
 RES-E+ tables against thesis Appendix 2 and Table 6, differences in percentage points.
+
+## Thesis-style BAU and the common-column test
+
+`run.bat scenarios eia thesisbau` (or `commoncol`, `both`) writes `scenario_results_<key>_<variant>`, `validation_report_<key>_<variant>` and the tables it used to `<results>\tables` (the validator and diagnoses read those).
+
+* `--thesis_bau thesis|output` (`thesis_bau.py`): thesis Eq. 68-71. Final demand grows by the Table C1 factor of its supplying sector, technical / import / value-added coefficients stay at their 2022 values and output follows as x = (I-A)^-1 y, instead of forcing every sector's output to grow by g (RAS in `projection.py`). Electricity final demand is split by the Table 4 BAU shares (`thesis`, technologies within a group by 2022 output) or by 2022 output shares (`output`); the total is unchanged. 2030 emissions use the 2022 intensities. Expect: lower thermal output and emissions growth, BAU demand shares equal to Table 4.
+* `--common_column`: every generating technology gets the output-weighted average input column (DOM_*, IMP_*, taxes; value added absorbs the rest). If the Table 8 sign then matches the thesis, technology-specific cost structures are the cause; if not, look at the final-demand reallocation.
+* Not changed: the definition of the Table 6 demand total (the thesis total is about 60 % of the model's all-domestic final demand), and S0 stays the observed table.

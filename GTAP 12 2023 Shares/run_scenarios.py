@@ -99,6 +99,11 @@ def main():
     ap.add_argument("--tnd_mode", default="average", choices=["average", "endogenous", "conventional"],
                     help="how the T&D price reacts in the price scenarios (see scenarios.run_price_set)")
     ap.add_argument("--price_json"); ap.add_argument("--capital_json"); ap.add_argument("--adequacy_json")
+    ap.add_argument("--thesis_bau", choices=["off", "thesis", "output"], default="off",
+                    help="rebuild the 2030 BAU as in the thesis (Eq. 68-71): y grows by Table C1, fixed coefficients, x = L y; electricity "
+                         "final demand split by Table 4 BAU shares ('thesis') or by 2022 output shares ('output'); 2022 emission intensities")
+    ap.add_argument("--common_column", action="store_true",
+                    help="all generating technologies get the output-weighted average input column (tests the Table 8 sign)")
     ap.add_argument("--tim", help="OECD Trade in Employment (TiM 2025) download: employment coefficients as in the thesis (Eq. 66)")
     ap.add_argument("--pwt", help="Penn World Table xlsx: capital stock is projected per country with g_Y taken from the BAU table")
     a = ap.parse_args()
@@ -118,6 +123,12 @@ def main():
         if len(f0) > 1 or len(f1) > 1:
             print(f"{c}: WARNING several table variants match - using the first; choose with --key.\n  2022: {[os.path.basename(f) for f in f0]}\n  2030: {[os.path.basename(f) for f in f1]}")
         s0, bau = _read(f0[0]), _read(f1[0])
+        if a.common_column:
+            from thesis_bau import common_column_table
+            s0, bau = common_column_table(s0), common_column_table(bau)
+        if a.thesis_bau != "off":
+            from thesis_bau import thesis_style_bau
+            bau = thesis_style_bau(s0, c, a.thesis_bau)
         if a.thesis_cost_structure:
             s0, bau = S.equalize_tech_cost_shares(s0), S.equalize_tech_cost_shares(bau)
         em_scale = {"t": 1e-6, "kt": 1e-3, "Mt": 1.0}[a.emission_unit]
@@ -125,14 +136,26 @@ def main():
                               if not a.key else [f for f in glob.glob(os.path.join(a.tables_dir, f"{c}*emissions_2022.csv")) if a.key.lower() in os.path.basename(f).lower()])), None)
         ef1 = next(iter(sorted(glob.glob(os.path.join(a.tables_dir, f"{c}*emissions_2030BAU.csv"))
                               if not a.key else [f for f in glob.glob(os.path.join(a.tables_dir, f"{c}*emissions_2030BAU.csv")) if a.key.lower() in os.path.basename(f).lower()])), None)
-        e0 = _emission_intensity(ef0, s0, a.emission_row); e1 = _emission_intensity(ef1, bau, a.emission_row)
+        e0 = _emission_intensity(ef0, s0, a.emission_row)
+        if a.common_column or a.thesis_bau != "off":
+            # downstream checks (validator, diagnoses, output shares) read these instead of the original tables
+            td = os.path.join(a.out, "tables"); os.makedirs(td, exist_ok=True)
+            s0.to_csv(os.path.join(td, os.path.basename(f0[0]))); bau.to_csv(os.path.join(td, os.path.basename(f1[0])))
+            if ef0:
+                E0 = _read(ef0); E0.to_csv(os.path.join(td, os.path.basename(ef0)))
+                if ef1:
+                    x0_, x1_ = S.IOModel(s0).x0, S.IOModel(bau).x0
+                    r_ = (x1_ / x0_.where(x0_ > 0)).fillna(1.0).reindex(E0.columns).fillna(1.0)
+                    (E0 * r_ if a.thesis_bau != "off" else _read(ef1)).to_csv(os.path.join(td, os.path.basename(ef1)))
+        e1 = e0 if a.thesis_bau != "off" else _emission_intensity(ef1, bau, a.emission_row)   # thesis: constant intensities
         if e0 is not None: e0 = e0 * em_scale          # tonnes (or kt) per USD m  ->  Mt per USD m
         if e1 is not None: e1 = e1 * em_scale
         manifest[c] = {"table_2022": os.path.basename(f0[0]), "table_2030BAU": os.path.basename(f1[0]),
                        "emissions_2022": os.path.basename(ef0) if ef0 else None,
                        "emissions_2030BAU": os.path.basename(ef1) if ef1 else None,
                        "emission_unit_in": a.emission_unit, "emission_unit_out": "Mt",
-                       "thesis_cost_structure": a.thesis_cost_structure, "tnd_mode": a.tnd_mode}
+                       "thesis_cost_structure": a.thesis_cost_structure, "thesis_bau": a.thesis_bau,
+                       "common_column": a.common_column, "tnd_mode": a.tnd_mode}
         emp = None
         if a.tim:
             import employment as EM

@@ -119,6 +119,10 @@ with tempfile.TemporaryDirectory() as d:
                 "--capital_json", f"{d}/k.json", "--adequacy_json", f"{d}/a.json"]
     R.main()
     assert len(os.listdir(f"{d}/out")) >= 3 * 8
+    sys.argv = ["x", "--tables_dir", d, "--out", f"{d}/out_cc", "--common_column"]
+    R.main()
+    assert os.path.exists(f"{d}/out_cc/tables/EST2022_x_disaggregated.csv")
+    assert json.load(open(f"{d}/out_cc/run_manifest.json"))["EST"]["common_column"] is True
 print("GLUE TESTS PASSED")
 
 # ---- generation-weighted average price deviation (technology by technology)
@@ -145,3 +149,27 @@ assert np.allclose(coef[ge], coef[ge].iloc[0])                           # D35 s
 summ, _, _ = S.run_quantity_scenarios(T, T, "EST", None, None, coef)
 assert abs(summ.loc["S0", "employment"] - 199.0) < 1e-6 and "d_employment_vs_BAU_%" in summ
 print("employment tests passed")
+
+# ---- thesis-style BAU (Eq. 68-71) and the common-column table
+import thesis_bau as TB
+g1 = pd.Series(1.0, index=T.index)
+same = TB.thesis_style_bau(T, "EST", g_row=g1, impose_shares=False)
+assert np.allclose(same.loc["OUTPUT", ind], T.loc["OUTPUT", ind]) and np.allclose(same.loc[body, ind], T.loc[body, ind])
+g_row = pd.Series(1.0, index=T.index); g_row[[f"DOM_{s}" for s in ind]] = np.linspace(1.0, 1.6, n)
+for basis in ("thesis", "output"):
+    b = TB.thesis_style_bau(T, "EST", basis, g_row=g_row)
+    mb = S.IOModel(b)
+    assert np.allclose(mb.output(mb.final_demand()), b.loc["OUTPUT", mb.sectors]), "BAU table must be balanced (x = L y)"
+    assert np.allclose(mb.A, S.IOModel(T).A) and np.allclose(mb.va, S.IOModel(T).va)         # fixed coefficients
+    if basis == "thesis":
+        sh = S.group_shares(b).to_numpy() * 100
+        assert np.allclose(sh, np.array(S.SHARES_PCT["EST"]["BAU"]) / sum(S.SHARES_PCT["EST"]["BAU"]) * 100, atol=1e-8)
+    # total electricity final demand = grown total, only its split changes
+    grown = sum(T.loc[f"DOM_{t}", fd].sum() * g_row[f"DOM_{t}"] for t in S.generation_techs(T))
+    assert abs(S.electricity_demand(b, exclude=()).sum() - grown) < 1e-6 * grown
+cc = TB.common_column_table(T)
+tc = S.generation_techs(cc)
+assert np.allclose(cc.loc["OUTPUT", tc], T.loc["OUTPUT", tc])
+sh_in = (cc.loc[[r for r in cc.index if r not in ("TTL_INT_FNL", "OUTPUT", "VALU")], tc] / cc.loc["OUTPUT", tc]).round(10)
+assert (sh_in.nunique(axis=1) <= 1).all(), "all generating technologies must share one coefficient column"
+print("thesis_bau tests passed")
