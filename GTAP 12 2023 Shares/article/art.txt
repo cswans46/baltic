@@ -1,0 +1,1188 @@
+Introduction
+The European Union (EU) has set out one of the most ambitious climate and energy agendas in the world.
+The European Green Deal, introduced in 2019, commits the EU to becoming the first climate neutral
+continent by 2050 (European Commission, 2019), a goal made legally binding by the European Climate
+Law together with an interim target of reducing net greenhouse gas (GHG) emissions by at least 55% by
+2030 relative to 1990 levels (European Parliament & Council of the European Union, 2021). The latest
+revision of the Renewable Energy Directive (RED III) raised the binding renewable energy target to at least
+42.5% of gross final energy consumption by 2030, with an indicative target of 45% (European Parliament
+& Council of the European Union, 2023). These commitments are aligned with the Sustainable
+Development Goals of ensuring affordable and clean energy (Goal 7) and tackling climate change (Goal
+13) (United Nations, 2015). Nevertheless, the share of renewables in EU-27 gross final energy consumption
+stood at 25.4% in 2024, indicating that considerable further deployment is required to meet the 2030 target
+(European Council, 2025).
+         The Russian invasion of Ukraine in 2022 added an energy security dimension to this agenda. In
+2020, imports met 58% of the EU's total energy supply, and 24.4% of these imports originated in Russia
+(Eurostat, 2022). As Russia's share of EU imports fell sharply for coal, petroleum oils and pipeline gas,
+while Russian LNG persisted (Figure 1), energy prices increased sharply and energy security moved to the
+top of the EU policy agenda (Kuzemko et al., 2022). The EU responded with the REPowerEU plan in May
+2022, which aims to phase out dependence on Russian energy, diversify supply and accelerate the
+deployment of domestic renewable energy (European Commission, 2022). The crisis renewed attention to
+the energy trilemma, defined by the World Energy Council (2010) as the challenge of simultaneously
+pursuing environmental sustainability, energy security and energy equity. The three objectives are
+frequently in tension: measures taken to restore security in the short term, including a temporary return to
+carbon-intensive sources, came at the expense of sustainability and affordability (Kalis, 2025). Although
+these objectives are shared across the EU, outcomes differ between member states due to differences in
+economic structure and energy mix (Dolge & Blumberga, 2021; D'Adamo et al., 2022).
+Figure 1
+Evolution of the shares of the EU’s main partners in petroleum oils, coal, liquefied natural gas, and natural
+gas in gaseous state from the first quarter of 2021 onwards. Source: Eurostat (2025c).
+         The Baltic States, Estonia, Latvia and Lithuania, offer a particularly useful setting to examine these
+differences. They are small, open economies that share a common EU policy framework and operate as a
+broadly integrated economic area, while retaining important national differences (Poissonnier, 2017). Their
+energy systems were historically integrated with those of the former Soviet Union and remained dependent
+on imported energy, which left them especially exposed to the price increases and supply disruptions of the
+recent crisis (Paulus & Staehr, 2022). The electricity production mix of the three countries in 2022 is shown
+in Figure 2.
+         Estonia's energy system is built on oil shale, a domestic but highly carbon-intensive fuel, which
+provides a comparatively secure supply but results in the highest emission intensity in the region and,
+consequently, the largest decarbonisation target (Miškinis et al., 2021; Štreimikienė, 2023b). Latvia's
+substantial hydropower resources give it a comparatively low-carbon electricity mix, although hydrological
+variability makes generation uneven across years and the country continues to rely on imported natural gas
+(Locmelis et al., 2021; Štreimikienė & Mikalauskienė, 2022). Lithuania is the most import dependent of
+the three, with overall energy import dependence remaining above 70% following the closure of the Ignalina
+nuclear power plant in 2009 (Tutak & Brodny, 2022; Štreimikienė, 2023b). The country has since pursued
+the region's most rapid expansion of renewable electricity, especially wind, while its power sector retains a
+significant share of natural gas (Putkonen et al., 2022; Švažas, 2025).
+Figure 2
+Electricity production mix of the Baltic States in 2022. Source: Rozsai et al. (2025), JRC-IDEES (2023).
+
+
+
+
+        These differences are reflected in the targets set out in the National Energy and Climate Plans
+(NECPs). Estonia, Latvia and Lithuania target renewable energy shares of 65%, 61% and 55% of gross
+final energy consumption by 2030, respectively, while Estonia and Lithuania aim for renewables to cover
+100% of gross final electricity consumption, compared with more than 80% in Latvia (Table 1) (Republic
+of Estonia, 2025; Republic of Latvia, 2024; Republic of Lithuania, 2024). A defining step in the region's
+reorientation occurred in 2025, when the three countries synchronised with the Continental European
+electricity grid, ending decades of operation within the BRELL network alongside Belarus and Russia
+(ENTSO-E, 2025).
+Table 1
+NECP 2030 targets: renewable share of gross final energy consumption, and renewable share of electricity
+generation, for EE / LV / LT. Source: Republic of Estonia, 2025; Republic of Latvia, 2024; Republic of
+Lithuania, 2024.
+             Indicator                                     Estonia       Latvia       Lithuania
+             Renewable share of gross final energy           65           61              55
+             consumption, 2030 target (%)
+             Renewable share of gross final electricity     100           > 80          100
+             consumption, 2030 target (%)
+
+
+         The prominence of household energy use makes affordability central to the transition in the region.
+In 2023, residential use accounted for approximately 35% of final energy consumption in Estonia, 28% in
+Latvia and 24% in Lithuania (IEA, 2023a; 2023b; 2023c). Recent increases in electricity prices have
+prompted household support measures in all three countries, including a price compensation scheme in
+Estonia (IEA, 2025a), distribution tariff support in Latvia (LSM, 2025) and approximately €714 million in
+partial price compensation in Lithuania in 2023 (Ignitis Group, 2023).
+        Given their shared history and their distinct yet integrated economic and energy structures, the
+central question is whether the renewable electricity expansion envisaged in the NECPs will produce
+divergent outcomes across the three dimensions of the energy trilemma in the Baltic States. This study
+adopts an input-output approach to evaluate the 2030 NECP renewable electricity targets in Estonia, Latvia
+and Lithuania against each dimension: environmental sustainability, measured through direct and indirect
+emissions; energy security, measured through embodied import dependence; and energy equity, measured
+through the electricity cost burden transmitted to households. The macroeconomic effects on output, GDP
+and employment are also assessed. To this end, the electricity sector in the 2022 OECD input-output tables
+is disaggregated into wind, solar PV, hydropower and conventional generation technologies.
+        The flow of the paper is as follows: the Literature review section covers the energy transition in the
+EU and the Baltic States and the application of input-output models in energy studies, and concludes with
+the objectives of the study. This is followed by the Methodological framework, Data compilation and
+sources, Scenario development, and the Results and discussion sections. The paper ends with the
+Conclusion and policy implications section.
+
+
+Literature Review
+This section first reviews input-output (IO) applications to renewable energy expansion, including the
+disaggregation of the electricity sector and the security and affordability dimensions of energy transitions.
+This is followed by a review of the energy transition in the Baltic States across the three dimensions of the
+energy trilemma.
+Input-output analysis has been widely applied in energy and environmental studies, as it captures the direct
+and indirect effects of changes in final demand through intersectoral linkages (Wang et al., 2019). Prabhu
+and Mukhopadhyay (2023) evaluate the macroeconomic and environmental impacts of India’s 2030 solar
+and wind capacity targets by disaggregating the electricity sector into solar, wind and other sources and
+introducing a renewable energy waste abatement sector. Renewable expansion generates modest increases
+in output, GDP and employment, while the simultaneous phasing down of coal produces a net negative
+macroeconomic impact due to the extensive backward linkages of coal in the Indian economy. The
+transition yields GHG emission savings of 11-23% across scenarios. Kamidelivand et al. (2018)
+disaggregate the combined gas and electricity sector of the 2010 Irish IO table into gas, fossil electricity
+and renewable electricity, and substitute imported gas and coal used in electricity generation with renewable
+electricity in 2% increments. Gas substitution generates 26.2 net jobs and €5.1 million in net value added
+per 1% reduction in GHG emissions, while coal substitution yields impacts 73-78% lower. The authors
+show that disregarding the jobs and value added lost in fossil sectors would overstate the gains of renewable
+electricity by 17-35% and 25-50%, respectively.
+At the European level, Černý et al. (2021) use a multi-regional IO model with 13 electricity generation
+sectors to compare a baseline scenario with a 100% renewable electricity scenario to 2050. Labour demand
+in the EU-27+UK electricity sector nearly doubles relative to 2015, with new jobs concentrated in
+construction, machinery production and operation and maintenance. Marinos et al. (2025) use the 2018 IO
+table for Greece to estimate the effects of green transition investments on output, value added, employment
+and imports between 2020 and 2050. Scenario inputs are derived from the Greek NECP and from an
+alternative pathway that reduces energy demand, with additional scenarios on import substitution.
+A common feature of these studies is the disaggregation of the electricity sector. Lenzen (2011) shows that
+aggregating heterogeneous activities such as electricity generation into a single sector dilutes the intensities
+of smaller but highly intensive subsectors and distorts multipliers, and concludes that disaggregation is
+preferable even when only proxy information is available. National applications confirm that disaggregated
+electricity sectors yield more accurate representations of energy use and emission intensities (Lindner et
+al., 2013; Liu et al., 2020). Langarita et al. (2019) disaggregate the Spanish electricity sector into wind,
+nuclear, conventional thermal, solar/other and hydropower technologies and find distinct economic effects
+across all subsectors and policy scenarios.
+Fewer IO applications address the security and affordability dimensions of energy transitions. Mikulić and
+Lovrinčević (2018) quantify the direct and indirect import content of 64 sectors of the Croatian economy.
+Refined petroleum products exhibit the highest total import content (56.2% of output value), while
+electricity and transport record high indirect import content owing to their reliance on imported crude oil.
+Import dependence is not limited to fossil fuels: Gueye et al. (2025) show that increasing renewable energy
+production alone does not reduce the reliance of the EU on imports, as energy security also depends on
+secure access to critical raw materials. The link between imported energy and domestic prices is examined
+by Llop (2020), who applies an IO price model to the 2011 IO table for Catalonia and simulates a 10% rise
+in energy import prices. Under the standard Leontief specification, imported petroleum has the largest
+effect, raising prices in the extraction of minerals and petroleum by 8.53 %, in gas and water by 3.72% and
+in electricity by 0.67%, whereas imported electricity and gas alter domestic prices only slightly. Allowing
+for input substitution reduces these effects, which indicates that the Leontief price model provides an upper
+bound of the price impacts. Ramos Carvajal et al. (2019) apply an IO price model to the 2015 Spanish IO
+table, with electricity disaggregated by generation technology, to simulate the electricity price reductions
+associated with renewable shares rising from 5% to 100%. The resulting price declines are concentrated in
+industrial sectors that use electricity intensively, and overall magnitudes remain modest given the limited
+weight of wind and solar in the table. Zhu et al. (2024) combine a multi-regional IO model with household
+survey data for China and find that energy price increases of 50% raise energy poverty from 11.61% to
+22.96%, while targeted subsidies reduce welfare losses more cost effectively than general energy price
+subsidies.
+In the Baltic States, the energy trilemma has been examined mainly through assessments based on
+indicators. Kalis (2025) shows that the region addressed the security dimension in the short term following
+the war in Ukraine, but at the expense of energy equity through high energy prices and of environmental
+sustainability through greater use of sources with high carbon intensity. Karpavičius and Baležentis (2025)
+examine the Energy Trilemma Index of the three countries over 2000–2023. Estonia recorded the most
+pronounced improvement and achieved the highest score by 2023, whereas Lithuania remains constrained
+by low security and equity scores due to high net energy imports and persistent energy poverty, and Latvia
+by weaker security outcomes.
+On environmental sustainability, Miškinis et al. (2021) find that during 2010–2019 reductions in energy
+intensity explain 65.3%, 57.7% and 46.4% of total GHG reduction effects in Estonia, Latvia and Lithuania,
+respectively, while renewable electricity generation more than doubled in Estonia and Lithuania and
+fluctuated with hydrological conditions in Latvia. Looking ahead, Lu et al. (2021) estimate the avoided
+external costs of projected 2030 and 2050 electricity mixes and find the largest benefits in Estonia due to
+the elimination of oil shale generation, substantial benefits in Latvia from replacing natural gas, and
+relatively limited additional reductions in Lithuania.
+On energy security, Estonia is consistently identified as the strongest performer, Latvia as intermediate and
+Lithuania as the weakest, owing to its total energy import dependence above 70% (Tutak & Brodny, 2022b;
+Štreimikienė, 2023b). Putkonen et al. (2022) model the Baltic energy system to 2030 and find that
+renewable and waste sources exceed 90% of domestic electricity generation in all three countries, with
+uneven trade effects. Estonia shifts from a net electricity exporter to a net importer as oil shale generation
+declines, Latvia increases its net exports, and Lithuania significantly reduces imports while remaining
+reliant on electricity trade with neighbouring countries to balance the system.
+On energy equity, Štreimikienė (2023a) finds that Estonia performs best on the main energy poverty
+indicators and Latvia worst, particularly on dwelling conditions, while Lithuania records a very high share
+of households unable to keep their homes adequately warm. Grigolienė et al. (2024) show that during the
+2022 price increase Estonia recorded the largest rise in household electricity expenditure and Lithuania the
+largest rise in heating costs. Evidence on the macroeconomic effects in the region is limited. Furuoka (2017)
+finds no cointegration in the long run between renewable electricity consumption and GDP in the Baltic
+States over 1992-2011, with causality running from GDP to electricity consumption.
+The review of literature highlights the following key points:
+
+➢ The IO literature on renewable energy expansion focuses mainly on output, value added and
+employment, and underlines the need to disaggregate the electricity sector and to account for losses in
+displaced fossil sectors.
+
+➢ IO applications to import dependence and price transmission exist, but are rarely combined with
+renewable electricity scenarios in a single framework.
+
+➢ Studies on the energy trilemma in the Baltic States are largely descriptive indicator and ranking
+assessments, which do not capture the economic mechanisms linking the three dimensions, while power
+system models of the region do not integrate the effects on the wider economy.
+➢ To the best of the authors’ knowledge, no study examines all three dimensions of the energy trilemma
+for the Baltic States within a single framework that covers the whole economy. This study intends to fill
+this gap using disaggregated IO tables for each country.
+To this end, the objectives of the study are:
+
+➢ To estimate the macroeconomic impact of the NECP renewable electricity expansion on output, GDP
+and employment in the Baltic States by 2030.
+
+➢ To quantify the direct and indirect emission effects of renewable electricity expansion by 2030.
+
+➢ To assess the extent to which renewable electricity expansion reduces embodied energy import
+dependence by 2030.
+
+➢ To evaluate the electricity cost burden transmitted to households by 2030.
+
+The next section explains the methodology adopted to achieve the aforementioned objectives.
+
+
+Methodological framework
+The basic input-output model
+In the input-output framework, the economy is divided into sectors and the flow of goods and services
+among these sectors is recorded to study their relationship in a systematic and quantitative manner
+(Leontief, 1936; Miller & Blair, 2009). The technical coefficients are defined as follows:
+                                                          𝑧𝑖𝑗
+                                                  𝑎𝑖𝑗 =                      (1)
+                                                          𝑥𝑗
+
+The accounting equation x = Ax + y has the solution:
+                                                x = (I − A)−1 y              (2)
+where, 𝑧𝑖𝑗 = value of input from sector 𝑖 used by sector 𝑗; 𝑥𝑗 = total output of sector 𝑗; A = n × n matrix of
+technical coefficients 𝑎𝑖𝑗 ; x = n × 1 vector of output; y = n × 1 vector of final demand.
+
+The inverse on the right hand side of Eq. (2) is the Leontief inverse, which captures the direct and indirect
+output requirements of final demand. The model is applied to the 2022 OECD input-output tables of
+Estonia, Latvia and Lithuania.
+
+
+Disaggregation of the electricity sector
+In the OECD input-output tables, electricity generation is not categorized by source and is reported within
+a single sector, D35: Electricity, gas, steam and air conditioning supply. The aggregation of technologies
+with different cost structures, fuel requirements and emission intensities into one sector leads to aggregation
+bias (Lenzen, 2011; Lindner et al., 2013). For this study, the D35 sector has been disaggregated in two steps.
+In the first step, the sector is split into electricity and gas, steam and air conditioning supply following
+Wolsky (1984), with weights based on the 2022 production value of each energy carrier (Marriott, 2007)
+(Table A1 in Appendix A). In the second step, the electricity sector is split into wind, solar PV, hydropower
+and other conventional generation. Due to the unavailability of producer prices by technology for the Baltic
+States, the output and sales of the electricity sector are allocated based on the share of each technology in
+physical generation in 2022 (Table A2 in Appendix A). The input structure of each technology is sourced
+from the GTAP-Power Data Base (Chepeliev, 2023) and scaled to the intermediate input share of the
+aggregated electricity sector. The mapping of the GTAP sectors to the OECD classification is provided in
+Table A3 in Appendix A. The RAS procedure (Miller & Blair, 2009) is applied to balance the resulting
+transactions, while preserving the total output of the original table.
+
+
+Energy trilemma and macroeconomic indicators
+Environmental sustainability
+The environmental impact is measured through the greenhouse gas (GHG) emissions induced by final
+demand. As emissions are reported only for the aggregated electricity sector, the total electricity emissions
+are allocated across technologies based on their output and relative life cycle emission intensity (Table B1
+in Appendix B):
+                                                           𝑥 𝑟
+                                          𝐸𝑘 = 𝐸𝑒𝑙𝑒𝑐 ⋅ ∑ 𝑘𝑥 𝑘𝑟                                              (3)
+                                                           𝑘 𝑘 𝑘
+
+The emissions induced by final demand are estimated as follows (Miller & Blair, 2009):
+                                          g = ê(I − A)−1 y                                                 (4)
+where, 𝐸𝑘 = emissions of electricity technology 𝑘 (wind, solar PV, hydropower, other); 𝐸𝑒𝑙𝑒𝑐 = total
+emissions of the electricity sector; 𝑟𝑘 = life cycle emission intensity of technology 𝑘 relative to conventional
+generation (UNECE, 2022); ê = diagonal matrix of emissions per unit of sectoral output; g = vector of
+emissions by sector (in tonnes of CO₂ equivalent).
+The direct emissions are given by êy, while the indirect emissions embodied in upstream supply chains are
+estimated as the difference between total and direct emissions.
+
+
+Energy security
+Energy security is measured as the import content embodied in domestic electricity supply (Mikulić &
+Lovrinčević, 2018). This captures the fuel imports of conventional generation as well as the imported inputs
+embedded in the supply chains of renewable technologies. The imports embodied in electricity supply and
+the import dependence of electricity consumption are estimated as follows:
+
+                                        𝑀𝑒 = 1′ŝ(I − A𝐷 )−1 y𝑒𝑑𝑜𝑚                                          (5)
+The import dependence of electricity consumption is estimated as follows:
+                                                      𝑀𝑒
+                                            𝐼𝐷𝑒 =                                                           (6)
+                                                    𝟏′𝐲𝑒𝑑𝑜𝑚
+
+where, 𝑀𝑒 = imports embodied in electricity supply; ŝ = diagonal matrix of import coefficients (imported
+intermediate inputs per unit of output); (I − A𝐷 )−1 = domestic Leontief inverse; y𝑒𝑑𝑜𝑚 = vector of domestic
+final demand for the four electricity sectors, with zero for all other sectors; 𝐼𝐷𝑒 = import dependence of
+electricity consumption.
+Imported electricity is allocated across technologies based on the generation mix of the trading partners
+(Tables B2 and B3 in Appendix B). A decline in 𝐼𝐷𝑒 indicates an improvement in energy security. It should
+be noted that the indicator measures the imports embodied in domestically produced electricity, and not the
+physical balance of electricity trade.
+Energy equity
+Energy equity is measured through the transmission of electricity tariff changes to the household cost of
+living, using the Leontief price model (Miller & Blair, 2009):
+                                              p = (I − A′)−1 v𝑐                                            (7)
+The impact on households is measured by the household price index (HPI):
+                               𝐻𝑃𝐼 𝑠 = ∑𝑖 𝑤𝑖 𝑝𝑖𝑠 ,      𝛥𝐻𝑃𝐼 𝑠 = 𝐻𝑃𝐼 𝑠 − 1                                 (8)
+
+where, p = vector of sectoral prices (normalised to one in the baseline); v𝑐 = vector of value added
+coefficients; 𝑤𝑖 = share of sector 𝑖 in household final consumption expenditure; 𝑝𝑖𝑠 = price of sector 𝑖 under
+scenario 𝑠.
+Prior to the estimation, household expenditure on electricity, natural gas and district heating is reallocated
+based on residential energy consumption and prices (Table B4 in Appendix B). Following Llop (2020),
+electricity prices are introduced as exogenous tariff shocks, 𝑝𝑘𝑠 = 1 + 𝛿𝑘𝑠 , which are transmitted to the
+production costs of all other sectors through their electricity input coefficients. The change in the HPI
+represents the percentage change in the household cost of living and is decomposed into a direct effect
+through household electricity expenditure and an indirect effect through the prices of all other goods and
+services. Given the assumption of fixed technical coefficients, the estimated effects represent an upper
+bound (Llop, 2020). In addition, the direct effect is applied to the projected 2030 household electricity
+tariffs in order to estimate the support required for households at risk of poverty. The estimation of the
+household burden and the number of households at risk of poverty is provided in Table B5 in Appendix B.
+
+
+Macroeconomic indicators
+The macroeconomic impact is measured in terms of output, GDP and employment relative to the 2030
+business as usual (BAU) scenario. Output is estimated using Eq. (2), while GDP and employment are
+estimated by premultiplying the Leontief inverse with the vectors of value added and employment
+coefficients, respectively.
+The following section explains the data sources and the development of the scenarios.
+
+
+Data compilation and sources
+Input-output tables
+The study is based on the OECD harmonized national input-output tables for Estonia, Latvia and Lithuania,
+2025 edition (OECD, 2025b). The symmetric tables by industry comprise 50 sectors classified according
+to ISIC Rev. 4 (United Nations, 2008) and are expressed in current million USD. The year 2022 is adopted
+as the base year, being the latest year for which harmonised tables are available for all three countries. Each
+country is modelled independently with its own technical coefficients, reflecting its production structure
+and energy system. The data sources used in the study are summarised in Table 2.
+
+
+Energy sector disaggregation
+In the disaggregation of the D35 sector, electricity generation corresponds to ISIC 3510, while gas
+distribution (3520) and steam and air conditioning supply (3530) constitute the gas, steam and air
+conditioning supply subsector. The production value of each energy carrier in 2022 is estimated as the
+product of its physical volume and its average price for enterprises. Electricity and district heat volumes
+are sourced from JRC-IDEES-2023 (Rozsai et al., 2025) and natural gas volumes from the national energy
+balances (Statistics Estonia, 2026a; Official Statistics Portal of Latvia, 2026c; State Data Agency of
+Lithuania, 2026b). Final consumption of natural gas is used as a proxy for distribution activity, as the Baltic
+States import almost all of their natural gas. Prices are sourced from Statistics Estonia (2026c), the Official
+Statistics Portal of Latvia (2026a, 2026b, 2026d), the State Data Agency of Lithuania (2026a, 2026e) and
+the Lithuanian National Energy Regulatory Council (2026). Electricity accounts for 61.9%, 54.9% and
+46.1% of the production value of the energy sector in Estonia, Latvia and Lithuania, respectively (Table A1
+in Appendix A).
+The split of the electricity sector is based on the 2022 generation by technology from JRC-IDEES-2023.
+Conventional generation accounts for 82.9% of electricity generation in Estonia, compared to 40.1 % in
+Latvia and 41.2% in Lithuania, while hydropower dominates in Latvia (54.7%) and wind in Lithuania
+(38.4%) (Table A2 in Appendix A). The input structure of each technology is sourced from the GTAP-
+Power Data Base, version 11 (Aguiar et al., 2023; Chepeliev, 2023). Nuclear generation is not present in
+any of the three countries and is excluded.
+
+
+Energy trilemma and macroeconomic data
+Sectoral GHG emissions are sourced from the OECD Air Emissions Accounts (OECD, 2025a), which
+follow a classification consistent with the OECD input-output tables. The emissions of the electricity sector
+are isolated from the D35 sector using JRC-IDEES-2023 (Rozsai et al., 2025) and allocated across
+technologies using the relative life cycle emission intensities of UNECE (2022) (Table B1 in Appendix B).
+For the energy security indicator, the imported intermediate inputs and the domestic technical coefficients
+are sourced from the import matrix and the domestic flows of the OECD tables (OECD, 2025b). Gas and
+electricity trade flows are sourced from the IEA Gas Trade Flows database (IEA, 2025b) and the IEA
+Monthly Electricity Statistics (IEA, 2025c) (Table B2 in Appendix B). Imported electricity is allocated
+across technologies based on the import shares of the trading partners, reported by the national statistical
+offices (Statistics Estonia, 2026d; Official Statistics Portal of Latvia, 2026e; State Data Agency of
+Lithuania, 2026d), and the generation mix of each partner, sourced from JRC-IDEES-2023 (Rozsai et al.,
+2025) for Finland, Sweden and Poland and from the IEA (2025d) for Russia (Table B3 in Appendix B).
+Nuclear electricity imported from Finland and Sweden is included in other generation.
+For the energy equity indicator, household consumption of electricity, natural gas and district heating is
+sourced from the national statistical offices (Statistics Estonia, 2026b; Official Statistics Portal of Latvia,
+2026c; State Data Agency of Lithuania, 2026c), electricity and natural gas prices from Eurostat (2025b,
+2025d), and district heating prices from Utilitas (2022) for Estonia, Rīgas Siltums (2022) for Latvia and the
+Lithuanian National Energy Regulatory Council (2026) (Table B4 in Appendix B). The 2030 household
+electricity tariffs are projected from the Eurostat household electricity prices for 2015-2025 (Eurostat,
+2025b) (consumption band DC, 2,500-4,999 kWh per year, including taxes and levies), with the crisis years
+2022-2023 excluded. The number of households at risk of poverty is derived from the national population
+and average household size (Statistics Estonia, n.d.-a, n.d.-b; Official Statistics Portal of Latvia, n.d.; State
+Data Agency of Lithuania, n.d.) and the Eurostat at risk of poverty rate for 2024 (Eurostat, 2025a) (Table
+B5 in Appendix B). Employment by sector is sourced from the OECD Trade in Employment database for
+2022 (OECD, 2026).
+
+
+Table 2
+Data sources
+ Component             Data                            Source
+
+ Input-output tables   2022 tables, 50 sectors,        OECD (2025b)
+                       domestic and import
+                       matrices
+
+ Energy sector         Electricity and heat            Rozsai et al. (2025) – JRC-IDEES-2023
+ disaggregation        volumes by technology
+
+                       Natural gas volumes             Statistics Estonia (2026a); Official Statistics Portal of Latvia (2026c);
+                                                       State Data Agency of Lithuania (2026b)
+
+                       Energy prices for               Statistics Estonia (2026c); Official Statistics Portal of Latvia (2026a,
+                       enterprises                     2026b, 2026d); State Data Agency of Lithuania (2026a, 2026e);
+                                                       Lithuanian National Energy Regulatory Council (2026)
+
+                       Input structure by              GTAP-Power, version 11 (Aguiar et al., 2023; Chepeliev, 2023)
+                       technology
+
+ Environmental         Sectoral GHG emissions          OECD (2025a) – Air Emissions Accounts
+ sustainability
+
+                       Electricity emissions           Rozsai et al. (2025) – JRC-IDEES-2023
+
+                       Relative life cycle             UNECE (2022)
+                       emission intensities
+
+ Energy security       Gas and electricity trade       IEA (2025b, 2025c)
+                       flows
+
+                       Generation mix of trading       Rozsai et al. (2025) – JRC-IDEES-2023; IEA (2025d)
+                       partners
+
+ Energy equity         Household energy                Statistics Estonia (2026b); Official Statistics Portal of Latvia (2026c);
+                       consumption                     State Data Agency of Lithuania (2026c)
+
+                       Household energy prices         Eurostat (2025b, 2025d); Utilitas (2022); Rīgas Siltums (2022);
+                                                       Lithuanian National Energy Regulatory Council (2026)
+
+                       Population, household           Statistics Estonia (n.d.-a, n.d.-b); Official Statistics Portal of Latvia
+                       size, at risk of poverty rate   (n.d.); State Data Agency of Lithuania (n.d.); Eurostat (2025a)
+
+ Macroeconomic         Employment by sector            OECD (2026) – Trade in Employment
+
+ Scenarios             Sectoral growth, 2023–          MarketLine (2026); International Monetary Fund (2025)
+                       2030
+ Component                 Data                          Source
+
+                           Electricity demand, 2030      Ministry of Climate Estonia (2025); KPMG Baltics SIA (2024); Litgrid
+                                                         (2024)
+
+                           Renewable targets and         NECPs (Republic of Estonia, 2025; Republic of Latvia, 2024; Republic
+                           generation mix, 2030          of Lithuania, 2024)
+
+                           Gas and electricity import    IEA (2025b, 2025c)
+                           trends, 2022–2025
+
+
+
+
+Scenario Development
+Four quantity scenarios and four price scenarios have been developed to evaluate the renewable electricity
+targets of the NECPs (Table 3). The quantity scenarios are used to estimate the macroeconomic, emission
+and import dependence impacts, while the price scenarios are used to estimate the impact on the household
+cost of living.
+Table 3
+Scenarios.
+ Scenario                           Description                                                 Indicators
+
+ S0: 2022 baseline                  Observed 2022 economy                                       Emissions, import dependence
+
+ S1: 2030 BAU                       2022 final demand projected to 2030, with the 2022          Reference for all indicators
+                                    generation structure
+
+ S2: 2030 RES-E                     Demand for conventional generation reallocated to           Macroeconomic, emissions,
+                                    renewable electricity based on the NECPs                    import dependence
+
+ S3: 2030 RES-E+                    RES-E with part of the gas, steam and air conditioning      Macroeconomic, emissions,
+                                    demand transferred to renewable electricity                 import dependence
+
+ S4: RES-E with adjusted            RES-E with reduced import coefficients of the electricity   Import dependence (sensitivity)
+ import coefficients                sectors
+
+ P0: Baseline                       No price shock                                              Household cost of living
+
+ P1: Conventional tariff            Increase in conventional electricity tariffs                Household cost of living
+ pressure
+
+ P2: Renewable integration          Increase in wind and solar PV tariffs                       Household cost of living
+ cost
+
+ P3: Combined pressure              P1 and P2 combined                                          Household cost of living
+
+ P4: Policy support                 Decrease in wind and solar PV tariffs; conventional         Household cost of living
+                                    tariffs remain elevated
+
+
+
+The 2030 business as usual scenario
+The 2030 business as usual (BAU) scenario is constructed by projecting the 2022 final demand to 2030
+with cumulative sectoral growth factors. For market sectors, the growth factors are based on the MarketLine
+(2026) real gross value added forecasts for 2023-2030, while for public services, such as public
+administration, education and health, the real GDP projections of the International Monetary Fund (2025)
+are used. The growth factor of the electricity sectors is based on the projected growth in national electricity
+consumption between 2022 and 2030 (Ministry of Climate Estonia, 2025; KPMG Baltics SIA, 2024;
+Litgrid, 2024), which amounts to 46.0% in Estonia, 42.7% in Latvia and 55.3% in Lithuania (Table C1 in
+Appendix C). The BAU scenario preserves the 2022 generation structure, while the technical coefficients
+and electricity imports are held at their 2022 levels. It should be noted that the assumption of constant
+electricity imports implies that the growth in electricity demand is met through domestic production.
+
+
+Renewable electricity scenarios
+Following the substitution approach of Kamidelivand et al. (2018), the RES-E scenario reallocates the final
+demand for conventional generation towards renewable electricity, primarily wind and solar PV, while total
+electricity demand is held constant. The magnitude of reallocation is based on the 2030 generation mix
+reported in the NECPs (Table C2 in Appendix C). As shown in Table 4, the share of conventional generation
+declines from 82.9% to 12.5% in Estonia, from 40.1% to 20.0% in Latvia and from 41.2% to 4.0% in
+Lithuania. In Latvia, the existing hydropower capacity is maintained in line with the NECP, while in
+Lithuania the share of hydropower declines to 2.0 %, in line with the NECP generation mix. The remaining
+share of other generation, 12.5 % in Estonia, 20.0 % in Latvia and 4.0 % in Lithuania, comprises thermal
+generation, including biomass, biogas and waste, which count towards the renewable electricity targets. In
+Estonia, the NECP also foresees a need for 1,000 MW of controlled capacity until 2030 in order to ensure
+security of supply (Republic of Estonia, 2025).
+The RES-E+ scenario extends RES-E by reducing the final demand for gas, steam and air conditioning
+supply by 10 %, 15 % and 20 % in Estonia, Latvia and Lithuania, respectively, and transferring it to
+renewable electricity based on the renewable mix of each country. The observed decline in natural gas
+imports between 2022 and 2025 varies widely across the three countries, from 2.6 % in Estonia to 28.3 %
+in Latvia, and partly reflects the response to the 2022 price shock (Table C3 in Appendix C). The reductions
+are therefore set as stylized assumptions rather than derived directly from the observed trends, and the RES-
+E+ scenario is interpreted as an illustration of the partial electrification of heating rather than a projection.
+As a result, total electricity demand exceeds the BAU level by 5.5 % in Estonia, 13.2 % in Latvia and 20.3
+% in Lithuania (Table 4).
+The S4 scenario serves as a sensitivity analysis for the import dependence indicator. With the final demand
+of RES-E, the import coefficients of the electricity sectors are reduced by 40%, 27% and 50% in Estonia,
+Latvia and Lithuania, respectively, based on the decline in electricity imports between 2022 and 2025 (Table
+C4 in Appendix C). The larger reduction for Estonia reflects the replacement of oil shale generation by
+domestic renewable production.
+Table 4
+Domestic electricity demand by technology and scenario (share in %).
+                                  Estonia                        Latvia                      Lithuania
+
+ Technology             BAU      RES-E      RES-E+    BAU      RES-E      RES-E+    BAU     RES-E        RES-E+
+
+ Wind                   8.9      73.2       73.7      3.8      18.2       24.4      38.4    75.0         75.5
+                                      Estonia                          Latvia                           Lithuania
+
+ Technology               BAU       RES-E       RES-E+     BAU       RES-E      RES-E+      BAU         RES-E       RES-E+
+
+ Solar PV                 7.9       14.1        14.2       1.5       7.2        9.6         8.7         19.0        19.1
+
+ Hydropower               0.3       0.3         0.3        54.7      54.7       48.3        11.8        2.0         2.0
+
+ Other                    82.9      12.5        11.8       40.1      20.0       17.7        41.2        4.0         3.3
+
+ Total (million USD)      700.3     700.3       738.8      823.5     823.5      931.9       851.3       851.3       1023.6
+
+Source: Authors’ calculations based on the disaggregated 2022 OECD input-output tables and the NECPs.
+
+
+
+Price scenarios
+Increasing renewable generation may lower wholesale electricity prices through the merit order effect
+(Ramos Carvajal et al., 2019), while grid expansion, balancing capacity and storage may raise system costs
+in the short run, and conventional generation remains exposed to fossil fuel prices (Llop, 2020). To this end,
+P1 raises the tariff of conventional generation by 10-15%, P2 raises the tariffs of wind (8-10%) and solar
+PV (5-7%) to reflect integration costs, P3 combines both shocks, and P4 lowers the renewable tariffs by the
+same magnitudes through policy support while the conventional tariffs remain elevated (Table C5 in
+Appendix C). The shocks to conventional generation are largest in Estonia and Lithuania, given their
+reliance on oil shale and on imports, respectively, and smallest in Latvia, where hydropower provides
+flexibility to the system. Hydropower tariffs remain unchanged in all scenarios. The price scenarios are
+evaluated with the 2030 household expenditure structure of the BAU and RES-E scenarios. The weighted
+tariff shocks and the projected 2030 household tariffs are presented in Table C6 in Appendix C.
+The next section presents the results and discussion of the study.
+
+
+Results and discussion
+Appendix A. Disaggregation of the energy sector
+Table A1
+Estimated production value by energy subsector (2022).
+ Country          Subsector           Volume               Average price             Value (M€)        Share (%)
+
+ Estonia          Electricity         7,524 GWh            174.15 €/MWh              1,310             61.9
+
+                  Natural gas         8,328 TJ             31.67 €/GJ                264               12.5
+
+                  Heat                6,606 GWh            82.19 €/MWh               543               25.7
+
+                  Total                                                              2,117             100.0
+
+ Latvia           Electricity         5,031 GWh            220.00 €/MWh              1,107             54.9
+
+                  Natural gas         3,820 TJ             29.83 €/GJ                410               20.3
+
+                  Heat                7,366 GWh            68.00 €/MWh               501               24.8
+
+                  Total                                                              2,018             100.0
+
+ Lithuania        Electricity         3,940 GWh            194.95 €/MWh              768               46.1
+
+                  Natural gas         7,947.5 TJ           31.47 €/GJ                250               15.0
+
+                  Heat                8,646 GWh            75.10 €/MWh               649               38.9
+
+                  Total                                                              1,667             100.0
+
+Source: JRC-IDEES-2023 (electricity and heat volumes); national statistical offices (natural gas consumption; prices for
+enterprises); Authors’ calculations.
+
+
+
+Table A2
+Electricity generation by technology and weights used to split the electricity sector (2022).
+ Technology      Estonia (GWh)      Estonia (%)    Latvia (GWh)         Latvia (%)   Lithuania (GWh)    Lithuania (%)
+
+ Wind            668                8.88           190                  3.78         1,512              38.38
+
+ Solar PV        596                7.92           75                   1.49         342                8.68
+
+ Hydropower      23                 0.31           2,750                54.66        464                11.78
+
+ Other           6,237              82.89          2,016                40.07        1,622              41.17
+
+ Total           7,524              100.00         5,031                100.00       3,940              100.00
+
+Source: JRC-IDEES-2023; Authors’ calculations.
+Table A3
+Mapping of GTAP sectors to OECD input-output sectors.
+
+
+
+
+Source: Chepeliev (2023); OECD (2025); Authors’ elaboration.
+
+
+
+Appendix B. Indicator data
+Table B1
+Energy sector emissions (kt CO₂ equivalent, 2022).
+ Sector                                       Estonia     Share (%)   Latvia   Share (%)   Lithuania   Share (%)
+
+ Electricity                                  5,772       73.81       513      45.98       923         62.35
+
+ Gas, steam and air conditioning supply       2,048       26.19       603      54.02       557         37.65
+
+ Total energy sector                          7,820       100.00      1,116    100.00      1,480       100.00
+
+ Electricity by technology
+
+ Wind                                         15.88       0.28        1.16     0.23        21.10       2.29
+
+ Solar PV                                     53.39       0.93        1.73     0.34        17.99       1.95
+
+ Hydropower                                   1.15        0.02        37.79    7.37        14.26       1.54
+ Sector                                            Estonia       Share (%)       Latvia       Share (%)     Lithuania      Share (%)
+
+ Other                                             5,701.59      98.78           475.11       92.61         870.47         94.31
+
+Source: JRC-IDEES-2023 (electricity emissions); OECD Air Emissions Accounts (energy sector emissions); UNECE (2022)
+(relative life cycle emission intensities); Authors’ calculations.
+
+
+
+Table B2
+Energy trade flows (2022).
+ Country      Carrier         Imports         Exports         Price                 Imports      Share      Exports          Share
+                                                                                    (M€)         (%)        (M€)             (%)
+
+ Estonia      Electricity     7,183 GWh       6,172 GWh       174.15 €/MWh          1,251        49         1,075            64
+
+              Gas             41,729 TJ       19,294 TJ       31.67 €/GJ            1,321        51         611              36
+
+ Latvia       Electricity     5,308 GWh       2,997 GWh       220.00 €/MWh          1,168        35         659              32
+
+              Gas             72,805 TJ       47,516 TJ       29.83 €/GJ            2,171        65         1,417            68
+
+ Lithuania    Electricity     12,934          4,366 GWh       194.95 €/MWh          2,521        27.75      851              14.04
+                              GWh
+
+              Gas             208,619 TJ      165,649 TJ      31.47 €/GJ            6,564        72.25      5,212            85.96
+
+Source: IEA (gas trade flows; monthly electricity statistics); national statistical offices (prices for enterprises); Authors’
+calculations.
+
+
+
+Table B3
+Technology mix of imported electricity by trading partner (2022, %).
+ Country                Partner (import share)                  Wind          Solar PV            Hydropower                Other
+
+ Estonia                Finland (97.7)                          17.39         0.57                19.51                     62.53
+
+                        Latvia (2.3)                            3.78          1.49                54.66                     40.07
+
+                        Weighted import mix                     17.1          0.6                 20.3                      62.0
+
+ Latvia                 Estonia (74.42)                         8.88          7.92                0.31                      82.89
+
+                        Russia (18.81)                          0.41          0.23                17.42                     81.94
+
+                        Lithuania (6.78)                        38.38         8.68                11.78                     41.17
+
+                        Weighted import mix                     9.28          6.53                4.30                      79.89
+
+ Lithuania              Sweden (44.83)                          19.57         1.17                41.12                     38.14
+
+                        Latvia (38.46)                          3.78          1.49                54.66                     40.07
+
+                        Poland (9.85)                           11.93         5.01                1.19                      81.87
+
+                        Russia (6.87)                           0.41          0.23                17.42                     81.94
+
+                        Weighted import mix                     11.43         1.61                40.77                     46.20
+
+Note: The weighted import mix is the average of the partner mixes, weighted by each partner’s share in the country’s electricity
+imports, and is used to allocate imported electricity across technologies. Nuclear electricity from Finland and Sweden is included
+in other generation.
+Source: JRC-IDEES-2023 (Finland, Sweden, Poland); IEA (Russia); national statistical offices (import shares by partner);
+Authors’ calculations.
+
+Table B4
+Household energy expenditure by carrier (2022).
+ Country      Carrier         Consumption          Price               Value (M€)   Share (%)
+
+ Estonia      Electricity     2,229 GWh            183.75 €/MWh        409.58       54.12
+
+              District heat   3,722 GWh            79.46 €/MWh         295.73       39.08
+
+              Natural gas     2,112 TJ             24.35 €/GJ          51.43        6.80
+
+ Latvia       Electricity     1,685 GWh            211.35 €/MWh        356.12       46.70
+
+              District heat   4,253 GWh            68.58 €/MWh         291.67       38.25
+
+              Natural gas     4,582 TJ             25.06 €/GJ          114.84       15.06
+
+ Lithuania    Electricity     3,289 GWh            160.60 €/MWh        528.23       41.59
+
+              District heat   5,322 GWh            102.90 €/MWh        547.66       43.12
+
+              Natural gas     9,189 TJ             21.13 €/GJ          194.19       15.29
+
+Source: National statistical offices (household energy consumption); Eurostat (electricity and natural gas prices, 2022 average);
+Utilitas (Estonia), Rīgas Siltums (Latvia) and Lithuanian National Energy Regulatory Council (district heating prices); Authors’
+calculations.
+
+
+
+Table B5
+Households at risk of poverty.
+ Indicator                               Estonia           Latvia      Lithuania
+
+ Total population (2026)                 1,360,745         1,823,500   2,884,324
+
+ Average household size (persons)        2.35              2.23        2.18
+
+ At risk of poverty rate (2024, %)       20.2              21.6        21.5
+
+ Population at risk of poverty           274,870           393,876     620,130
+
+ Households at risk of poverty           116,966           176,626     284,463
+
+Note: Households at risk of poverty = (population × at risk of poverty rate) / average household size. The additional annual
+household expenditure under scenario s is estimated as (T_s − T_BAU) × Q_h, where T is the household electricity tariff and
+Q_h the average annual household electricity consumption (Table C6). The support requirement is the additional expenditure
+multiplied by the number of households at risk of poverty.
+Source: Eurostat (at risk of poverty rate); national population statistics; Authors’ calculations.
+
+
+
+Appendix C. Scenario Input
+Table C1
+Cumulative growth factors for the 2030 BAU scenario (2022 = 1).
+I-O sector                                              Source                                   Estonia   Latvia   Lithuania
+Agriculture and hunting                                 MarketLine: agriculture, hunting,         1.253    0.959      1.101
+Forestry and logging                                    forestry and fishing                      1.253    0.959      1.101
+Fishing and aquaculture                                                                           1.253    0.959      1.101
+Mining of coal and lignite                              MarketLine: mining, manufacturing         0.893    1.104      1.126
+Extraction of crude petroleum and natural gas           and utilities                             0.893    1.104      1.126
+Mining of metal ores                                                                              0.893    1.104      1.126
+Other mining and quarrying                                                                        0.893    1.104      1.126
+Mining support service activities                                                                 0.893    1.104      1.126
+Manufacture of food products; beverages and tobacco     MarketLine: manufacturing
+                                                                                                  0.979    1.060      1.213
+products
+Manufacture of textiles, wearing apparel, leather and
+                                                                                                  0.979    1.060      1.213
+related products
+Manufacture of wood and of products of wood and
+                                                                                                  0.979    1.060      1.213
+cork
+Manufacture of paper and paper products; Printing
+                                                                                                  0.979    1.060      1.213
+and reproduction of recorded media
+Manufacture of coke and refined petroleum products                                                0.979    1.060      1.213
+Manufacture of chemicals and chemical products                                                    0.979    1.060      1.213
+Manufacture of basic pharmaceutical products and
+                                                                                                  0.979    1.060      1.213
+pharmaceutical preparations
+Manufacture of rubber and plastic products                                                        0.979    1.060      1.213
+Manufacture of other non-metallic mineral products                                                0.979    1.060      1.213
+Manufacture of basic iron and steel                                                               0.979    1.060      1.213
+Manufacture of basic precious and other non-ferrous
+                                                                                                  0.979    1.060      1.213
+metals
+Fabricated metal products                                                                         0.979    1.060      1.213
+Computer, electronic and optical equipment                                                        0.979    1.060      1.213
+Electrical equipment                                                                              0.979    1.060      1.213
+Machinery and equipment, nec                                                                      0.979    1.060      1.213
+Motor vehicles, trailers and semi-trailers                                                        0.979    1.060      1.213
+Building of ships and boats                                                                       0.979    1.060      1.213
+Manufacture of other transport equipment                                                          0.979    1.060      1.213
+Manufacturing nec; repair and installation of
+                                                                                                  0.979    1.060      1.213
+machinery and equipment
+                                                        MarketLine: mining, manufacturing
+Gas, steam and air conditioning supply                                                            0.979    1.104      1.126
+                                                        and utilities
+Wind                                                    Official documents with national          1.460    1.427      1.553
+                                                        electricity demand predictions for
+Solar PV                                                                                          1.460    1.427      1.553
+                                                        2030. Estonia: Energy sector
+                                                        development plan; Latvia: KPMG
+Hydro                                                                                             1.460    1.427      1.553
+                                                        study report ; Lithuania: Transmission
+Other                                                   system operator Litgrid report            1.460    1.427      1.553
+Water supply; sewerage, waste management and            MarketLine: mining, manufacturing
+                                                                                                  0.979    1.104      1.126
+remediation activities                                  and utilities
+Construction                                            MarketLine: construction                  0.895    1.200      1.416
+                                                        Marketline: wholesale, retail trade,
+Wholesale and retail trade; repair of motor vehicles                                              1.209    1.178      1.111
+                                                        restaurants and hotels
+Land transport and transport via pipelines              MarketLine: transport, storage and        0.996    1.033      1.276
+Water transport                                         communications                            0.996    1.033      1.276
+Air transport                                                                                     0.996    1.033      1.276
+Warehousing and support activities for transportation                                             0.996    1.033      1.276
+Postal and courier activities                                                                     0.996    1.033      1.276
+                                                        Marketline: wholesale, retail trade,
+Accommodation and food service activities                                                         1.209    1.178      1.111
+                                                        restaurants and hotels
+Publishing, audiovisual and broadcasting activities     MarketLine: transport, storage and        0.996    1.033      1.276
+Telecommunications                                      communications                            0.996    1.033      1.276
+IT and other information services                       MarketLine: services                      1.113    1.130      1.200
+Financial and insurance activities                                                                1.113    1.130      1.200
+Real estate activities                                                                            1.113    1.130      1.200
+Professional, scientific and technical activities                                                 1.113    1.130      1.200
+Administrative and support services                                                               1.113    1.130      1.200
+Public administration and defence; compulsory social    IMF: GDP growth
+                                                                                                  1.064    1.163      1.198
+security
+Education                                                                                         1.064    1.163      1.198
+Human health and social work activities                                                           1.064    1.163      1.198
+ Arts, entertainment and recreation                                                              1.064          1.163              1.198
+ Other service activities                               MarketLine: other services               1.133          1.145              1.215
+ Activities of households as employers;                 IMF: GDP growth
+ undifferentiated goods- and services-producing                                                  1.064          1.163              1.198
+ activities of households for own use
+Source: MarketLine industry forecasts; IMF real GDP projections; Ministry of Climate Estonia (2025); KPMG Baltics (2024);
+Litgrid (2024); Authors’ calculations.
+
+
+
+Table C2
+NECP renewable targets and generation assumptions for 2030.
+ Country      Renewable share of gross final      Renewable electricity target and generation assumptions
+              energy consumption
+
+ Estonia      65 %                                100% of gross final electricity consumption; expansion mainly through wind
+                                                  (8,655 GWh) and solar PV (1,668 GWh), with limited hydropower (22 GWh)
+
+ Latvia       61 %                                More than 80% of final electricity consumption; new wind capacity (800-1,000
+                                                  MW) and rapid solar PV deployment; existing hydropower maintained
+
+ Lithuania    55 %                                100% of gross final electricity consumption; wind (about 75%), solar PV (about
+                                                  19%), biofuels (about 3%), hydropower (about 2%) and biogas (about 1%)
+
+Source: Republic of Estonia (2025); Republic of Latvia (2024); Republic of Lithuania (2024).
+
+
+
+Table C3
+Natural gas imports and reduction of gas, steam and air conditioning demand in RES-E+.
+ Country      Gas imports 2022       Gas imports 2025      Change         BAU demand (M       RES-E+ demand (M      Reduction
+              (TJ)                   (TJ)                  (%)            USD)                USD)                  (%)
+
+ Estonia      41,729                 40,627                -2.6           384.86              346.37                -10
+
+ Latvia       72,805                 50,447                -30.7          722.80              614.38                -15
+
+ Lithuania    208,619                172,882               -17.1          861.87              689.50                -20
+
+Source: IEA (gas trade flows); Authors’ calculations.
+
+
+
+Table C4
+Electricity imports and reduction of electricity import coefficients in S4.
+ Country      Electricity imports 2022            Electricity imports 2025           Change       Import coefficient reduction
+              (GWh)                               (GWh)                              (%)          (%)
+
+ Estonia      7,183                               5,773                              -19.6        -20
+
+ Latvia       5,308                               3,895                              -26.6        -27
+
+ Lithuania    12,934                              6,382                              -50.7        -50
+
+Note: The larger reduction for Estonia reflects the replacement of oil shale generation by domestic renewable production.
+Source: IEA (electricity trade); Authors’ calculations.
+Table C5
+Electricity tariff shocks by scenario and technology (%).
+ Scenario    EE          EE Solar         EE              LV            LV Solar         LV      LT      LT Solar       LT
+             Wind        PV               Other           Wind          PV               Other   Wind    PV             Other
+
+ P1          -           -                +15             -             -                +10     -       -              +15
+
+ P2          +10         +5               -               +8            +5               -       +10     +7             -
+
+ P3          +10         +5               +15             +8            +5               +10     +10     +7             +15
+
+ P4          -10         -5               +15             -8            -5               +10     -10     -7             +15
+
+Note: Hydropower tariffs remain unchanged in all scenarios. EE = Estonia; LV = Latvia; LT = Lithuania.
+Source: Authors’ assumptions.
+
+
+
+Table C6
+Projected 2030 household electricity tariffs and weighted tariff shocks.
+ Indicator                                        Estonia      Latvia        Lithuania
+
+ Projected 2030 baseline tariff (€/kWh)           0.2746       0.2733        0.2544
+
+ Annual consumption (kWh per household)           3,617.4      2,061.9       3,147.3
+
+ Weighted tariff shock, P1 (%)                    12.43        4.01          6.18
+
+ Weighted tariff shock, P2 (%)                    8.02         1.81          8.83
+
+ Weighted tariff shock, P3 (%)                    9.93         3.81          11.83
+
+ Weighted tariff shock, P4 (%)                    -6.11        0.19          -5.83
+
+ Scenario tariff, P1 (€/kWh)                      0.3088       0.2843        0.2701
+
+ Scenario tariff, P2 (€/kWh)                      0.2967       0.2783        0.2769
+
+ Scenario tariff, P3 (€/kWh)                      0.3019       0.2837        0.2845
+
+ Scenario tariff, P4 (€/kWh)                      0.2579       0.2738        0.2396
+
+Note: Baseline tariffs are projected from the 2015-2025 Eurostat household electricity prices, excluding 2022-2023. Weighted
+tariff shocks aggregate the shocks of each technology with the 2030 generation shares. Scenario tariff = baseline tariff × (1 +
+weighted tariff shock).
+Source: Eurostat; national statistical offices; Authors’ calculations.
+References
+Aguiar, A., Chepeliev, M., Corong, E., & van der Mensbrugghe, D. (2023). The Global Trade Analysis
+        Project (GTAP) Data Base: Version 11. Journal of Global Economic Analysis, 7(2), 1–37.
+        https://doi.org/10.21642/JGEA.070201AF
+Černý, M., Bruckner, M., Weinzettel, J., Wiebe, K., Kimmich, C., Kerschner, C., & Hubacek, K. (2021).
+       Employment effects of the renewable energy transition in the electricity sector: An input-output
+       approach. ETUI Research Paper - Working Paper 2021.14, Available at SSRN:
+       https://ssrn.com/abstract=4013339 or http://dx.doi.org/10.2139/ssrn.4013339
+Chepeliev, M. (2023). GTAP-Power Data Base: Version 11. Journal of Global Economic Analysis, 8(2),
+       100–133. https://doi.org/10.21642/JGEA.080203AF
+D'Adamo, I., Gastaldi, M., & Morone, P. (2022). Economic sustainable development goals: Assessments
+      and perspectives in Europe. Journal of Cleaner Production, 354, 131730.
+      https://doi.org/10.1016/j.jclepro.2022.131730
+Dolge, K., & Blumberga, D. (2021). Economic growth in contrast to GHG emission reduction measures
+       in Green Deal context. Ecological Indicators, 130, 108153.
+       https://doi.org/10.1016/j.ecolind.2021.108153
+European Commission. (2019). The European Green Deal (COM(2019) 640 final). https://eur-
+       lex.europa.eu/legal-content/EN/TXT/?uri=COM:2019:640:FIN
+European Commission. (2022, May 18). REPowerEU.
+       https://commission.europa.eu/topics/energy/repowereu_en
+European Council. (2025). Energy. Council of the European Union. Retrieved June 10, 2026, from
+       https://www.consilium.europa.eu/en/topics/energy/
+European Network of Transmission System Operators for Electricity (ENTSO-E). (2025, February 9).
+       ENTSO-E confirms successful synchronization of the Continental European electricity system
+       with the systems of the Baltic countries. https://www.entsoe.eu/news/2025/02/09/entso-e-
+       confirms-successful-synchronization-of-the-continental-european-electricity-system-with-the-
+       systems-of-the-baltic-countries/
+European Parliament & Council of the European Union. (2021). Regulation (EU) 2021/1119 of the
+       European Parliament and of the Council of 30 June 2021 establishing the framework for
+       achieving climate neutrality (European Climate Law). Official Journal of the European Union, L
+       243, 1–17. https://eur-lex.europa.eu/eli/reg/2021/1119/oj
+European Parliament & Council of the European Union. (2023). Directive (EU) 2023/2413 of the
+       European Parliament and of the Council of 18 October 2023 amending Directive (EU)
+       2018/2001, Regulation (EU) 2018/1999 and Directive 98/70/EC as regards the promotion of
+       energy from renewable sources, and repealing Council Directive (EU) 2015/652. Official Journal
+       of the European Union, L, 2023/2413. https://eur-lex.europa.eu/eli/dir/2023/2413/oj
+Eurostat. (2022, March 28). The EU imported 58% of its energy in 2020.
+        https://ec.europa.eu/eurostat/web/products-eurostat-news/-/ddn-20220328-2
+Eurostat. (2025a). At-risk-of-poverty rate by poverty threshold, age and sex (ilc_li02) [Estonia, Latvia,
+        Lithuania, 2024]. https://ec.europa.eu/eurostat/databrowser/view/ilc_li02/default/table
+Eurostat. (2025b). Electricity prices for household consumers – bi-annual data (from 2007 onwards)
+        (nrg_pc_204) [Estonia, Latvia, Lithuania].
+        https://ec.europa.eu/eurostat/databrowser/view/nrg_pc_204__custom_20564393/default/table
+Eurostat. (2025c). EU imports of energy products – latest developments. Statistics Explained.
+        https://ec.europa.eu/eurostat/statistics-
+        explained/index.php?title=EU_imports_of_energy_products_-_latest_developments
+Eurostat. (2025d). Gas prices for household consumers – bi-annual data (from 2007 onwards)
+        (nrg_pc_202) [Estonia, Latvia, Lithuania, 2022].
+        https://ec.europa.eu/eurostat/databrowser/view/nrg_pc_202__custom_20564403/default/table
+Furuoka, F. (2017). Renewable electricity consumption and economic development: New findings from
+       the Baltic countries. Renewable and Sustainable Energy Reviews, 71, 450–463.
+       https://doi.org/10.1016/j.rser.2016.12.074
+Grigolienė, R., Kiyak, D., Šimanskienė, L., Labanauskaitė, D., Župerkienė, E., & Mishenina, H. (2024).
+        Household energy consumption tendencies: The Baltic States context. Journal of Business
+        Economics and Management, 25(6), 1202–1219. https://doi.org/10.3846/jbem.2024.22792
+Gueye, S., Karanfil, F., & Omgba, L. D. (2025). Navigating the energy transition in the EU: Renewables,
+       critical raw materials and emerging vulnerabilities. Ecological Economics, 237, 108696.
+       https://doi.org/10.1016/j.ecolecon.2025.108696
+Ignitis Group. (2023). Integrated annual report 2022. https://ignitisgrupe.lt/sites/default/files/inline-
+         files/Annual%20report%202022_0.pdf
+International Energy Agency. (2023a). Estonia: Energy mix. https://www.iea.org/countries/estonia/energy-
+         mix
+International Energy Agency. (2023b). Latvia: Energy mix. https://www.iea.org/countries/latvia/energy-
+         mix
+International Energy Agency. (2023c). Lithuania: Energy mix.
+         https://www.iea.org/countries/lithuania/energy-mix
+International Energy Agency. (2025a, March 26). Energy price compensation for households (Estonia).
+         https://www.iea.org/policies/17157-energy-price-compensation-for-households
+International Energy Agency. (2025b). Gas trade flows [Estonia, Latvia, Lithuania, 2022–2025].
+         https://www.iea.org/data-and-statistics/data-product/gas-trade-flows
+International Energy Agency. (2025c). Monthly electricity statistics [Estonia, Latvia, Lithuania, 2022–
+         2025]. https://www.iea.org/data-and-statistics/data-product/monthly-electricity-statistics
+International Energy Agency. (2025d). Russia: Electricity. https://www.iea.org/countries/russia/electricity
+International Monetary Fund. (2025). World Economic Outlook database [Estonia, Latvia, Lithuania, real
+         GDP growth, 2023-2030].
+        https://www.imf.org/external/datamapper/NGDP_RPCH@WEO/OEMDC/ADVEC/WEOWORL
+        D
+Kalis, M. (Ed.). (2025). The energy trilemma in the Baltic Sea Region: Security, equity and the
+        environment. Routledge. https://doi.org/10.4324/9781003479178
+Kamidelivand, M., Cahill, C., Llop, M., Rogan, F., & O'Gallachoir, B. (2018). A comparative analysis of
+      substituting imported gas and coal for electricity with renewables – An input-output simulation.
+      Sustainable Energy Technologies and Assessments, 30, 1–10.
+      https://doi.org/10.1016/j.seta.2018.08.003
+Karpavičius, T., & Baležentis, T. (2025). From energy islands to EU grid: Baltic progress through the lens
+       of the Energy Trilemma Index during 2000–2023. Transformations and Sustainability, 1(1), 63–
+       86. https://doi.org/10.63775/6j499032
+KPMG Baltics SIA. (2024, February). Study on electricity consumption trends in the Baltics and Nordics:
+     Executive summary (Latvia).
+     https://www.ast.lv/sites/default/files/editor/Consumption_forecast_Final_Executive_Summary.pd
+     f
+Kuzemko, C., Blondeel, M., Dupont, C., & Brisbois, M. C. (2022). Russia's war on Ukraine, European
+      energy policy responses & implications for sustainable transformations. Energy Research &
+      Social Science, 93, 102842. https://doi.org/10.1016/j.erss.2022.102842
+Langarita, R., Duarte, R., Hewings, G., & Sánchez-Chóliz, J. (2019). Testing European goals for the
+        Spanish electricity system using a disaggregated CGE model. Energy, 179, 1288–1301.
+        https://doi.org/10.1016/j.energy.2019.04.175
+Lenzen, M. (2011). Aggregation versus disaggregation in input–output analysis of the environment.
+       Economic Systems Research, 23(1), 73–89. https://doi.org/10.1080/09535314.2010.548793
+Leontief, W. W. (1936). Quantitative input and output relations in the economic system of the United
+        States. The Review of Economics and Statistics, 18(3), 105–125. https://doi.org/10.2307/1927837
+Lindner, S., Legault, J., & Guan, D. (2013). Disaggregating the electricity sector of China's input-output
+        table for improved environmental life-cycle assessment. Economic Systems Research, 25(3), 300–
+        320. https://doi.org/10.1080/09535314.2012.746646
+Litgrid. (2024). Transmission network development plan of the Lithuanian electricity system 2024–2033.
+         https://www.litgrid.eu/wp-content/uploads/2026/05/Litgrid-tinklo-pletros-planas-2024-2033.pdf
+Lithuanian National Energy Regulatory Council. (2026). Heating prices.
+        https://www.vert.lt/siluma/Puslapiai/statistika.aspx
+Liu, L., Huang, G., Baetz, B., Cheng, G., Pittendrigh, S. M., & Pan, S. (2020). Input-output modeling
+         analysis with a detailed disaggregation of energy sectors for climate change policy-making: A
+         case study of Saskatchewan, Canada. Renewable Energy, 151, 1307–1317.
+         https://doi.org/10.1016/j.renene.2019.11.136
+Llop, M. (2020). Energy import costs in a flexible input-output price model. Resource and Energy
+       Economics, 59, 101130. https://doi.org/10.1016/j.reseneeco.2019.101130
+Locmelis, K., Blumberga, A., Bariss, U., Blumberga, D., & Balode, L. (2021). Industrial energy
+       efficiency towards Green Deal transition: Case of Latvia. Environmental and Climate
+       Technologies, 25(1), 42–57. https://doi.org/10.2478/rtuect-2021-0004
+LSM. (2025, December 5). Some power bills to rise in 2026 in Latvia.
+       https://eng.lsm.lv/article/economy/economy/05.12.2025-some-power-bills-to-rise-in-2026-in-
+       latvia.a625252/
+Lu, J., Wang, C., Zhang, C., Guan, H., Skare, M., & Streimikis, J. (2021). Avoided external energy costs
+         due to penetration of renewables: Evidence from Baltic States. Journal of Environmental
+         Management, 296, 113247. https://doi.org/10.1016/j.jenvman.2021.113247
+Marinos, T., Markaki, M., Sarafidis, Y., Georgopoulou, E., & Mirasgedis, S. (2025). The economic effects
+       of the green transition of the Greek economy: An input–output analysis. Energies, 18(15), 4177.
+       https://doi.org/10.3390/en18154177
+MarketLine. (2026). Country data: Estonia, Latvia, Lithuania [Industry forecasts, 2023–2030].
+       MarketLine Advantage. https://advantage.marketline.com
+Marriott, J. (2007). An electricity-focused economic input–output model: Life-cycle assessment and policy
+        implications of future electricity generation scenarios [Doctoral dissertation, Carnegie Mellon
+        University]. https://www.cmu.edu/ceic/assets/docs/publications/phd-dissertations/2007/joe-
+        marriott-phd-thesis-2007.pdf
+Mikulić, D., & Lovrinčević, Ž. (2018). The import content of Croatian economic sectors and final
+       demand. Economic Research–Ekonomska Istraživanja, 31(1), 2003–2023.
+       https://doi.org/10.1080/1331677X.2018.1480967
+Miller, R. E., & Blair, P. D. (2009). Input–output analysis: Foundations and extensions (2nd ed.).
+        Cambridge University Press. https://doi.org/10.1017/CBO9780511626982
+Ministry of Climate Estonia. (2025). Energy sector development plan 2035.
+        https://kliimaministeerium.ee/en/energy-sector-development-plan
+Miškinis, V., Galinis, A., Konstantinavičiūtė, I., Lekavičius, V., & Neniškis, E. (2021). The role of
+       renewable energy sources in dynamics of energy-related GHG emissions in the Baltic States.
+       Sustainability, 13(18), 10215. https://doi.org/10.3390/su131810215
+Official Statistics Portal of Latvia. (2026a). Average prices of energy resources for final consumers
+         (excluding VAT) by energy resources and time period [Heat, EUR/MWh, 2022].
+         https://data.stat.gov.lv/pxweb/en/OSP_PUB/START__NOZ__EN__ENC/ENC010/
+Official Statistics Portal of Latvia. (2026b). Electricity prices for non-household consumers (EUR/kWh)
+         2015H1–2025H1 [2022H1, 2022H2, Band IE, excluding VAT].
+         https://data.stat.gov.lv/pxweb/en/OSP_PUB/START__NOZ__EN__ENC/ENC050
+Official Statistics Portal of Latvia. (2026c). Energy balance, in natural units (NACE Rev. 2) [Total supply,
+         natural gas; final consumption of households, natural gas, heat, electricity].
+         https://data.stat.gov.lv/pxweb/en/OSP_PUB/START__NOZ__EN__ENB/ENB050
+Official Statistics Portal of Latvia. (2026d). Gas prices for non-household consumers (EUR/GJ) 2015H1–
+         2025H1 [2022H1, 2022H2, Band I3, excluding VAT].
+         https://data.stat.gov.lv/pxweb/en/OSP_PUB/START__NOZ__EN__ENC/ENC030
+Official Statistics Portal of Latvia. (2026e). Imports by product and partner country: Electricity, 2022.
+         https://eksports.csb.gov.lv/en/years/products-selected/import/2022-2025-2022/TOTAL-
+         sp_22/TOTAL
+Official Statistics Portal of Latvia. (n.d.). Population (MVS011). Central Statistical Bureau of Latvia.
+         https://data.stat.gov.lv/pxweb/en/OSP_PUB/START__POP__MV__MVS/MVS011/
+Organisation for Economic Co-operation and Development. (2025a). Air Emissions Accounts:
+       Greenhouse gas emissions by industry [Estonia, Latvia, Lithuania, 2022]. OECD Data Explorer.
+       https://data-explorer.oecd.org/
+Organisation for Economic Co-operation and Development. (2025b). Input-output tables, 2025 edition
+       [Total and domestic tables, Estonia, Latvia, Lithuania, 2022].
+       https://www.oecd.org/en/data/datasets/input-output-tables.html
+Organisation for Economic Co-operation and Development. (2026). Trade in Employment (TiM)
+       database, 2025 edition. OECD Data Explorer. https://data-explorer.oecd.org/
+Paulus, A., & Staehr, K. (2022). The energy crisis in the Baltic states: Causes, challenges, and policies.
+        EconPol Forum, 23(6), 28–32. https://www.ifo.de/DocDL/econpol-forum-2022-6-staehr-paulus-
+        energy-crisis.pdf
+Poissonnier, A. (2017). The Baltics: Three countries, one economy? (European Economy Economic Brief
+       024). European Commission, Directorate-General for Economic and Financial Affairs.
+       https://doi.org/10.2765/763509
+Prabhu, V. S., & Mukhopadhyay, K. (2023). Macro-economic impacts of renewable energy transition in
+        India: An input-output LCA approach. Energy for Sustainable Development, 74, 396–414.
+        https://doi.org/10.1016/j.esd.2023.04.006
+Putkonen, N., Lindroos, T., Neniškis, E., Žalostība, D., Norvaiša, E., Galinis, A., Teremranova, J., &
+       Kiviluoma, J. (2022). Modeling the Baltic countries' green transition and desynchronization from
+       the Russian electricity grid. International Journal of Sustainable Energy Planning and
+       Management, 34, 45–62. https://doi.org/10.54337/ijsepm.7059
+Ramos Carvajal, C., García-Muñiz, A. S., & Moreno Cuartas, B. (2019). Assessing socioeconomic
+      impacts of integrating distributed energy resources in electricity markets through input-output
+      models. Energies, 12(23), 4486. https://doi.org/10.3390/en12234486
+Republic of Estonia. (2025). Estonia's 2021–2030 National Energy and Climate Plan (NECP 2030)
+       [Updated]. https://commission.europa.eu/publications/estonia-final-updated-necp-2021-2030-
+       submitted-2025_en
+Republic of Latvia. (2024). Latvia's National Energy and Climate Plan 2021–2030 [Updated].
+       https://commission.europa.eu/publications/latvia-final-updated-necp-2021-2030-submitted-
+       2024_en
+Republic of Lithuania. (2024). National Energy and Climate Action Plan of the Republic of Lithuania for
+       2021–2030 [Updated]. https://commission.europa.eu/publications/lithuania-final-updated-necp-
+       2021-2030-submitted-2024_en
+Rīgas Siltums. (2022). Annual report 2022.
+        https://www.rs.lv/sites/default/files/akardeons_fails/rs_annual_report_2022.pdf
+Rozsai, M., Jaxa-Rozen, M., Salvucci, R., Sikora, P., Gea Bermudez, J., & Neuwahl, F. (2025). JRC-
+        IDEES-2023 [Power generation: Estonia, Latvia, Lithuania, Poland, Sweden, Finland]. European
+        Commission, Joint Research Centre. http://data.europa.eu/89h/1f0b480c-6d21-4d95-897d-
+        20c7ca33df6f
+State Data Agency of Lithuania. (2026a). Electricity prices for non-household customers.
+        https://osp.stat.gov.lt/statistiniu-rodikliu-analize#/
+State Data Agency of Lithuania. (2026b). Energy balances 2022. https://osp.stat.gov.lt/statistiniu-rodikliu-
+        analize#/
+State Data Agency of Lithuania. (2026c). Fuel and energy consumption in households by type of end use,
+        2022. https://osp.stat.gov.lt/en/statistiniu-rodikliu-analize?hash=8f127891-7e92-4ba3-a8c1-
+        06448e2c3ebf#/
+State Data Agency of Lithuania. (2026d). Imports of fuel and energy, electricity (GWh), by country.
+        https://osp.stat.gov.lt/statistiniu-rodikliu-analize#/
+State Data Agency of Lithuania. (2026e). Natural gas prices for non-household customers.
+        https://osp.stat.gov.lt/statistiniu-rodikliu-analize#/
+State Data Agency of Lithuania. (n.d.). Statistical indicators analysis [Population; average household
+        size]. https://osp.stat.gov.lt/statistiniu-rodikliu-analize
+Statistics Estonia. (2026a). KE0230: Energy balance sheet by type of fuel or energy (Eurostat
+         methodology). https://andmed.stat.ee/en/stat/majandus__energeetika__energia-tarbimine-ja-
+         tootmine__aastastatistika/KE0230
+Statistics Estonia. (2026b). KE062: Consumption of fuels by economic activity and type of fuel
+         [Households, natural gas, heat, electricity, 2022].
+         https://andmed.stat.ee/en/stat/majandus__energeetika__energia-tarbimine-ja-
+         tootmine__aastastatistika/KE062/table/tableViewLayout2
+Statistics Estonia. (2026c). KE08: Average cost of fuels and energy consumed by enterprises.
+         https://andmed.stat.ee/en/stat/majandus__energeetika__energia-tarbimine-ja-
+         tootmine__aastastatistika/KE08
+Statistics Estonia. (2026d). Where does Estonia import electricity from? (2022).
+         https://data.stat.ee/visualize/tree_map/import/show/all/52716/2022/?locale=en
+Statistics Estonia. (n.d.-a). Households (welfare). https://stat.ee/en/avasta-
+         statistikat/valdkonnad/heaolu/households
+Statistics Estonia. (n.d.-b). Population figure. https://stat.ee/en/find-statistics/statistics-
+         theme/population/population-figure
+Štreimikienė, D. (2023a). Comparative assessment of energy poverty in Baltic States and Visegrad
+        countries. Montenegrin Journal of Economics, 19(1). https://doi.org/10.14254/1800-
+        5845/2023.19-1.16
+Štreimikienė, D. (2023b). Energy supply security in Baltic States. Montenegrin Journal of Economics,
+        19(3). https://doi.org/10.14254/1800-5845/2023.19-3.14
+Štreimikienė, D., & Mikalauskienė, A. (2022). Comparative assessment of renewable energy development
+        in Baltic States. Montenegrin Journal of Economics, 18(4). https://doi.org/10.14254/1800-
+        5845/2022.18-4.9
+Švažas, M. (2025). Energy transformation in Lithuania: Analysis at the municipal level. Springer.
+        https://doi.org/10.1007/978-3-032-02987-4
+Tutak, M., & Brodny, J. (2022). Analysis of the level of energy security in the three seas initiative
+        countries. Applied Energy, 311, 118649. https://doi.org/10.1016/j.apenergy.2022.118649
+United Nations. (2015). Transforming our world: The 2030 Agenda for Sustainable Development
+       (A/RES/70/1). https://sdgs.un.org/2030agenda
+United Nations, Department of Economic and Social Affairs, Statistics Division. (2008). International
+       Standard Industrial Classification of All Economic Activities (ISIC), Revision 4 (Statistical
+       Papers, Series M No. 4/Rev.4). United Nations.
+       https://unstats.un.org/unsd/classifications/Econ/ISIC
+United Nations Economic Commission for Europe (UNECE). (2022). Carbon neutrality in the UNECE
+       region: Integrated life-cycle assessment of electricity sources.
+       https://unece.org/sites/default/files/2022-04/LCA_3_FINAL%20March%202022.pdf
+Utilitas. (2022). Utilitas lowers heating prices in all network areas. https://utilitas.ee/en/utilitas-lowers-
+         heating-prices-in-all-network-areas/
+Wang, Y., Li, J., Lee, L.-C., Wang, M., & Du, H. (2019). A review of input–output model application hot
+       spots in the energy and environment fields based on co-words network analysis. Environmental
+       Reviews, 27(4), 567–574. https://doi.org/10.1139/er-2018-0110
+Wolsky, A. M. (1984). Disaggregating input–output models. The Review of Economics and Statistics,
+       66(2), 283–291. https://doi.org/10.2307/1925829
+World Energy Council. (2010). World energy trilemma 2010: Pursuing sustainability – Assessment of
+       country energy and climate policies. https://www.worldenergy.org/publications/entry/world-
+       energy-trilemma-2010-pursuing-sustainability-assessment-of-country-energy-and-climate-
+       policies
+Zhu, Y., Zheng, Y., & Ren, Z. (2024). Household welfare loss from energy price crisis: Evidence from
+        China. Energy Economics, 138, 107836. https://doi.org/10.1016/j.eneco.2024.107836
+

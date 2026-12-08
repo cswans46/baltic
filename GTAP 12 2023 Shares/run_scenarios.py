@@ -107,6 +107,8 @@ def main():
                          "reproduces the table (the disaggregated tables are not row-balanced at technology level)")
     ap.add_argument("--common_column", action="store_true",
                     help="all generating technologies get the output-weighted average input column (tests the Table 8 sign)")
+    ap.add_argument("--emp_coef_dir", help="directory with <C>_employment_coefficients.csv from an earlier --tim run; used when the OECD TiM download is not available "
+                                           "(valid when sector outputs outside D35 are unchanged, e.g. after gdt_resize.py: D35 jobs per unit of block output are unchanged)")
     ap.add_argument("--tim", help="OECD Trade in Employment (TiM 2025) download: employment coefficients as in the thesis (Eq. 66)")
     ap.add_argument("--pwt", help="Penn World Table xlsx: capital stock is projected per country with g_Y taken from the BAU table")
     a = ap.parse_args()
@@ -177,6 +179,10 @@ def main():
                       f"{[k for k, v in cov.tim_codes.items() if not v] or 'none'}")
             except (FileNotFoundError, ValueError) as err:
                 print(f"{c}: employment skipped - {err}")
+        if emp is None and a.emp_coef_dir:
+            _f = os.path.join(a.emp_coef_dir, f"{c}_employment_coefficients.csv")
+            if os.path.exists(_f):
+                emp = pd.read_csv(_f, index_col=0)["coef"]
         summ, tabs, outs = S.run_quantity_scenarios(s0, bau, c, e0, e1, emp)
         summ.to_csv(f"{a.out}/{c}_quantity_scenarios.csv")
         ps, pr = S.run_price_set(bau, c, tnd_mode=a.tnd_mode)
