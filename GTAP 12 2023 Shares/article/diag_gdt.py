@@ -10,9 +10,9 @@ sys.path.insert(0, MODEL)
 import pandas as pd
 import scenarios as S
 import gdt_resize as G
-RES = _os.environ.get("BALTIC_RESULTS", W + "/res/scenario_results_gtap_full_balanced"); OUT = W + "/res_gdt"
+RES = (__import__("os").environ.get("BALTIC_RESULTS") or W + "/res/scenario_results_gtap_full_balanced").replace("\\", "/"); KEY = __import__("os").environ.get("BALTIC_KEY") or "gtap_full"; OUT = W + "/res_gdt"
 os.makedirs(OUT + "/tables", exist_ok=True)
-sys.argv = ["gdt_resize.py", "--tables_dir", RES + "/tables", "--src_key", "gtap_full", "--key", "gtapgdt", "--out", OUT + "/tables"]
+sys.argv = ["gdt_resize.py", "--tables_dir", RES + "/tables", "--src_key", KEY, "--key", "gtapgdt", "--out", OUT + "/tables"]
 G.main()
 os.chdir(MODEL)
 sys.argv = ["run_scenarios.py", "--tables_dir", OUT + "/tables", "--out", OUT, "--key", "gtapgdt", "--balance_techs", "--emission_unit", "t",
@@ -21,7 +21,7 @@ sys.argv = ["run_scenarios.py", "--tables_dir", OUT + "/tables", "--out", OUT, "
 runpy.run_path(MODEL + "/run_scenarios.py", run_name="__main__")
 rows = []
 for c in ("EST", "LVA", "LTU"):
-    for tag, d, key in (("GTAP (headline)", RES, "gtap_full"), ("GDT thesis-sized", OUT, "gtapgdt")):
+    for tag, d, key in (("GTAP (headline)", RES, KEY), ("GDT thesis-sized", OUT, "gtapgdt")):
         q = pd.read_csv(f"{d}/{c}_quantity_scenarios.csv", index_col=0)
         s0 = pd.read_csv(f"{d}/tables/{c}2022_{key}_baseline_disaggregated.csv", index_col=0)
         bau = pd.read_csv(f"{d}/tables/{c}2022_{key}_baseline_disaggregated_2030BAU.csv", index_col=0)

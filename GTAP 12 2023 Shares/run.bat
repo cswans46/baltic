@@ -107,6 +107,8 @@ if /i "%STOP%"=="scenarios" goto end
 @ECHO ======= Stage 4: figures, tables and numbers of the article =======
 REM  the article scripts read the results folder written above (BALTIC_RESULTS); the article is built on the gtap_full / balanced variant
 set BALTIC_RESULTS=%CD%\%RESULTS%
+set BALTIC_KEY=%TABLE_KEY%
+if "%BALTIC_KEY%"=="" set BALTIC_KEY=gtap_full
 if not exist "%BALTIC_RESULTS%\tables" echo *** %BALTIC_RESULTS%\tables not found - run the scenarios stage first (same TABLE_KEY and variant) & goto end
 pushd article
 if not exist paper mkdir paper
@@ -125,6 +127,8 @@ goto end
 :paper
 @ECHO ======= Stage 5: assemble article.tex and compile the PDF =======
 if "%BALTIC_RESULTS%"=="" set BALTIC_RESULTS=%CD%\%RESULTS%
+if "%BALTIC_KEY%"=="" set BALTIC_KEY=%TABLE_KEY%
+if "%BALTIC_KEY%"=="" set BALTIC_KEY=gtap_full
 pushd article
 call python build3.py || (popd & goto end)
 if /i not "%NOPDF%"=="nopdf" (

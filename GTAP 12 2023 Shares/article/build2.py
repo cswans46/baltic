@@ -9,7 +9,7 @@ from build1 import N, snip, fig, OUT
 C3 = ["EST", "LVA", "LTU"]
 NM = {"EST": "Estonia", "LVA": "Latvia", "LTU": "Lithuania"}
 SM = N["summ"]
-RES = _os.environ.get("BALTIC_RESULTS", W + "/res/scenario_results_gtap_full_balanced")
+RES = (__import__("os").environ.get("BALTIC_RESULTS") or W + "/res/scenario_results_gtap_full_balanced").replace("\\", "/")
 
 
 def v(c, sc, k):
