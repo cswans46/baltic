@@ -115,6 +115,17 @@ for mode in ("intermediate", "full"):
     for tag, blend in app.RAS_SENSITIVITIES.items():
         ras_out[(mode, tag)] = (app.RAS(gtap, f"{CC} {mode} {tag}", mode=mode, blend=blend), blend)
 
+# full-mode RAS with technology row targets = column OUTPUT: x = (I-A)^-1 y then reproduces OUTPUT for the technologies
+app.RAS_TECH_ROWS_TO_OUTPUT = True
+bal_t = app.RAS(gtap, f"{CC} full rows_to_output", mode="full", blend=0.0)
+app.RAS_TECH_ROWS_TO_OUTPUT = False
+_techs, _ind, _fd = P.table_layout(bal_t)
+for _t in _techs:
+    _rs = bal_t.loc[f"DOM_{_t}", [c for c in bal_t.columns if c != "TOTAL"]].sum()
+    _out = bal_t.loc["OUTPUT", _t]
+    assert abs(_rs - _out) <= 1e-6 * max(abs(_out), 1.0) + 1e-6, (_t, _rs, _out)
+print("RAS with technology row targets = OUTPUT balances the technology rows")
+
 # --------------------------------------------- 4. project + re-RAS
 techs, ind_cols, fd_cols = P.table_layout(gtap)
 print("\nlayout: techs", techs, "\n        fd cols", fd_cols)

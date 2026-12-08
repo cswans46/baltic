@@ -45,7 +45,7 @@ All outputs go to `<root>\Disaggregated IO`. The code only **writes** to that fo
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--ras_modes` | `full` | RAS modes to run: `full`, `intermediate`, or `"full intermediate"` |
+| `--ras_modes` | `full` | RAS mode; only `full` is offered (the intermediate-only RAS was removed) |
 | `--ras_sensitivities` | `baseline` | From `baseline`, `sensitivity_10pct`, `sensitivity_25pct` (space-separated) |
 | `--import_alternatives` | `GTAP` | `GTAP` = GTAP 12 Power VMFB shares, all countries (default). `EIA` = EIA weights (Estonia, Lithuania only). `preferred` = EIA where an EIA workbook exists, otherwise GTAP. `all` = every available alternative |
 | `--keep_diagnostics` | off | Also write the unbalanced import-alternative CSVs, JRC generation shares, RAS convergence plots and before/after comparison files |
@@ -58,14 +58,15 @@ All outputs go to `<root>\Disaggregated IO`. The code only **writes** to that fo
 Example (everything, as before the cleanup):
 
 ```
-python application.py --ras_modes "full intermediate" --ras_sensitivities "baseline sensitivity_10pct sensitivity_25pct" --import_alternatives all --keep_diagnostics
+python application.py --ras_modes full --ras_sensitivities "baseline sensitivity_10pct sensitivity_25pct" --import_alternatives all --keep_diagnostics
 ```
 
 ### What the options mean
 
-* **full vs intermediate RAS.** `intermediate` balances only the intermediate-use block
-  (supplier rows by industry columns), keeping value added and final demand fixed. `full`
-  balances the whole table, including value added and final demand.
+* **Full RAS.** The whole table is balanced, including value added and final demand. The
+  intermediate-only RAS (which left final demand and OUTPUT outside the balance) is no longer
+  offered. Add `--ras_rows_to_output` to make each generating technology's row total equal
+  its column OUTPUT.
 * **Sensitivities.** `baseline` keeps the original allocation as the RAS seed; the 10% and
   25% variants blend in a proportional seed.
 * **GTAP vs EIA imports.** Both split the electricity import row `IMP_D` across the

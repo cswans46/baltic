@@ -41,6 +41,9 @@ def parse_args(args=None):
         default=r"D:\Research\Baltic Paper Daria\Carl - Baltic states methodology",
         help="Root directory containing the country folders.",
     )
+    parser.add_argument("--ras_rows_to_output", action="store_true",
+                        help="full-mode RAS: row target of every generating technology = its column OUTPUT (row/column balance "
+                             "at technology level); the default keeps the row totals produced by the disaggregation")
     parser.add_argument("--year", default="2022", help="Year of the OECD IO tables.")
     parser.add_argument("--jrc_year", type=int, default=2023,
                         help="Calendar year of the JRC-IDEES generation volumes used for the technology split and the "
@@ -99,8 +102,8 @@ def parse_args(args=None):
     parser.add_argument(
         "--ras_modes",
         default="full",
-        help="Space-separated RAS modes to run: 'full', 'intermediate' or both "
-             "(default: full).",
+        help="RAS mode to run. Only 'full' (value added and final demand inside the balance, row totals vs "
+             "column OUTPUT) is supported; the intermediate-only RAS was removed from the command line.",
     )
     parser.add_argument(
         "--ras_sensitivities",
@@ -725,7 +728,10 @@ def diagnose_ras(before, after, country, out_dir=None):
     }
 
 
-def RAS(matrix, country, mode="intermediate", blend=0.0,
+RAS_TECH_ROWS_TO_OUTPUT = False   # set from --ras_rows_to_output
+
+
+def RAS(matrix, country, mode="full", blend=0.0,
         out_dir=None, max_iter=5000, tol=1e-9):
     """
     Balance either:
@@ -783,7 +789,13 @@ def RAS(matrix, country, mode="intermediate", blend=0.0,
 
         row_targets = matrix.loc[
             balance_rows, "TOTAL"
-        ].to_numpy(float)
+        ].to_numpy(float).copy()
+        if RAS_TECH_ROWS_TO_OUTPUT:
+            # A technology must sell what it produces: row total of DOM_<tech> = its column OUTPUT.  Without this the row
+            # targets are whatever the disaggregation allocated, and x = (I-A)^-1 y does not reproduce OUTPUT.
+            for k, r in enumerate(balance_rows):
+                if r in new_rows:
+                    row_targets[k] = float(matrix.loc["OUTPUT", r[len("DOM_"):]])
 
         col_targets = np.array([
             matrix.loc["OUTPUT", c] if c in industry_cols
@@ -1115,9 +1127,9 @@ def rebalance_alternatives(alternatives_data, modes, sensitivities, output_dir,
 
 def _parse_ras_choices(parsed_args):
     modes = parsed_args.ras_modes.split()
-    bad_modes = [m for m in modes if m not in ("intermediate", "full")]
+    bad_modes = [m for m in modes if m != "full"]
     if not modes or bad_modes:
-        raise ValueError(f"--ras_modes must be 'full' and/or 'intermediate'; got {modes}.")
+        raise ValueError(f"--ras_modes must be 'full' (the intermediate-only RAS is no longer offered); got {modes}.")
     names = parsed_args.ras_sensitivities.split()
     bad = [n for n in names if n not in RAS_SENSITIVITIES]
     if not names or bad:
@@ -1129,6 +1141,8 @@ def _parse_ras_choices(parsed_args):
 
 def main(args=None):
     parsed_args = parse_args(args)
+    global RAS_TECH_ROWS_TO_OUTPUT
+    RAS_TECH_ROWS_TO_OUTPUT = parsed_args.ras_rows_to_output
 
     root = Path(parsed_args.io_database_root)
     output_dir = root / "Disaggregated IO"
