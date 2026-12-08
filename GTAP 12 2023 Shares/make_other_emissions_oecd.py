@@ -94,6 +94,59 @@ def read_sector_emissions(workbook):
             reported.add(col)
     return pd.Series(out, dtype=float), reported
 
+# --- fallback: raw OECD AEA "Table" sheet (resident GHG section) -> IO columns -------------------------------------
+TABLE_MAP = [  # (normalised label prefix, IO columns); several columns -> split by table OUTPUT
+    ("crop and animal production", ["A01"]), ("forestry and logging", ["A02"]), ("fishing and aquaculture", ["A03"]),
+    ("mining and quarrying", ["B05", "B06", "B07", "B08", "B09"]),
+    ("manufacture of food products", ["C10T12"]), ("manufacture of textiles", ["C13T15"]),
+    ("manufacture of wood", ["C16"]), ("manufacture of paper", ["C17_18"]), ("printing and reproduction", ["C17_18"]),
+    ("manufacture of coke", ["C19"]), ("manufacture of chemicals", ["C20"]), ("manufacture of basic pharmaceutical", ["C21"]),
+    ("manufacture of rubber", ["C22"]), ("manufacture of other non-metallic", ["C23"]),
+    ("manufacture of basic metals", ["C24A", "C24B"]), ("manufacture of fabricated metal", ["C25"]),
+    ("manufacture of computer", ["C26"]), ("manufacture of electrical", ["C27"]), ("manufacture of machinery", ["C28"]),
+    ("manufacture of motor vehicles", ["C29"]), ("manufacture of other transport", ["C301", "C302T309"]),
+    ("manufacture of furniture", ["C31T33"]), ("repair and installation of machinery", ["C31T33"]),
+    ("water supply; sewerage", ["E"]), ("construction", ["F"]), ("wholesale and retail trade; repair", ["G"]),
+    ("land transport", ["H49"]), ("water transport", ["H50"]), ("air transport", ["H51"]),
+    ("warehousing and support", ["H52"]), ("postal and courier", ["H53"]), ("accommodation and food", ["I"]),
+    ("publishing activities", ["J58T60"]), ("motion picture", ["J58T60"]), ("telecommunications", ["J61"]),
+    ("computer programming", ["J62_63"]), ("financial and insurance activities", ["K"]), ("real estate activities", ["L"]),
+    ("professional, scientific and technical activities", ["M"]), ("administrative and support service", ["N"]),
+    ("public administration and defence", ["O"]), ("education", ["P"]), ("human health and social work", ["Q"]),
+    ("arts, entertainment and recreation", ["R"]), ("other service activities", ["S"]),
+    ("activities of households as employers", ["T"]),
+]
+
+
+def read_table_sheet(workbook, table: pd.DataFrame):
+    """Resident GHG by IO column from the raw 'Table' sheet; grouped satellite rows are split by table OUTPUT."""
+    t = pd.read_excel(workbook, sheet_name="Table", header=None)
+    start = next(i for i, v in t.iloc[:, 1].items()
+                 if isinstance(v, str) and v.strip().lower().startswith("pollutants: greenhouse gases"))
+    out_row = table.loc["OUTPUT"].astype(float).clip(lower=0)
+    out: dict[str, float] = {}
+    reported: set[str] = set()
+    for i in range(start + 1, len(t)):
+        lab = t.iloc[i, 1]
+        if not isinstance(lab, str):
+            continue
+        if lab.strip().lower().startswith(("pollutants:", "activity scope:")):
+            break
+        v = pd.to_numeric(pd.Series(t.iloc[i, 3:]), errors="coerce").dropna()
+        if v.empty or str(t.iloc[i, 2]).strip() != "Emissions, SEEA (residence principle)":
+            continue
+        name = re.sub(r"[\u00b7\u2007\s]+", " ", lab).strip().lower()
+        for prefix, members in TABLE_MAP:
+            if name.startswith(prefix):
+                present = [m for m in members if m in table.columns]
+                w = out_row.reindex(present).fillna(0.0)
+                w = w / w.sum() if w.sum() > 0 else pd.Series(1.0 / max(len(present), 1), index=present)
+                for m in present:
+                    out[m] = out.get(m, 0.0) + float(v.iloc[-1]) * float(w[m])
+                    reported.add(m)
+                break
+    return pd.Series(out, dtype=float), reported
+
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -103,6 +156,9 @@ def main(argv=None):
     ap.add_argument("--pattern", default="OECD {country} 2022 emissions.xlsx")
     ap.add_argument("--out", default="other_emissions.csv", help="stem; writes <stem>_<code>.csv")
     ap.add_argument("--key", default="gtap_full_baseline")
+    ap.add_argument("--source", choices=["auto", "sheet", "table"], default="auto",
+                    help="'sheet' = the author's 'Emissions Intensities by Sector' sheet (thesis mapping), 'table' = the raw "
+                         "'Table' sheet with a fresh label mapping, auto = sheet if present else table")
     ap.add_argument("--countries", default="EST,LVA,LTU")
     ap.add_argument("--gtap_stem", default=None,
                     help="GTAP-based file written by make_other_emissions.py (stem, e.g. other_emissions_gtap.csv -> "
@@ -121,7 +177,13 @@ def main(argv=None):
             print(f"{c}: skipped (table found: {bool(tf)}, workbook found: {os.path.exists(wb)} {wb})")
             continue
         table = pd.read_csv(tf[0], index_col=0)
-        ser, reported = read_sector_emissions(wb)
+        sheets = pd.ExcelFile(wb).sheet_names
+        use_sheet = a.source == "sheet" or (a.source == "auto" and SHEET in sheets)
+        if use_sheet:
+            ser, reported = read_sector_emissions(wb)
+        else:
+            ser, reported = read_table_sheet(wb, table)
+        print(f"{c}: {os.path.basename(wb)} read from the {'author sheet' if use_sheet else 'raw Table sheet'}")
         cols = list(table.columns)
         missing = [k for k, v in ser.items() if v > 0 and k not in cols]
         gt = None
