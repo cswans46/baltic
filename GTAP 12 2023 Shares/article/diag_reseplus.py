@@ -8,16 +8,17 @@ for m in ["gams", "gams.transfer"]: sys.modules[m] = types.ModuleType(m)
 REPO = MODEL; sys.path.insert(0, REPO)
 import pandas as pd, numpy as np
 import scenarios as S
-RES = _os.environ.get("BALTIC_RESULTS", _os.environ.get("BALTIC_RESULTS", W + "/res/scenario_results_gtap_full_balanced")) + "/tables"
+RES = W + "/res/scenario_results_gtap_full_balanced/tables"
 TH = {"EST": 384.86, "LVA": 722.80, "LTU": 861.87}   # thesis / article Table C3 BAU demand (M USD)
 for c in ["EST", "LVA", "LTU"]:
     bau = pd.read_csv(glob.glob(f"{RES}/{c}2022_*baseline_disaggregated_2030BAU.csv")[0], index_col=0)
     cols = S.fd_domestic_columns(bau, ("EXPO",))
-    gdt_fd = float(bau.loc["DOM_GDT", cols].sum()); gdt_x = float(bau.loc["OUTPUT", "GDT"])
+    GR = [r_ for r_ in ("DOM_GDT", "DOM_HEAT") if r_ in bau.index]      # thesis basis: gas, steam, A/C and heat = one sector
+    gdt_fd = float(bau.loc[GR, cols].to_numpy(float).sum()); gdt_x = float(bau.loc["OUTPUT", [g[4:] for g in GR]].sum())
     el = float(S.electricity_demand(bau, ("EXPO",)).sum())
     allfd = bau.loc["DOM_GDT", [x for x in bau.columns if x.startswith("FD") or x in cols]].sum() if False else None
     # GDT final demand incl. exports, and GDT sold to industries
-    inter = float(bau.loc["DOM_GDT", [x for x in bau.columns if x not in cols and x not in ("OUTPUT","TTL_INT_FNL","EXPO")]].sum()) if "DOM_GDT" in bau.index else np.nan
+    inter = float(bau.loc[GR, [x for x in bau.columns if x not in cols and x not in ("OUTPUT","TTL_INT_FNL","EXPO")]].to_numpy(float).sum()) if GR else np.nan
     print(c, f"GDT domestic FD {gdt_fd:.1f} | thesis {TH[c]:.1f} | GDT output {gdt_x:.1f} | GDT intermediate sales {inter:.1f} | electricity FD {el:.1f}",
           f"| transfer(10/15/20%) {S.GAS_REDUCTION[c]*gdt_fd:.2f} -> uplift {100*S.GAS_REDUCTION[c]*gdt_fd/el:.3f}% (thesis {100*S.GAS_REDUCTION[c]*TH[c]/el:.2f}% on same base)")
     print("   fd columns:", list(cols))
@@ -25,7 +26,7 @@ for c in ["EST", "LVA", "LTU"]:
 # ---- RES-E+ calibrated on the thesis' gas/steam/air-conditioning demand (Table C3) -------------------------------------
 import json, glob
 import run_scenarios as RS
-RESD = _os.environ.get("BALTIC_RESULTS", W + "/res/scenario_results_gtap_full_balanced")
+RESD = W + "/res/scenario_results_gtap_full_balanced"
 rows = []
 for c in ["EST", "LVA", "LTU"]:
     td = f"{RESD}/tables"
@@ -42,7 +43,8 @@ for c in ["EST", "LVA", "LTU"]:
     transfer = S.GAS_REDUCTION[c] * TH[c]
     for g in rec: values[g] += transfer * sh[S.GROUPS.index(g)] / ws
     t3 = S.reallocate_electricity(bau, values, ("EXPO",))
-    t3.loc["DOM_GDT", cols] = bau.loc["DOM_GDT", cols].to_numpy(float) * (1 - S.GAS_REDUCTION[c])
+    _gr = [r_ for r_ in ("DOM_GDT", "DOM_HEAT") if r_ in bau.index]
+    t3.loc[_gr, cols] = bau.loc[_gr, cols].to_numpy(float) * (1 - S.GAS_REDUCTION[c])
     t2 = S.scenario_table(bau, c, "S2"); t3g = S.scenario_table(bau, c, "S3")
     r = {"country": c, "transfer_M": transfer, "uplift_%": 100 * transfer / total}
     for tag, t in (("S1", bau), ("S2", t2), ("S3_GTAP", t3g), ("S3_thesisC3", t3)):

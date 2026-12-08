@@ -98,16 +98,16 @@ def emissions(tables_dir, country, key, row="GHG", unit="t"):
     cf = (e_0.reindex(m1.sectors).fillna(0) * x1) * scale                 # 2022 intensities on 2030 outputs (thesis BAU logic)
     elec = m0.elec
     blocks = pd.DataFrame({
-        "2022_Mt": {"electricity generation": E0[elec].sum(), "GDT (gas, steam, A/C)": E0.reindex(["GDT", "HEAT"]).fillna(0).sum(), "all other sectors": E0.drop(elec + ["GDT", "HEAT"], errors="ignore").sum(), "TOTAL": E0.sum()},
-        "2030BAU_Mt": {"electricity generation": E1[elec].sum(), "GDT (gas, steam, A/C)": E1.reindex(["GDT", "HEAT"]).fillna(0).sum(), "all other sectors": E1.drop(elec + ["GDT", "HEAT"], errors="ignore").sum(), "TOTAL": E1.sum()},
-        "2030_with_2022_intensities_Mt": {"electricity generation": cf[elec].sum(), "GDT (gas, steam, A/C)": cf.reindex(["GDT", "HEAT"]).fillna(0).sum(), "all other sectors": cf.drop(elec + ["GDT", "HEAT"], errors="ignore").sum(), "TOTAL": cf.sum()}})
+        "2022_Mt": {"electricity generation": E0[elec].sum(), "GDT (gas, steam, A/C)": E0.get("GDT", 0.0), "HEAT (district heat)": E0.get("HEAT", 0.0), "GDT + HEAT (thesis basis)": E0.reindex(["GDT", "HEAT"]).fillna(0).sum(), "all other sectors": E0.drop(elec + ["GDT", "HEAT"], errors="ignore").sum(), "TOTAL": E0.sum()},
+        "2030BAU_Mt": {"electricity generation": E1[elec].sum(), "GDT (gas, steam, A/C)": E1.get("GDT", 0.0), "HEAT (district heat)": E1.get("HEAT", 0.0), "GDT + HEAT (thesis basis)": E1.reindex(["GDT", "HEAT"]).fillna(0).sum(), "all other sectors": E1.drop(elec + ["GDT", "HEAT"], errors="ignore").sum(), "TOTAL": E1.sum()},
+        "2030_with_2022_intensities_Mt": {"electricity generation": cf[elec].sum(), "GDT (gas, steam, A/C)": cf.get("GDT", 0.0), "HEAT (district heat)": cf.get("HEAT", 0.0), "GDT + HEAT (thesis basis)": cf.reindex(["GDT", "HEAT"]).fillna(0).sum(), "all other sectors": cf.drop(elec + ["GDT", "HEAT"], errors="ignore").sum(), "TOTAL": cf.sum()}})
     top = pd.DataFrame({"2022_Mt": E0, "2030BAU_Mt": E1, "output_growth_%": (x1 / x0 - 1) * 100,
                         "intensity_change_%": ((e_1 / e_0.replace(0, np.nan) - 1) * 100).reindex(m0.sectors)}).sort_values("2022_Mt", ascending=False).head(12)
     # balance check: the scenario model computes x = L y; emissions in the validator use that x, this block uses the table OUTPUT.
     # They coincide only if the table is balanced (OUTPUT = Z.1 + final demand incl. exports).
     for lab, mm, ee in (("2022", m0, e_0), ("2030BAU", m1, e_1)):
         xl = mm.output(mm.final_demand())
-        ratio = (xl / mm.x0.replace(0, np.nan)).reindex(mm.elec + ["GDT"]).round(3)
+        ratio = (xl / mm.x0.replace(0, np.nan)).reindex(mm.elec + ["GDT", "HEAT"]).round(3)
         print(f"   balance check {lab}: x=L*y / table OUTPUT on D35 activities -> {ratio.to_dict()}")
         print(f"   {lab}: emissions with x=L*y = {(ee.reindex(mm.sectors).fillna(0) * xl).sum() * scale:.3f} Mt "
               f"vs table OUTPUT {(ee.reindex(mm.sectors).fillna(0) * mm.x0).sum() * scale:.3f} Mt")

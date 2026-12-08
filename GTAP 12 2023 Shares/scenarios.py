@@ -307,7 +307,8 @@ class IOModel:
             res["emissions_indirect"] = total_emissions - res["emissions_direct_final_demand"]
             ex = e * x
             res["emissions_electricity"] = float(ex[[t_ for t_ in self.elec]].sum())
-            res["emissions_gdt"] = float(ex.get("GDT", 0.0)) + float(ex.get("HEAT", 0.0))
+            res["emissions_gdt"] = float(ex.get("GDT", 0.0))                      # gas, steam and A/C
+            res["emissions_heat"] = float(ex.get("HEAT", 0.0))                    # district heat (heat_split.py); 0 when heat is inside GDT
         return res
 
 

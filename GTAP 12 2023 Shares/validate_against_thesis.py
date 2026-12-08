@@ -233,6 +233,8 @@ def layer_b(R: Report, results):
                 R.add("B", "Sect. 5.3.1", c, "emissions RES-E vs 2022 (%) (text: 'roughly')", EM_VS_2022_RESE[c],
                       (et("S2") / et("S0") - 1) * 100, "pp", 2.0)
                 el, gd = _val(q, "S0", "emissions_electricity"), _val(q, "S0", "emissions_gdt")
+                ht = _val(q, "S0", "emissions_heat")
+                gd = gd if (gd is None or ht is None) else gd + ht      # thesis basis: gas, steam, A/C and heat are one sector (GDT)
                 R.add("B", "App. 4.1", c, "2022 electricity-generation emissions (Mt CO2e)", APP4_2022[c][0], el, "rel", 5, soft=True,
                       note="JRC allocation (CHP assigned to electricity, year per --jrc_year) differs from the thesis' JRC CO2 split")
                 R.add("B", "App. 4.1", c, "2022 D35 total emissions incl. gas, steam, A/C (Mt CO2e)", APP4_2022[c][1],

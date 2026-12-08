@@ -18,7 +18,7 @@ import validate_against_thesis as V
 import adequacy as AD
 import adequacy_inputs as AI
 
-RES = _os.environ.get("BALTIC_RESULTS", W + "/res/scenario_results_gtap_full_balanced")
+RES = W + "/res/scenario_results_gtap_full_balanced"
 OUT = W + "/paper"
 FIG = f"{OUT}/fig"; SN = f"{OUT}/snip"
 os.makedirs(FIG, exist_ok=True); os.makedirs(SN, exist_ok=True)
@@ -38,7 +38,7 @@ SECT = {
  "C23": "Other non-metallic minerals", "C24A": "Basic iron and steel", "C24B": "Non-ferrous metals", "C25": "Fabricated metals",
  "C26": "Computer, electronic and optical", "C27": "Electrical equipment", "C28": "Machinery nec", "C29": "Motor vehicles",
  "C301": "Ships and boats", "C302T309": "Other transport equipment", "C31T33": "Manufacturing nec; repair",
- "GDT": "Gas, steam and air conditioning", "TnD": "Electricity transmission and distribution",
+ "GDT": "Gas, steam and air conditioning", "HEAT": "District heat", "TnD": "Electricity transmission and distribution",
  "NuclearBL": "Nuclear (base load)", "CoalBL": "Coal (base load)", "GasBL": "Gas (base load)", "WindBL": "Wind (base load)",
  "HydroBL": "Hydro (base load)", "OilBL": "Oil (base load)", "OtherBL": "Other (base load)", "GasP": "Gas (peak)",
  "HydroP": "Hydro (peak)", "OilP": "Oil (peak)", "SolarP": "Solar PV (peak)", "E": "Water, sewerage and waste",
@@ -49,7 +49,7 @@ SECT = {
  "O": "Public administration", "P": "Education", "Q": "Health and social work", "R": "Arts and recreation",
  "S": "Other services", "T": "Household activities"}
 SHORT = dict(SECT)
-SHORT.update({"B06": "Crude petroleum and gas extraction", "GDT": "Gas, steam and A/C", "TnD": "Transmission and distribution",
+SHORT.update({"B06": "Crude petroleum and gas extraction", "GDT": "Gas, steam and A/C", "HEAT": "District heat", "TnD": "Transmission and distribution",
               "J62_63": "IT services", "H52": "Warehousing and support", "I": "Accommodation and food"})
 
 
@@ -233,6 +233,9 @@ for t in TECH11:
     rws += " & ".join(r) + r" \\" + "\n"
 rws += r"\midrule" + "\n" + "Total generation & " + " & ".join(f(float(D[c]["s0"].loc["OUTPUT", TECH11].sum()), 1) + " & 100.0" for c in C3) + r" \\" + "\n"
 rws += "Transmission and distribution & " + " & ".join(f(float(D[c]["s0"].loc["OUTPUT", "TnD"]), 1) + " & --" for c in C3) + r" \\" + "\n"
+for _t in ("GDT", "HEAT"):      # gas, steam and A/C and district heat are separate activities (aggregated into GDT only when compared with the thesis)
+    if all(_t in D[c]["s0"].columns for c in C3):
+        rws += nm(_t) + " & " + " & ".join(f(float(D[c]["s0"].loc["OUTPUT", _t]), 1) + " & --" for c in C3) + r" \\" + "\n"
 tabbed("tab_A2", "Table A2. Electricity generation by activity, 2022 (GTAP12-Power output, million USD) and the weights used to split the electricity sector. Source: GTAP 12 Power Data Base (Chepeliev, 2023); balanced disaggregated tables of this study.", "tab:a2",
        r"Generating activity & \multicolumn{2}{c}{Estonia} & \multicolumn{2}{c}{Latvia} & \multicolumn{2}{c}{Lithuania}\\ & USD m & \% & USD m & \% & USD m & \%\\",
        rws, "@{}lrrrrrr@{}")
@@ -243,13 +246,14 @@ em22 = {}
 for c in C3:
     e = rd(glob.glob(f"{RES}/tables/{c}2022_*emissions_2022.csv")[0])
     em22[c] = e.loc["GHG"] / 1000.0
-for t in TECH11 + ["GDT"]:
+HEATL = ["HEAT"] if all("HEAT" in em22[c].index for c in C3) else []
+for t in TECH11 + ["GDT"] + HEATL:
     r = [nm(t)]
     for c in C3:
-        tot = float(sum(em22[c][x] for x in TECH11 + ["GDT"]))
+        tot = float(sum(em22[c][x] for x in TECH11 + ["GDT"] + HEATL))
         r += [f(em22[c][t], 1), f(100 * em22[c][t] / tot, 1)]
     rws += " & ".join(r) + r" \\" + "\n"
-rws += r"\midrule" + "\n" + "Total, generation and gas, steam and A/C & " + " & ".join(f(float(sum(em22[c][x] for x in TECH11 + ['GDT'])), 1) + " & 100.0" for c in C3) + r" \\" + "\n"
+rws += r"\midrule" + "\n" + "Total, generation, gas, steam and A/C and district heat & " + " & ".join(f(float(sum(em22[c][x] for x in TECH11 + ['GDT'] + HEATL)), 1) + " & 100.0" for c in C3) + r" \\" + "\n"
 tabbed("tab_B1", "Table B1. Energy-sector greenhouse-gas emissions by activity, 2022 (kt CO$_2$e). Source: OECD Air Emissions Accounts (energy sector) completed with GTAP infill and split by technology with the JRC-IDEES allocation (see Section~3.7); Authors' calculations.", "tab:b1",
        r"Activity & \multicolumn{2}{c}{Estonia} & \multicolumn{2}{c}{Latvia} & \multicolumn{2}{c}{Lithuania}\\ & kt & \% & kt & \% & kt & \%\\",
        rws, "@{}lrrrrrr@{}")
@@ -516,7 +520,7 @@ write("tab_hpi", rows + r"\bottomrule\end{tabular}\end{table}")
 rows_top = {}
 def p_top(ax, c, first):
     ps = (D[c]["psec"] - 1) * 100
-    ps = ps.drop(index=[i for i in ps.index if i in D[c]["m1"].techs and i not in ("GDT",)], errors="ignore")
+    ps = ps.drop(index=[i for i in ps.index if i in D[c]["m1"].techs and i not in ("GDT", "HEAT")], errors="ignore")
     labs, vals = [], []
     for sc in ("P1", "P2", "P3", "P4"):
         k = ps[sc].abs().idxmax(); labs.append(sn(k)); vals.append(ps.loc[k, sc]); rows_top[(c, sc)] = (k, ps.loc[k, sc])

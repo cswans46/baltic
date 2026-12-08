@@ -89,9 +89,10 @@ def build(country, s0, bau):
     # model-internal: how far the demand mix sits from the output mix
     cols["MODEL BAU: demand share - output share (pp)"] = fd["S1"] - by_group(out["S1"])
     df = pd.DataFrame(cols); df.index = [LABEL[g] for g in df.index]
-    act = pd.DataFrame({f"output share % {sc}": out[sc] / out[sc][[t for t in out[sc].index if S.group_of(t) or t in ("TnD", "GDT")]].sum() * 100
-                        for sc in out}).loc[[t for t in out["S1"].index if S.group_of(t) or t in ("TnD", "GDT")]]
-    act.insert(0, "group", [S.group_of(t) or ("T&D" if t == "TnD" else "gas, steam, A/C") for t in act.index])
+    keep = lambda idx: [t for t in idx if S.group_of(t) or t in ("TnD", "GDT", "HEAT")]
+    act = pd.DataFrame({f"output share % {sc}": out[sc] / out[sc][keep(out[sc].index)].sum() * 100
+                        for sc in out}).loc[keep(out["S1"].index)]
+    act.insert(0, "group", [S.group_of(t) or {"TnD": "T&D", "HEAT": "district heat"}.get(t, "gas, steam, A/C") for t in act.index])
     return df, act
 
 

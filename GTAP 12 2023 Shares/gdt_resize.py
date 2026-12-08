@@ -25,16 +25,16 @@ import projection as PJ
 from ras_core import _ras_balance
 
 W_GH = {"EST": 0.381, "LVA": 0.451, "LTU": 0.539}      # thesis Appendix 1 (shares of gas + heat in D35 production value)
-BLOCK = ["NuclearBL", "CoalBL", "GasBL", "WindBL", "HydroBL", "OilBL", "OtherBL", "GasP", "HydroP", "OilP", "SolarP", "TnD", "GDT"]
+BLOCK = ["NuclearBL", "CoalBL", "GasBL", "WindBL", "HydroBL", "OilBL", "OtherBL", "GasP", "HydroP", "OilP", "SolarP", "TnD", "GDT", "HEAT"]
 
 
 def resize_gdt(s0: pd.DataFrame, country: str, w: float):
     out = s0.loc["OUTPUT"]
     blk = [b for b in BLOCK if b in s0.columns]
-    T = float(out[blk].sum()); x_g = float(out["GDT"])
+    T = float(out[blk].sum()); x_g = float(out[[b for b in ("GDT", "HEAT") if b in blk]].sum())   # thesis sector = gas, steam, A/C AND heat
     f_g = w * T / x_g
     f_e = (1 - w) * T / (T - x_g)
-    f = {b: (f_g if b == "GDT" else f_e) for b in blk}
+    f = {b: (f_g if b in ("GDT", "HEAT") else f_e) for b in blk}
 
     def fac(label):                       # growth_vectors replacement: label may be DOM_x, IMP_x or x
         return f.get(label, 1.0)
