@@ -15,7 +15,7 @@ import pandas as pd, numpy as np
 import scenarios as S, run_scenarios as RS
 from thesis_bau import thesis_style_bau
 from projection import growth_vectors
-RES = W + "/res/scenario_results_gtap_full_balanced"
+RES = _os.environ.get("BALTIC_RESULTS", W + "/res/scenario_results_gtap_full_balanced")
 cap = json.load(open(f"{RES}/capital_projection.json"))
 rd = lambda p: pd.read_csv(p, index_col=0)
 rows = []

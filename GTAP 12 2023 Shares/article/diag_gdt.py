@@ -10,7 +10,7 @@ sys.path.insert(0, MODEL)
 import pandas as pd
 import scenarios as S
 import gdt_resize as G
-RES = W + "/res/scenario_results_gtap_full_balanced"; OUT = W + "/res_gdt"
+RES = _os.environ.get("BALTIC_RESULTS", W + "/res/scenario_results_gtap_full_balanced"); OUT = W + "/res_gdt"
 os.makedirs(OUT + "/tables", exist_ok=True)
 sys.argv = ["gdt_resize.py", "--tables_dir", RES + "/tables", "--src_key", "gtap_full", "--key", "gtapgdt", "--out", OUT + "/tables"]
 G.main()

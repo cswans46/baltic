@@ -8,7 +8,7 @@ for m in ["gams", "gams.transfer"]: sys.modules[m] = types.ModuleType(m)
 REPO = MODEL; sys.path.insert(0, REPO)
 import pandas as pd, numpy as np
 import scenarios as S
-RES = W + "/res/scenario_results_gtap_full_balanced/tables"
+RES = _os.environ.get("BALTIC_RESULTS", _os.environ.get("BALTIC_RESULTS", W + "/res/scenario_results_gtap_full_balanced")) + "/tables"
 TH = {"EST": 384.86, "LVA": 722.80, "LTU": 861.87}   # thesis / article Table C3 BAU demand (M USD)
 for c in ["EST", "LVA", "LTU"]:
     bau = pd.read_csv(glob.glob(f"{RES}/{c}2022_*baseline_disaggregated_2030BAU.csv")[0], index_col=0)
@@ -25,7 +25,7 @@ for c in ["EST", "LVA", "LTU"]:
 # ---- RES-E+ calibrated on the thesis' gas/steam/air-conditioning demand (Table C3) -------------------------------------
 import json, glob
 import run_scenarios as RS
-RESD = W + "/res/scenario_results_gtap_full_balanced"
+RESD = _os.environ.get("BALTIC_RESULTS", W + "/res/scenario_results_gtap_full_balanced")
 rows = []
 for c in ["EST", "LVA", "LTU"]:
     td = f"{RESD}/tables"

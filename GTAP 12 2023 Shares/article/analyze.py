@@ -18,7 +18,7 @@ import validate_against_thesis as V
 import adequacy as AD
 import adequacy_inputs as AI
 
-RES = W + "/res/scenario_results_gtap_full_balanced"
+RES = _os.environ.get("BALTIC_RESULTS", W + "/res/scenario_results_gtap_full_balanced")
 OUT = W + "/paper"
 FIG = f"{OUT}/fig"; SN = f"{OUT}/snip"
 os.makedirs(FIG, exist_ok=True); os.makedirs(SN, exist_ok=True)

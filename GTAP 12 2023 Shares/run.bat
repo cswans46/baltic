@@ -1,12 +1,26 @@
 @echo Produce GTAP 2023 Shares
 @ECHO on
 REM ---------------------------------------------------------------------------
-REM  run.bat            build the model, then run the scenarios   (default)
+REM  run.bat            build the model, run the scenarios, make the figures and the paper   (default)
 REM  run.bat build      build the model only (shares -> disaggregation -> RAS -> 2030 projection)
-REM  run.bat scenarios  run the scenarios only, on the tables already in "Disaggregated IO"
+REM  run.bat scenarios  run the scenarios (+ validation) on the tables already in "Disaggregated IO"
+REM  run.bat figures    figures, tables and numbers of the article from the results folder (article\analyze.py)
+REM  run.bat paper      assemble article\article.tex and compile the PDF
+REM
+REM  The stages run in this order:   shares -> build -> scenarios -> figures -> paper
+REM  The first argument is the stage to START at; the optional 4th argument is the stage to STOP after:
+REM     run.bat scenarios gtap_full balanced           scenarios, figures and paper
+REM     run.bat figures gtap_full balanced             figures and paper only (results must exist)
+REM     run.bat paper gtap_full balanced               only re-assemble / re-compile the paper
+REM     run.bat scenarios gtap_full balanced scenarios scenarios only (no figures, no paper)
+REM     run.bat build gtap_full balanced build         build the model only
+REM  "all" (default) = build -> paper.  Add "nopdf" as 5th argument to skip pdflatex.
 REM ---------------------------------------------------------------------------
 set MODE=%1
 if "%MODE%"=="" set MODE=all
+set STOP=%4
+if "%STOP%"=="" set STOP=paper
+set NOPDF=%5
 
 REM ---- settings for the scenarios step (edit these) -------------------------
 set IO_ROOT=D:\Research\Baltic Paper Daria\Carl - Baltic states methodology
@@ -43,21 +57,31 @@ if not "%VARIANT%"=="" set RESULTS=%RESULTS%_%VARIANT%
 if not "%VARIANT%"=="" set VALDIR=%VALDIR%_%VARIANT%
 if not "%VARIANT%"=="" set TDIR=%RESULTS%\tables
 
+if /i "%MODE%"=="shares" goto shares
 if /i "%MODE%"=="scenarios" goto scenarios
+if /i "%MODE%"=="figures" goto figures
+if /i "%MODE%"=="paper" goto paper
 goto application
+
+:shares
+@ECHO ======= Stage 1: shares =======
 @ECHO ======= Running shares.py ============
 call python shares.py --database "../GTAP 2023 Baltic countries RE sector input cost structure.xlsx"
 @ECHO ======= Running shares_gams.py ============
 call python shares_gams.py --shares_database "..\GDX12aPower23\GSDFDAT.GDX"
 @ECHO ======= Finished running shares_gams.py ============
+if /i "%STOP%"=="shares" goto end
 
 :application
+@ECHO ======= Stage 2: build the tables (application.py) =======
 REM  Add --ras_rows_to_output to APP_OPTS to balance the technology rows at the RAS stage (then 'balanced' variants are not needed)
 set APP_OPTS=--emissions_file other_emissions.csv --jrc_year 2022
 call python application.py %APP_OPTS%
-if /i "%MODE%"=="build" goto end
+if /i "%MODE%"=="build" if "%4"=="" goto end
+if /i "%STOP%"=="build" goto end
 
 :scenarios
+@ECHO ======= Stage 3: scenarios =======
 @ECHO ======= Running run_price_projection.py (ARIMA + wild bootstrap, 2030 price) ============
 call python run_price_projection.py --hicp "%HICP_XLSX%" --nrg "%NRG_XLSX%" --B 999 --out "%DATA%\price_projection_2030.json"
 @ECHO ======= Running adequacy_inputs.py ============
@@ -71,6 +95,41 @@ call python compare_output_shares.py --tables_dir "%TDIR%" --results "%RESULTS%"
 call python diagnose_results.py --tables_dir "%TDIR%" --key "%TABLE_KEY%" --out "%VALDIR%" > "%VALDIR%\diagnosis.txt"
 @ECHO ======= Recreating article / thesis tables and figures ============
 call python reproduce_articles\make_tables_figures.py --results "%RESULTS%" --out reproduce_articles\output
+if /i "%STOP%"=="scenarios" goto end
+
+:figures
+@ECHO ======= Stage 4: figures, tables and numbers of the article =======
+REM  the article scripts read the results folder written above (BALTIC_RESULTS); the article is built on the gtap_full / balanced variant
+set BALTIC_RESULTS=%CD%\%RESULTS%
+if not exist "%BALTIC_RESULTS%\tables" echo *** %BALTIC_RESULTS%\tables not found - run the scenarios stage first (same TABLE_KEY and variant) & goto end
+pushd article
+if not exist paper mkdir paper
+call python diag_reseplus.py  || goto figerr
+call python diag_lithuania.py || goto figerr
+call python diag_gdt.py       || goto figerr
+call python analyze.py        || goto figerr
+popd
+if /i "%STOP%"=="figures" goto end
+goto paper
+:figerr
+popd
+@ECHO *** figures stage failed
+goto end
+
+:paper
+@ECHO ======= Stage 5: assemble article.tex and compile the PDF =======
+if "%BALTIC_RESULTS%"=="" set BALTIC_RESULTS=%CD%\%RESULTS%
+pushd article
+call python build3.py || (popd & goto end)
+if /i not "%NOPDF%"=="nopdf" (
+  cd paper
+  call pdflatex -interaction=nonstopmode article.tex
+  call pdflatex -interaction=nonstopmode article.tex
+  call pdflatex -interaction=nonstopmode article.tex
+  cd ..
+)
+popd
+@ECHO Article: article\paper\article.pdf   Figures: article\paper\fig
 
 :end
 @ECHO ======= Finished ============

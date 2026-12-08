@@ -9,7 +9,7 @@ from build1 import N, snip, fig, OUT
 C3 = ["EST", "LVA", "LTU"]
 NM = {"EST": "Estonia", "LVA": "Latvia", "LTU": "Lithuania"}
 SM = N["summ"]
-RES = W + "/res/scenario_results_gtap_full_balanced"
+RES = _os.environ.get("BALTIC_RESULTS", W + "/res/scenario_results_gtap_full_balanced")
 
 
 def v(c, sc, k):
