@@ -77,6 +77,9 @@ if /i "%STOP%"=="shares" goto end
 REM  Add --ras_rows_to_output to APP_OPTS to balance the technology rows at the RAS stage (then 'balanced' variants are not needed)
 set APP_OPTS=--emissions_file other_emissions.csv --jrc_year 2022
 call python application.py %APP_OPTS%
+REM  Optional heat split (JRC-IDEES 2022 heat shares of the thermal activities moved to GDT, RAS in 2022 and after the 2030 projection):
+REM  set HEAT_SPLIT=1 before calling run.bat; the tables are written with key gtapheat -> use  run.bat scenarios gtapheat balanced
+if "%HEAT_SPLIT%"=="1" call python heat_split.py --tables_dir "%IO_ROOT%\Disaggregated IO" --src_key gtap_full --key gtapheat --out "%IO_ROOT%\Disaggregated IO" --io_database_root "%IO_ROOT%" --jrc_year 2022
 if /i "%MODE%"=="build" if "%4"=="" goto end
 if /i "%STOP%"=="build" goto end
 

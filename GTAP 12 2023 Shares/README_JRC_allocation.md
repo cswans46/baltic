@@ -64,3 +64,14 @@ The emissions CSV includes all 12 activities (the 11 electricity generators plus
 The workflow deliberately combines **2023 JRC / GTAP generation and emissions weights** with the **2022 OECD AEA D35 emissions total** supplied in the country workbook. The IO table year remains controlled by --year (default 2022).
 
 The GDX-reading path follows the GAMS Python API and the GTAP symbol dimensional structure. The complete workflow still needs to be run in the user's local environment with the actual GTAP GDX files and all three countries' workbooks; those GDX binaries are not present in this repository branch.
+
+## Heat split (`heat_split.py`)
+
+Optional step after `application.py` (`set HEAT_SPLIT=1` before `run.bat`, key `gtapheat`; the GTAP-sized build stays the default).
+GDT and the 11 generating activities are built first (GTAP-Power). Then, for each thermal fuel group (coal, gas, oil, other) a
+JRC-IDEES 2022 share `s = H p_h / (H p_h + E p_e)` (H = CHP heat + heat-only boiler heat, E = net electricity, prices from thesis
+Appendix 1) of the activity's column (costs) and sales row is moved to GDT; the same share applies to base and peak of a fuel;
+wind, solar, hydro and nuclear carry no heat. The 2022 table is RAS-balanced, then projected to 2030 with RAS after the projection
+(`projection.project_and_rebalance`). CHP-heat emissions (energy share) move from the thermal activities to GDT.
+The shares are written to `<C>_heat_shares_JRC2022.csv`; `heat_split_summary.csv` compares the heat moved with the thesis heat values.
+Test without the workbooks: `--shares_csv country,fuel,s,s_chp`.
