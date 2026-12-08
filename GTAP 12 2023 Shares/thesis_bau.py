@@ -111,7 +111,7 @@ def common_column_table(table: pd.DataFrame) -> pd.DataFrame:
     return t
 
 
-def balance_generation_rows(table: pd.DataFrame, extra=("GDT", "TnD"), verbose: bool = True):
+def balance_generation_rows(table: pd.DataFrame, extra=("GDT", "HEAT", "TnD"), verbose: bool = True):
     """
     Make the electricity activities row-balanced: for every generating technology (and GDT / TnD) the sales row
     DOM_i (intermediate sales + all final demand incl. exports) is rescaled to equal the column OUTPUT_i.

@@ -155,20 +155,22 @@ class PriceModel:
         # Imported inputs not tied to a sector (IMP_D residual, IMP_OTHER) stay out of the index.
 
         if hh_energy:
-            gen = [s for s in self.techs if s != "GDT"]
+            gen = [s for s in self.techs if s not in ("GDT", "HEAT")]
             if "electricity" in hh_energy and gen:
                 base = spend[gen]
                 shares = base / base.sum() if base.sum() > 0 else pd.Series(1 / len(gen), index=gen)
                 spend[gen] = hh_energy["electricity"] * shares
             if "gas_steam" in hh_energy and "GDT" in spend.index:
-                spend["GDT"] = hh_energy["gas_steam"]
+                gs = [s for s in ("GDT", "HEAT") if s in spend.index]       # gas and district heat share the gas/steam value
+                b = spend[gs]
+                spend[gs] = hh_energy["gas_steam"] * (b / b.sum() if b.sum() > 0 else pd.Series(1 / len(gs), index=gs))
 
         return spend / spend.sum()
 
     def household_price_index(self, prices: pd.Series, weights: pd.Series):
         """Eq. 8. Returns (HPI, dHPI, direct_effect, indirect_effect)."""
         dp = prices - 1.0
-        elec = [s for s in self.techs if s != "GDT" and s in prices.index]   # generating technologies
+        elec = [s for s in self.techs if s not in ("GDT", "HEAT") and s in prices.index]   # generating technologies
         direct = float((weights[elec] * dp[elec]).sum())
         total = float((weights * dp).sum())
         return 1.0 + total, total, direct, total - direct

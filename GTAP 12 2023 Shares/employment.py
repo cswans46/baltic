@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 
 ELEC_ACTIVITIES = {"WindBL", "SolarP", "HydroBL", "HydroP", "NuclearBL", "CoalBL", "GasBL", "OilBL", "OtherBL",
-                   "GasP", "OilP", "TnD", "GDT"}
+                   "GasP", "OilP", "TnD", "GDT", "HEAT"}
 ISO = {"EST": "EST", "LVA": "LVA", "LTU": "LTU", "EE": "EST", "LV": "LVA", "LT": "LTU",
        "ESTONIA": "EST", "LATVIA": "LVA", "LITHUANIA": "LTU"}
 

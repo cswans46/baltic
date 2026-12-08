@@ -98,9 +98,9 @@ def emissions(tables_dir, country, key, row="GHG", unit="t"):
     cf = (e_0.reindex(m1.sectors).fillna(0) * x1) * scale                 # 2022 intensities on 2030 outputs (thesis BAU logic)
     elec = m0.elec
     blocks = pd.DataFrame({
-        "2022_Mt": {"electricity generation": E0[elec].sum(), "GDT (gas, steam, A/C)": E0.get("GDT", 0.0), "all other sectors": E0.drop(elec + ["GDT"], errors="ignore").sum(), "TOTAL": E0.sum()},
-        "2030BAU_Mt": {"electricity generation": E1[elec].sum(), "GDT (gas, steam, A/C)": E1.get("GDT", 0.0), "all other sectors": E1.drop(elec + ["GDT"], errors="ignore").sum(), "TOTAL": E1.sum()},
-        "2030_with_2022_intensities_Mt": {"electricity generation": cf[elec].sum(), "GDT (gas, steam, A/C)": cf.get("GDT", 0.0), "all other sectors": cf.drop(elec + ["GDT"], errors="ignore").sum(), "TOTAL": cf.sum()}})
+        "2022_Mt": {"electricity generation": E0[elec].sum(), "GDT (gas, steam, A/C)": E0.reindex(["GDT", "HEAT"]).fillna(0).sum(), "all other sectors": E0.drop(elec + ["GDT", "HEAT"], errors="ignore").sum(), "TOTAL": E0.sum()},
+        "2030BAU_Mt": {"electricity generation": E1[elec].sum(), "GDT (gas, steam, A/C)": E1.reindex(["GDT", "HEAT"]).fillna(0).sum(), "all other sectors": E1.drop(elec + ["GDT", "HEAT"], errors="ignore").sum(), "TOTAL": E1.sum()},
+        "2030_with_2022_intensities_Mt": {"electricity generation": cf[elec].sum(), "GDT (gas, steam, A/C)": cf.reindex(["GDT", "HEAT"]).fillna(0).sum(), "all other sectors": cf.drop(elec + ["GDT", "HEAT"], errors="ignore").sum(), "TOTAL": cf.sum()}})
     top = pd.DataFrame({"2022_Mt": E0, "2030BAU_Mt": E1, "output_growth_%": (x1 / x0 - 1) * 100,
                         "intensity_change_%": ((e_1 / e_0.replace(0, np.nan) - 1) * 100).reindex(m0.sectors)}).sort_values("2022_Mt", ascending=False).head(12)
     # balance check: the scenario model computes x = L y; emissions in the validator use that x, this block uses the table OUTPUT.

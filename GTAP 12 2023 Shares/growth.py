@@ -71,6 +71,17 @@ _PREFIX_FALLBACK = {"A": "A01", "B": "B05", "C": "C10T12", "H": "H49"}
 ELECTRICITY_ROW = "D_ELEC"
 GAS_ROW = "D_GAS"
 
+# HEAT (district heat, heat_split.py): weighted mean of the GDT (gas, steam) and the electricity growth factors,
+#   g_HEAT = w * g_GDT + (1 - w) * g_ELEC,   w = heat-only boiler heat / (boiler heat + CHP heat)   (JRC-IDEES 2022).
+# w is set per country by heat_split.py (set_heat_boiler_share); there is no default on purpose.
+HEAT_BOILER_SHARE: dict = {}
+
+
+def set_heat_boiler_share(country_code: str, w: float) -> None:
+    if not 0.0 <= w <= 1.0:
+        raise ValueError(f"boiler share must be in [0, 1], got {w}")
+    HEAT_BOILER_SHARE[country_code] = float(w)
+
 
 def growth_factor(code: str, country_code: str, activities=None) -> float:
     """
@@ -85,6 +96,12 @@ def growth_factor(code: str, country_code: str, activities=None) -> float:
 
     if activities is None:
         from shares_gams import ACTIVITIES as activities  # local import: needs gams
+    if code == "HEAT":
+        if country_code not in HEAT_BOILER_SHARE:
+            raise KeyError("HEAT growth needs the boiler share of heat: call growth.set_heat_boiler_share(country, w) "
+                           "(heat_split.py does this from JRC-IDEES).")
+        w = HEAT_BOILER_SHARE[country_code]
+        return w * TABLE_C1[GAS_ROW][idx] + (1.0 - w) * TABLE_C1[ELECTRICITY_ROW][idx]
     if code in activities:
         key = GAS_ROW if code == "GDT" else ELECTRICITY_ROW
     else:

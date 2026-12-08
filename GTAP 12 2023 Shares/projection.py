@@ -38,7 +38,7 @@ NON_SECTOR_ROWS = ("VALU", "IMP_OTHER", "TXS_INT_FNL")
 
 def _activities():
     from shares_gams import ACTIVITIES
-    return ACTIVITIES
+    return list(ACTIVITIES) + ["HEAT"]      # HEAT: optional district-heat activity of heat_split.py
 
 
 def table_layout(matrix: pd.DataFrame):

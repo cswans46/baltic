@@ -1,27 +1,33 @@
 """
-Heat split: take district-heat / steam supply out of the thermal generating activities and put it into GDT.
+Heat split: take district-heat / steam supply out of the thermal generating activities and put it into its own
+sector HEAT (default) or into GDT (--heat_sector gdt).
 
-Order of operations (user specification):
+Order of operations:
   1. GDT and the 11 generating activities are split first (application.py / GTAP-Power, unchanged).
-  2. For every thermal type f (coal, gas, oil, other) a JRC-IDEES (2022) share s_f of the activity's output is heat
-     (CHP heat + heat-only boilers):
-         s_f = H_f p_h / (H_f p_h + E_f p_e)           H = heat GWh, E = net electricity GWh, p = price EUR/MWh
-     The same share is used for the base-load and the peak-load activity of a fuel (CoalBL; GasBL, GasP; OilBL, OilP; OtherBL).
-     Wind, solar, hydro and nuclear carry no heat.  The share does NOT come from GTAP's implied MWh x EUR/MWh.
-  3. For each thermal activity k: its column (inputs) and its sales row (outputs) are split with s_k and moved to GDT:
-         M[r, GDT] += s_k M[r, k];  M[r, k] *= (1 - s_k)                (cost structure: heat is produced with k's technology)
-         DOM_GDT row += phi_k DOM_k row; DOM_k row *= (1 - phi_k)      (domestic sales; exports stay with k)
+  2. For every thermal type f (coal, gas, oil, other), JRC-IDEES 2022 gives the share of the activity that is heat
+     (CHP heat + heat-only boilers); the same share is used for base load and peak load of a fuel
+     (CoalBL; GasBL, GasP; OilBL, OilP; OtherBL); wind, solar, hydro, nuclear carry no heat.  Two shares:
+         s_f   = H_f p_h / (H_f p_h + E_f p_e)       value share (H heat GWh, E net electricity GWh, p EUR/MWh, thesis App. 1 prices)
+         phi_f = (CO2_H + theta CO2_CHP) / (CO2_E + CO2_CHP + CO2_H)      fuel-input share, JRC EmissionBalance (fuel burned),
+                 theta = CHP heat / (CHP heat + CHP electricity)   (energy method)
+     The shares do not come from GTAP's implied MWh x EUR/MWh.
+  3. Each thermal activity k is split input by input: fuel-supplier rows r (coal B05; gas B06, GDT; oil C19; other A02, E, C16)
+     use phi_f, every other row (materials, services, value added, taxes, imports) uses s_f:
+         M[r, T] += s_rk M[r, k];  M[r, k] *= (1 - s_rk)                    T = HEAT or GDT
+         moved_k = sum_r s_rk M[r, k]:  x_T += moved_k,  x_k -= moved_k
+         DOM_T row += (moved_k/dom_k) DOM_k row; DOM_k row *= (1 - moved_k/dom_k)    (domestic sales; exports stay with k)
   4. The 2022 table is RAS-balanced (mode "full", repository routine) to the new output vector.
-  5. The 2030 BAU is projected from the balanced table with projection.project_and_rebalance, i.e. RAS is run again
-     after the projection; emissions are re-projected with constant intensity.
-  6. 2022 emissions: the CHP-heat part of each thermal activity's emissions is moved to GDT (heat-only boiler
-     emissions were allocated to GDT already).  CHP share is energy-based (CHP heat / (CHP heat + electricity)).
+  5. The 2030 BAU is projected with projection.project_and_rebalance, i.e. RAS is run again after the projection;
+     HEAT grows with w g_GDT + (1-w) g_ELEC, w = boiler heat / (boiler heat + CHP heat) (growth.set_heat_boiler_share).
+     Emissions are re-projected with constant intensity.
+  6. 2022 emissions: the CHP-heat part theta CO2_CHP/(CO2_E + CO2_CHP) of each thermal activity's CO2 moves to HEAT, and so
+     do the heat-only boiler emissions that application.py allocated to GDT.
 
     python heat_split.py --tables_dir <results>/tables --src_key gtap_full --key gtapheat --out <dir> \
-        --io_database_root <root> [--jrc_year 2022] [--shares_csv shares.csv]
+        --io_database_root <root> [--jrc_year 2022] [--shares_csv shares.csv] [--heat_sector separate|gdt]
 
-Without the JRC workbooks (`--shares_csv` or `--placeholder`) it can be tested with given shares.  The shares file has
-columns: country,fuel,s,s_chp  (fuel in coal,gas,oil,other).
+Without the JRC workbooks the shares file (--shares_csv) can be given; columns:
+country,fuel,s,s_fuel,s_chp,boiler_share  (fuel in coal,gas,oil,other; s_fuel optional = s; boiler_share per country).
 """
 import argparse, glob, os, sys, types
 for m in ["gams", "gams.transfer"]:
@@ -37,63 +43,107 @@ THESIS_HEAT_MEUR = {"EST": 543.0, "LVA": 501.0, "LTU": 649.0}      # thesis Appe
 FUEL_ACTIVITIES = {"coal": ["CoalBL"], "gas": ["GasBL", "GasP"], "oil": ["OilBL", "OilP"], "other": ["OtherBL"]}
 CHP_FUELS = {"coal": ("Coal", "Lignite"), "gas": ("Gas", "Biogas", "DerivedGas", "RefineryGas"),
              "oil": ("Diesel", "FuelOil"), "other": ("BiomassWaste", "Waste")}
+FUEL_ROWS = {"coal": {"B05"}, "gas": {"B06", "GDT"}, "oil": {"C19"}, "other": {"A02", "E", "C16"}}   # fuel-supplier sectors per fuel group
 DH_FUELS = {"coal": ("EFCoal", "EFLignite"), "gas": ("EFGas", "EFBiogas", "EFDerivedGas"),
             "oil": ("EFDiesel", "EFFuelOil"), "other": ("EFWoodWaste", "EFWasteNR")}
 
 
-def jrc_heat_shares(root, country, year, pattern="JRC-IDEES-2023_PowerGen_*.xlsx"):
-    """Return DataFrame (index fuel) with columns elec_GWh, chp_heat_GWh, dh_heat_GWh, s, s_chp (JRC-IDEES PowerGen)."""
+def jrc_heat_shares(root, country, year, pattern="JRC-IDEES-2023_PowerGen_*.xlsx",
+                    eb_pattern="JRC-IDEES-2023_EmissionBalance_*.xlsx"):
+    """DataFrame (index fuel): GWh and CO2 by plant type, value share s, fuel-input share s_fuel, CHP-emission share s_chp;
+    attrs['boiler_share'] = boiler heat / (boiler + CHP heat)."""
     import jrc_allocation as JA
     wb = JA.find_country_workbook(root, country, pattern)
+    ebw = JA.find_country_workbook(root, country, eb_pattern)
     elec = JA.load_jrc_generation_groups(wb, year, country, include_heat=False)
     iso2 = JA.JRC_ISO2[country]
     chp = JA._jrc_code_values(pd.read_excel(wb, sheet_name="Thermal_CHP", header=None), year)
     dh = JA._jrc_code_values(pd.read_excel(wb, sheet_name="DistHeat", header=None), year)
     chp_p, dh_p = f"GenStm_CHP.GWh.{iso2}.PG.ConvThermal.CHP.", f"GenStm.GWh.{iso2}.DH.ConvThermal."
+    # CHP net electricity by fuel (needed for theta); the code prefix is looked up in the sheet
+    el_pref = [c for c in chp if c.startswith("GenNetElc") and f".{iso2}." in c and ".CHP." in c]
+    el_prefix = el_pref[0][:el_pref[0].rindex(".") + 1] if el_pref else None
+    if el_prefix is None:
+        print(f"{country}: WARNING no CHP electricity codes (GenNetElc*.CHP.*) in sheet Thermal_CHP; theta uses total thermal electricity")
+    co2 = {sh: JA.load_jrc_emission_balance_co2_groups(ebw, sh, year) for sh in ("TI_EHG_E_E", "TI_EHG_CHP_E", "TI_EHG_H_E")}
     rows = {}
     for f in FUEL_ACTIVITIES:
         hc = sum(chp.get(chp_p + k, 0.0) for k in CHP_FUELS[f])
         hd = sum(dh.get(dh_p + k, 0.0) for k in DH_FUELS[f])
-        rows[f] = dict(elec_GWh=float(elec[f]), chp_heat_GWh=hc, dh_heat_GWh=hd)
-    return _shares_from_energy(pd.DataFrame(rows).T, country)
+        ec = sum(chp.get(el_prefix + k, 0.0) for k in CHP_FUELS[f]) if el_prefix else float(elec[f])
+        rows[f] = dict(elec_GWh=float(elec[f]), chp_heat_GWh=hc, chp_elec_GWh=ec, dh_heat_GWh=hd,
+                       co2_E=float(co2["TI_EHG_E_E"][f]), co2_CHP=float(co2["TI_EHG_CHP_E"][f]), co2_H=float(co2["TI_EHG_H_E"][f]))
+    df = _shares_from_energy(pd.DataFrame(rows).T, country)
+    df.attrs["boiler_share"] = boiler_share(df)
+    return df
+
+
+def boiler_share(df):
+    d, c = float(df["dh_heat_GWh"].sum()), float(df["chp_heat_GWh"].sum())
+    return d / (d + c) if d + c > 0 else 0.0
 
 
 def _shares_from_energy(df, country):
     pe, ph = PRICES[country]
     h = df["chp_heat_GWh"] + df["dh_heat_GWh"]
     df = df.copy()
-    df["s"] = (h * ph / (h * ph + df["elec_GWh"] * pe)).fillna(0.0).clip(0, 0.95)
-    df["s_chp"] = (df["chp_heat_GWh"] / (df["chp_heat_GWh"] + df["elec_GWh"])).fillna(0.0).clip(0, 0.95)  # energy basis
+    df["s"] = (h * ph / (h * ph + df["elec_GWh"] * pe)).fillna(0.0).clip(0, 0.95)                    # value share (non-fuel inputs)
+    theta = (df["chp_heat_GWh"] / (df["chp_heat_GWh"] + df["chp_elec_GWh"])).fillna(0.0).clip(0, 1)  # CHP heat share of CHP fuel
+    tot = df["co2_E"] + df["co2_CHP"] + df["co2_H"]
+    df["s_fuel"] = ((df["co2_H"] + theta * df["co2_CHP"]) / tot).fillna(0.0).clip(0, 0.95)           # fuel-input share
+    df["s_chp"] = (theta * df["co2_CHP"] / (df["co2_E"] + df["co2_CHP"])).fillna(0.0).clip(0, 0.95)  # CHP heat part of thermal CO2
     return df
 
 
-def split_heat(s0, country, s_by_fuel):
-    """Move heat out of thermal activities into GDT and RAS-balance. Returns balanced 2022 table and activity shares."""
+def add_heat_sector(s0):
+    """Insert an empty HEAT activity (column HEAT, rows DOM_HEAT and IMP_HEAT) right after GDT."""
+    M = s0.copy().astype(float)
+    cols = list(M.columns); i = cols.index("GDT") + 1
+    M.insert(i, "HEAT", 0.0)
+    idx = list(M.index)
+    for new, after in (("DOM_HEAT", "DOM_GDT"), ("IMP_HEAT", "IMP_GDT")):
+        j = idx.index(after) + 1
+        M = pd.concat([M.iloc[:j], pd.DataFrame(0.0, index=[new], columns=M.columns), M.iloc[j:]])
+        idx = list(M.index)
+    return M
+
+
+def split_heat(s0, country, s_by_fuel, target="HEAT", fuel_by_fuel=None):
+    """Move heat out of thermal activities into `target` (HEAT = own sector, GDT = merged) and RAS-balance."""
+    if target == "HEAT" and "HEAT" not in s0.columns:
+        s0 = add_heat_sector(s0)
     techs, industry_cols, fd_cols = PJ.table_layout(s0)
     s = {a: float(s_by_fuel.get(f, 0.0)) for f, acts in FUEL_ACTIVITIES.items() for a in acts if a in s0.columns}
     M = s0.copy().astype(float)
     body = [r for r in M.index if r not in PJ.ACCOUNT_ROWS]      # includes VALU, taxes, IMP rows
     x = M.loc["OUTPUT"].copy()
     removed = {}
-    for k, sk in s.items():
-        if sk <= 0 or f"DOM_{k}" not in M.index:
-            continue
-        # sales row: domestic deliveries (all columns except TOTAL; exports stay with k)
-        cols = [c for c in M.columns if c != "TOTAL" and c != "EXPO"]
+    fsrc = fuel_by_fuel if fuel_by_fuel is not None else s_by_fuel
+    act_fuel = {a_: f for f, acts in FUEL_ACTIVITIES.items() for a_ in acts}
+    vec = {}
+    for k, sk in s.items():                       # share of every input row r moved to the heat activity
+        f = act_fuel[k]
+        v = pd.Series(sk, index=body)
+        for r_ in body:
+            if r_.startswith(("DOM_", "IMP_")) and r_.split("_", 1)[1] in FUEL_ROWS[f]:
+                v[r_] = float(fsrc.get(f, sk))
+        vec[k] = v
+    moved_k = {k: float((vec[k] * M.loc[body, k]).sum()) for k in s if s[k] > 0 and f"DOM_{k}" in M.index}
+    cols = [c for c in M.columns if c != "TOTAL" and c != "EXPO"]
+    for k in list(moved_k):                       # sales rows (domestic deliveries; exports stay with k)
         dom = M.loc[f"DOM_{k}", cols].sum()
-        moved = min(sk * x[k], dom)
-        phi = moved / dom if dom > 0 else 0.0
-        M.loc["DOM_GDT", cols] += phi * M.loc[f"DOM_{k}", cols]
+        mv = min(moved_k[k], dom); moved_k[k] = mv
+        phi = mv / dom if dom > 0 else 0.0
+        M.loc[f"DOM_{target}", cols] += phi * M.loc[f"DOM_{k}", cols]
         M.loc[f"DOM_{k}", cols] *= (1 - phi)
-        removed[k] = moved
+        removed[k] = mv
     new_out = x.copy()
-    for k, sk in s.items():                                        # columns: cost structure
-        if sk <= 0:
-            continue
-        M.loc[body, "GDT"] += sk * M.loc[body, k]
-        M.loc[body, k] *= (1 - sk)
-        new_out["GDT"] += sk * x[k]
-        new_out[k] = (1 - sk) * x[k]
+    for k in moved_k:                             # columns: cost structure, input by input
+        m_ = M.loc[body, k] * vec[k]
+        M.loc[body, target] += m_
+        M.loc[body, k] -= m_
+        new_out[target] += moved_k[k]
+        new_out[k] = x[k] - moved_k[k]
     # accounting rows
     parts = [r for r in M.index if r not in PJ.ACCOUNT_ROWS and r != "VALU"]
     M.loc["TTL_INT_FNL", industry_cols] = M.loc[parts, industry_cols].sum(axis=0).to_numpy()
@@ -128,7 +178,7 @@ def split_heat(s0, country, s_by_fuel):
     for acc in PJ.ACCOUNT_ROWS:
         old_ind = s0.loc[acc, industry_cols].sum()
         out.loc[acc, "TOTAL"] = s0.loc[acc, "TOTAL"] * (out.loc[acc, industry_cols].sum() / old_ind if old_ind else 1.0)
-    print(f"{country}: heat split RAS ({it} iterations, max error {err:.2e}); heat moved to GDT "
+    print(f"{country}: heat split RAS ({it} iterations, max error {err:.2e}); heat moved to {target} "
           f"{sum(removed.values()):.1f} (table units); total output {x[industry_cols].sum():.1f} -> {out.loc['OUTPUT', industry_cols].sum():.1f}")
     return out, s, removed
 
@@ -140,6 +190,8 @@ def main():
     ap.add_argument("--io_database_root", default=None, help="folder with <ISO3>/ JRC-IDEES workbooks")
     ap.add_argument("--jrc_year", type=int, default=2022)
     ap.add_argument("--jrc_powergen_pattern", default="JRC-IDEES-2023_PowerGen_*.xlsx")
+    ap.add_argument("--jrc_emission_balance_pattern", default="JRC-IDEES-2023_EmissionBalance_*.xlsx")
+    ap.add_argument("--heat_sector", choices=["separate", "gdt"], default="separate", help="heat as its own sector HEAT (default) or merged into GDT")
     ap.add_argument("--shares_csv", default=None, help="country,fuel,s,s_chp (skip the JRC workbooks)")
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     given = pd.read_csv(a.shares_csv) if a.shares_csv else None
@@ -149,27 +201,37 @@ def main():
         s0 = pd.read_csv(g("{c}2022_{k}_baseline_disaggregated.csv"), index_col=0)
         e22 = pd.read_csv(g("{c}2022_{k}_baseline_emissions_2022.csv"), index_col=0)
         if given is not None:
-            sh = given[given.country == c].set_index("fuel")[["s", "s_chp"]]
+            gc = given[given.country == c].set_index("fuel")
+            sh = gc[["s", "s_chp"]].copy(); sh["s_fuel"] = gc["s_fuel"] if "s_fuel" in gc else gc["s"]
+            if "boiler_share" not in gc:
+                sys.exit("shares_csv needs a boiler_share column (boiler heat / (boiler + CHP heat))")
+            wb_ = float(gc["boiler_share"].iloc[0])
         else:
             if not a.io_database_root:
                 sys.exit("need --io_database_root (JRC-IDEES PowerGen workbooks) or --shares_csv")
-            sh = jrc_heat_shares(a.io_database_root, c, a.jrc_year, a.jrc_powergen_pattern)
+            sh = jrc_heat_shares(a.io_database_root, c, a.jrc_year, a.jrc_powergen_pattern, a.jrc_emission_balance_pattern)
+            wb_ = sh.attrs["boiler_share"]
             sh.to_csv(os.path.join(a.out, f"{c}_heat_shares_JRC{a.jrc_year}.csv"))
-        print(c, "heat shares (share of each thermal activity's output moved to GDT):\n", sh[["s", "s_chp"]].round(3).to_string())
-        new0, s, removed = split_heat(s0, c, sh["s"].to_dict())
+        print(c, "heat shares (value share s, fuel-input share s_fuel, CHP emission share s_chp); boiler share w = %.3f:\n" % wb_, sh[["s", "s_fuel", "s_chp"]].round(3).to_string())
+        import growth as GR; GR.set_heat_boiler_share(c, wb_)
+        tgt = "HEAT" if a.heat_sector == "separate" else "GDT"
+        new0, s, removed = split_heat(s0, c, sh["s"].to_dict(), tgt, sh["s_fuel"].to_dict())
         # emissions: CHP-heat part of thermal emissions to GDT
         e_new = e22.copy().astype(float)
+        if tgt == "HEAT":
+            e_new.insert(list(e_new.columns).index("GDT") + 1, "HEAT", 0.0)
+            e_new["HEAT"] += e_new["GDT"]; e_new["GDT"] = 0.0     # the CO2 allocated to GDT is that of heat-only boilers
         for f, acts in FUEL_ACTIVITIES.items():
             for k in acts:
                 if k in e_new.columns:
                     sc = float(sh["s_chp"].get(f, 0.0))
-                    e_new["GDT"] += sc * e_new[k]; e_new[k] *= (1 - sc)
+                    e_new[tgt] += sc * e_new[k]; e_new[k] *= (1 - sc)
         bau, _ = PJ.project_and_rebalance(new0, f"{c} 2030 BAU (heat split)", c, ras_balance=_ras_balance, mode="full")   # RAS after projection
         e30, _ = PJ.project_emissions(e_new, new0, bau)
         base = f"{c}2022_{a.key}_baseline"
         new0.to_csv(os.path.join(a.out, f"{base}_disaggregated.csv")); bau.to_csv(os.path.join(a.out, f"{base}_disaggregated_2030BAU.csv"))
         e_new.to_csv(os.path.join(a.out, f"{base}_emissions_2022.csv")); e30.to_csv(os.path.join(a.out, f"{base}_emissions_2030BAU.csv"))
-        summ.append(dict(country=c, heat_moved=sum(removed.values()), GDT_before=s0.loc["OUTPUT", "GDT"], GDT_after=new0.loc["OUTPUT", "GDT"],
+        summ.append(dict(country=c, heat_moved=sum(removed.values()), GDT_output=new0.loc["OUTPUT", "GDT"], heat_sector_output=new0.loc["OUTPUT", tgt],
                          thesis_heat_MEUR=THESIS_HEAT_MEUR[c]))
     pd.DataFrame(summ).to_csv(os.path.join(a.out, "heat_split_summary.csv"), index=False)
     print(pd.DataFrame(summ).to_string(index=False))

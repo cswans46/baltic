@@ -68,10 +68,12 @@ The GDX-reading path follows the GAMS Python API and the GTAP symbol dimensional
 ## Heat split (`heat_split.py`)
 
 Optional step after `application.py` (`set HEAT_SPLIT=1` before `run.bat`, key `gtapheat`; the GTAP-sized build stays the default).
-GDT and the 11 generating activities are built first (GTAP-Power). Then, for each thermal fuel group (coal, gas, oil, other) a
-JRC-IDEES 2022 share `s = H p_h / (H p_h + E p_e)` (H = CHP heat + heat-only boiler heat, E = net electricity, prices from thesis
-Appendix 1) of the activity's column (costs) and sales row is moved to GDT; the same share applies to base and peak of a fuel;
-wind, solar, hydro and nuclear carry no heat. The 2022 table is RAS-balanced, then projected to 2030 with RAS after the projection
-(`projection.project_and_rebalance`). CHP-heat emissions (energy share) move from the thermal activities to GDT.
+GDT and the 11 generating activities are built first (GTAP-Power). Heat is then taken out of the thermal activities (coal, gas, oil,
+other; same share for base and peak of a fuel) and put into a new sector `HEAT` (`--heat_sector gdt` merges it into GDT instead).
+The split is input by input: fuel-supplier rows (B05; B06, GDT; C19; A02, E, C16) use the JRC-IDEES 2022 fuel share
+`phi = (CO2_heat-only + theta CO2_CHP)/(CO2_elec-only + CO2_CHP + CO2_heat-only)` (EmissionBalance `TI_EHG_*`, theta = CHP heat/(CHP heat + CHP electricity));
+all other rows use the value share `s = H p_h / (H p_h + E p_e)` (thesis Appendix 1 prices). The 2022 table is RAS-balanced, then projected
+to 2030 with RAS after the projection (`projection.project_and_rebalance`). HEAT grows with `w g_GDT + (1-w) g_ELEC`,
+w = boiler heat/(boiler + CHP heat). CHP-heat emissions and the heat-only boiler emissions move to HEAT.
 The shares are written to `<C>_heat_shares_JRC2022.csv`; `heat_split_summary.csv` compares the heat moved with the thesis heat values.
-Test without the workbooks: `--shares_csv country,fuel,s,s_chp`.
+Test without the workbooks: `--shares_csv country,fuel,s,s_fuel,s_chp,boiler_share`.

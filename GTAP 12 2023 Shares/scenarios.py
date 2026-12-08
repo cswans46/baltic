@@ -205,7 +205,8 @@ def scenario_table(bau: pd.DataFrame, country: str, scenario: str, exclude=("EXP
     if scenario == "S2":
         return reallocate_electricity(bau, dict(zip(GROUPS, sh * total)), exclude)
     if scenario == "S3":
-        gas_fd = float(bau.loc["DOM_GDT", fd_domestic_columns(bau, exclude)].sum())
+        gas_rows = [r for r in ("DOM_GDT", "DOM_HEAT") if r in bau.index]      # gas, steam and A/C incl. district heat
+        gas_fd = float(bau.loc[gas_rows, fd_domestic_columns(bau, exclude)].to_numpy(float).sum())
         transfer = GAS_REDUCTION[country] * gas_fd
         values = dict(zip(GROUPS, sh * total))
         rec = TRANSFER_GROUPS[country]
@@ -214,7 +215,7 @@ def scenario_table(bau: pd.DataFrame, country: str, scenario: str, exclude=("EXP
             values[g] += transfer * sh[GROUPS.index(g)] / ws
         out = reallocate_electricity(bau, values, exclude)
         cols = fd_domestic_columns(bau, exclude)
-        out.loc["DOM_GDT", cols] = bau.loc["DOM_GDT", cols].to_numpy(float) * (1 - GAS_REDUCTION[country])
+        out.loc[gas_rows, cols] = bau.loc[gas_rows, cols].to_numpy(float) * (1 - GAS_REDUCTION[country])
         return out
     raise KeyError(f"Unknown quantity scenario {scenario!r}")
 
@@ -306,7 +307,7 @@ class IOModel:
             res["emissions_indirect"] = total_emissions - res["emissions_direct_final_demand"]
             ex = e * x
             res["emissions_electricity"] = float(ex[[t_ for t_ in self.elec]].sum())
-            res["emissions_gdt"] = float(ex.get("GDT", 0.0))
+            res["emissions_gdt"] = float(ex.get("GDT", 0.0)) + float(ex.get("HEAT", 0.0))
         return res
 
 
@@ -316,7 +317,7 @@ def import_coefficients_s4(model: IOModel, country: str, scope: str = "all",
     theta = (reduction or IMPORT_COEF_REDUCTION)[country]
     s = model.s_hat.copy()
     if scope == "all":
-        target = [t for t in model.techs if t != "GDT"]
+        target = [t for t in model.techs if t not in ("GDT", "HEAT")]
     elif scope == "renewable":
         target = [t for t in model.techs if group_of(t) in ("wind", "solar", "hydro")]
     else:
