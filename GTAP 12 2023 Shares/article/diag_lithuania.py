@@ -17,7 +17,7 @@ from thesis_bau import thesis_style_bau
 from projection import growth_vectors
 RES = (__import__("os").environ.get("BALTIC_RESULTS") or W + "/res/scenario_results_gtap_full_balanced").replace("\\", "/")
 KEYG = __import__("os").environ.get("BALTIC_KEY") or "*"   # table key of the results (run.bat sets BALTIC_KEY); "*" = any
-cap = json.load(open(f"{RES}/capital_projection.json"))
+cap = json.load(open(f"{RES}/capital_projection.json", encoding="utf8"))
 rd = lambda p: pd.read_csv(p, index_col=0)
 rows = []
 def evaluate(tag, c, s0, bau, e0, e1, emp):

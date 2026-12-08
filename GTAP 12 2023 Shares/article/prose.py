@@ -2,7 +2,7 @@ import os as _os
 W = _os.path.dirname(_os.path.abspath(__file__)).replace("\\", "/")
 MODEL = _os.path.normpath(_os.path.join(W, "..")).replace("\\", "/")
 import re
-L = open(W + "/art.txt").read().split("\n")
+L = open(W + "/art.txt", encoding="utf8").read().split("\n")
 def esc(s):
     s = s.replace("\\", " ")
     for a, b in (("&", r"\&"), ("%", r"\%"), ("#", r"\#"), ("_", r"\_"), ("₂", "$_2$"), ("€", r"\texteuro{}"),

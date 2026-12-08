@@ -71,7 +71,7 @@ def tex_esc(s):
 
 
 def write(name, s):
-    open(f"{SN}/{name}.tex", "w").write(s)
+    open(f"{SN}/{name}.tex", "w", encoding="utf8").write(s)
 
 
 def f(x, d=2, sign=False):
@@ -146,7 +146,7 @@ for c in C3:
                 mb={k: rd(f"{RES}/{c}_monetary_block_{k}.csv") for k in ("paper_inputs", "generation_weighted", "own_projection")},
                 cap=rd(f"{RES}/{c}_capital_sensitivity.csv"), ad=rd(f"{RES}/{c}_adequacy_output_loss.csv"),
                 gw=rd(f"{RES}/{c}_generation_weights.csv"))
-capj = json.load(open(f"{RES}/capital_projection.json"))
+capj = json.load(open(f"{RES}/capital_projection.json", encoding="utf8"))
 NUM = {}
 
 # ------------------------------------------------------------------------------------------------ Table 4 / 6 (demand by group)
@@ -760,6 +760,6 @@ write("tab_compare", rows + r"\bottomrule\end{tabular}\end{table}")
 NUM["summ"] = {c: D[c]["summ"].round(5).to_dict("index") for c in C3}
 NUM["em_bau"] = em_bau
 NUM["split"] = SPLIT
-json.dump(NUM, open(f"{OUT}/numbers.json", "w"), indent=1, default=float)
+json.dump(NUM, open(f"{OUT}/numbers.json", "w", encoding="utf8"), indent=1, default=float)
 print("done")
 print(json.dumps({k: NUM[k] for k in ("em_bau", "rese_uplift", "topsector")}, indent=1, default=float))

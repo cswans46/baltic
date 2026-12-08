@@ -6,11 +6,11 @@ sys.path.insert(0, W + "")
 from prose import prose, esc
 
 OUT = W + "/paper"
-N = json.load(open(f"{OUT}/numbers.json"))
+N = json.load(open(f"{OUT}/numbers.json", encoding="utf8"))
 
 
 def snip(name):
-    return open(f"{OUT}/snip/{name}.tex").read()
+    return open(f"{OUT}/snip/{name}.tex", encoding="utf8").read()
 
 
 PRE = r"""\documentclass[11pt]{article}
