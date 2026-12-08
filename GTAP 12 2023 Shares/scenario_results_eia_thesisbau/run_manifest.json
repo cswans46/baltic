@@ -9,6 +9,7 @@
   "thesis_cost_structure": false,
   "thesis_bau": "thesis",
   "common_column": false,
+  "balance_techs": true,
   "tnd_mode": "average"
  },
  "LTU": {
@@ -21,6 +22,7 @@
   "thesis_cost_structure": false,
   "thesis_bau": "thesis",
   "common_column": false,
+  "balance_techs": true,
   "tnd_mode": "average"
  }
 }

@@ -1,0 +1,28 @@
+{
+ "EST": {
+  "table_2022": "EST2022_eia_full_baseline_disaggregated.csv",
+  "table_2030BAU": "EST2022_eia_full_baseline_disaggregated_2030BAU.csv",
+  "emissions_2022": "EST2022_eia_full_baseline_emissions_2022.csv",
+  "emissions_2030BAU": "EST2022_eia_full_baseline_emissions_2030BAU.csv",
+  "emission_unit_in": "t",
+  "emission_unit_out": "Mt",
+  "thesis_cost_structure": false,
+  "thesis_bau": "thesis",
+  "common_column": true,
+  "balance_techs": true,
+  "tnd_mode": "average"
+ },
+ "LTU": {
+  "table_2022": "LTU2022_eia_full_baseline_disaggregated.csv",
+  "table_2030BAU": "LTU2022_eia_full_baseline_disaggregated_2030BAU.csv",
+  "emissions_2022": "LTU2022_eia_full_baseline_emissions_2022.csv",
+  "emissions_2030BAU": "LTU2022_eia_full_baseline_emissions_2030BAU.csv",
+  "emission_unit_in": "t",
+  "emission_unit_out": "Mt",
+  "thesis_cost_structure": false,
+  "thesis_bau": "thesis",
+  "common_column": true,
+  "balance_techs": true,
+  "tnd_mode": "average"
+ }
+}

@@ -53,7 +53,7 @@ call python shares_gams.py --shares_database "..\GDX12aPower23\GSDFDAT.GDX"
 
 :application
 REM  Add --ras_rows_to_output to APP_OPTS to balance the technology rows at the RAS stage (then 'balanced' variants are not needed)
-set APP_OPTS=
+set APP_OPTS=--emissions_file other_emissions.csv --jrc_year 2022
 call python application.py %APP_OPTS%
 if /i "%MODE%"=="build" goto end
 
