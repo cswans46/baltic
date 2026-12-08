@@ -15,7 +15,8 @@ import pandas as pd, numpy as np
 import scenarios as S, run_scenarios as RS
 from thesis_bau import thesis_style_bau
 from projection import growth_vectors
-RES = _os.environ.get("BALTIC_RESULTS", W + "/res/scenario_results_gtap_full_balanced")
+RES = (__import__("os").environ.get("BALTIC_RESULTS") or W + "/res/scenario_results_gtap_full_balanced").replace("\\", "/")
+KEYG = __import__("os").environ.get("BALTIC_KEY") or "*"   # table key of the results (run.bat sets BALTIC_KEY); "*" = any
 cap = json.load(open(f"{RES}/capital_projection.json"))
 rd = lambda p: pd.read_csv(p, index_col=0)
 rows = []
@@ -31,10 +32,10 @@ def evaluate(tag, c, s0, bau, e0, e1, emp):
     rows.append(r)
 for c in ["EST", "LVA", "LTU"]:
     td = f"{RES}/tables"
-    s0 = rd(glob.glob(f"{td}/{c}2022_*baseline_disaggregated.csv")[0])
-    bauA = rd(glob.glob(f"{td}/{c}2022_*baseline_disaggregated_2030BAU.csv")[0])
-    e0 = RS._emission_intensity(glob.glob(f"{td}/{c}2022_*emissions_2022.csv")[0], s0, "GHG") * 1e-6
-    e1 = RS._emission_intensity(glob.glob(f"{td}/{c}2022_*emissions_2030BAU.csv")[0], bauA, "GHG") * 1e-6
+    s0 = rd(glob.glob(f"{td}/{c}2022_{KEYG}_baseline_disaggregated.csv")[0])
+    bauA = rd(glob.glob(f"{td}/{c}2022_{KEYG}_baseline_disaggregated_2030BAU.csv")[0])
+    e0 = RS._emission_intensity(glob.glob(f"{td}/{c}2022_{KEYG}_baseline_emissions_2022.csv")[0], s0, "GHG") * 1e-6
+    e1 = RS._emission_intensity(glob.glob(f"{td}/{c}2022_{KEYG}_baseline_emissions_2030BAU.csv")[0], bauA, "GHG") * 1e-6
     emp = rd(f"{RES}/{c}_employment_coefficients.csv")["coef"]
     evaluate("A current (RAS, output growth)", c, s0, bauA, e0, e1, emp)
     kappa = cap[c]["kappa"] if "kappa" in cap[c] else cap[c]["k_ratio"]

@@ -75,12 +75,39 @@ GAS_ROW = "D_GAS"
 #   g_HEAT = w * g_GDT + (1 - w) * g_ELEC,   w = heat-only boiler heat / (boiler heat + CHP heat)   (JRC-IDEES 2022).
 # w is set per country by heat_split.py (set_heat_boiler_share); there is no default on purpose.
 HEAT_BOILER_SHARE: dict = {}
+_HEAT_JSON = None                       # heat_boiler_share.json next to this file (written by heat_split.py)
 
 
-def set_heat_boiler_share(country_code: str, w: float) -> None:
+def _heat_json_path():
+    import os
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "heat_boiler_share.json")
+
+
+def set_heat_boiler_share(country_code: str, w: float, save: bool = True) -> None:
+    """Set (and by default store in heat_boiler_share.json, so later runs of the scenarios/figures find it) the boiler share."""
+    import json, os
     if not 0.0 <= w <= 1.0:
         raise ValueError(f"boiler share must be in [0, 1], got {w}")
     HEAT_BOILER_SHARE[country_code] = float(w)
+    if save:
+        path = _heat_json_path()
+        cur = {}
+        if os.path.exists(path):
+            with open(path) as fh:
+                cur = json.load(fh)
+        cur[country_code] = float(w)
+        with open(path, "w") as fh:
+            json.dump(cur, fh, indent=1)
+
+
+def _load_heat_boiler_share(country_code: str):
+    import json, os
+    path = _heat_json_path()
+    if country_code not in HEAT_BOILER_SHARE and os.path.exists(path):
+        with open(path) as fh:
+            for c, w in json.load(fh).items():
+                HEAT_BOILER_SHARE.setdefault(c, float(w))
+    return HEAT_BOILER_SHARE.get(country_code)
 
 
 def growth_factor(code: str, country_code: str, activities=None) -> float:
@@ -97,7 +124,7 @@ def growth_factor(code: str, country_code: str, activities=None) -> float:
     if activities is None:
         from shares_gams import ACTIVITIES as activities  # local import: needs gams
     if code == "HEAT":
-        if country_code not in HEAT_BOILER_SHARE:
+        if _load_heat_boiler_share(country_code) is None:
             raise KeyError("HEAT growth needs the boiler share of heat: call growth.set_heat_boiler_share(country, w) "
                            "(heat_split.py does this from JRC-IDEES).")
         w = HEAT_BOILER_SHARE[country_code]

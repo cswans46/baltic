@@ -8,10 +8,11 @@ for m in ["gams", "gams.transfer"]: sys.modules[m] = types.ModuleType(m)
 REPO = MODEL; sys.path.insert(0, REPO)
 import pandas as pd, numpy as np
 import scenarios as S
-RES = W + "/res/scenario_results_gtap_full_balanced/tables"
+RES = (__import__("os").environ.get("BALTIC_RESULTS") or W + "/res/scenario_results_gtap_full_balanced").replace("\\", "/") + "/tables"
+KEYG = __import__("os").environ.get("BALTIC_KEY") or "*"   # table key of the results (run.bat sets BALTIC_KEY); "*" = any
 TH = {"EST": 384.86, "LVA": 722.80, "LTU": 861.87}   # thesis / article Table C3 BAU demand (M USD)
 for c in ["EST", "LVA", "LTU"]:
-    bau = pd.read_csv(glob.glob(f"{RES}/{c}2022_*baseline_disaggregated_2030BAU.csv")[0], index_col=0)
+    bau = pd.read_csv(glob.glob(f"{RES}/{c}2022_{KEYG}_baseline_disaggregated_2030BAU.csv")[0], index_col=0)
     cols = S.fd_domestic_columns(bau, ("EXPO",))
     GR = [r_ for r_ in ("DOM_GDT", "DOM_HEAT") if r_ in bau.index]      # thesis basis: gas, steam, A/C and heat = one sector
     gdt_fd = float(bau.loc[GR, cols].to_numpy(float).sum()); gdt_x = float(bau.loc["OUTPUT", [g[4:] for g in GR]].sum())
@@ -26,13 +27,13 @@ for c in ["EST", "LVA", "LTU"]:
 # ---- RES-E+ calibrated on the thesis' gas/steam/air-conditioning demand (Table C3) -------------------------------------
 import json, glob
 import run_scenarios as RS
-RESD = W + "/res/scenario_results_gtap_full_balanced"
+RESD = RES[:-len("/tables")]
 rows = []
 for c in ["EST", "LVA", "LTU"]:
     td = f"{RESD}/tables"
-    s0 = pd.read_csv(glob.glob(f"{td}/{c}2022_*baseline_disaggregated.csv")[0], index_col=0)
-    bau = pd.read_csv(glob.glob(f"{td}/{c}2022_*baseline_disaggregated_2030BAU.csv")[0], index_col=0)
-    e1 = RS._emission_intensity(glob.glob(f"{td}/{c}2022_*emissions_2030BAU.csv")[0], bau, "GHG") * 1e-6
+    s0 = pd.read_csv(glob.glob(f"{td}/{c}2022_{KEYG}_baseline_disaggregated.csv")[0], index_col=0)
+    bau = pd.read_csv(glob.glob(f"{td}/{c}2022_{KEYG}_baseline_disaggregated_2030BAU.csv")[0], index_col=0)
+    e1 = RS._emission_intensity(glob.glob(f"{td}/{c}2022_{KEYG}_baseline_emissions_2030BAU.csv")[0], bau, "GHG") * 1e-6
     emp = pd.read_csv(f"{RESD}/{c}_employment_coefficients.csv", index_col=0)["coef"]
     m1 = S.IOModel(bau, e1, emp)
     cols = S.fd_domestic_columns(bau, ("EXPO",))

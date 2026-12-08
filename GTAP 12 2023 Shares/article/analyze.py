@@ -18,7 +18,8 @@ import validate_against_thesis as V
 import adequacy as AD
 import adequacy_inputs as AI
 
-RES = W + "/res/scenario_results_gtap_full_balanced"
+RES = (__import__("os").environ.get("BALTIC_RESULTS") or W + "/res/scenario_results_gtap_full_balanced").replace("\\", "/")
+KEYG = __import__("os").environ.get("BALTIC_KEY") or "*"   # table key of the results (run.bat sets BALTIC_KEY); "*" = any
 OUT = W + "/paper"
 FIG = f"{OUT}/fig"; SN = f"{OUT}/snip"
 os.makedirs(FIG, exist_ok=True); os.makedirs(SN, exist_ok=True)
@@ -124,10 +125,10 @@ def panels(name, plot_one, ylabel=None, figsize=(7.2, 2.9), horizontal=False, ra
 D = {}
 for c in C3:
     td = f"{RES}/tables"
-    s0 = rd(glob.glob(f"{td}/{c}2022_*baseline_disaggregated.csv")[0])
-    bau = rd(glob.glob(f"{td}/{c}2022_*baseline_disaggregated_2030BAU.csv")[0])
-    e0 = RS._emission_intensity(glob.glob(f"{td}/{c}2022_*emissions_2022.csv")[0], s0, "GHG") * 1e-6
-    e1 = RS._emission_intensity(glob.glob(f"{td}/{c}2022_*emissions_2030BAU.csv")[0], bau, "GHG") * 1e-6
+    s0 = rd(glob.glob(f"{td}/{c}2022_{KEYG}_baseline_disaggregated.csv")[0])
+    bau = rd(glob.glob(f"{td}/{c}2022_{KEYG}_baseline_disaggregated_2030BAU.csv")[0])
+    e0 = RS._emission_intensity(glob.glob(f"{td}/{c}2022_{KEYG}_baseline_emissions_2022.csv")[0], s0, "GHG") * 1e-6
+    e1 = RS._emission_intensity(glob.glob(f"{td}/{c}2022_{KEYG}_baseline_emissions_2030BAU.csv")[0], bau, "GHG") * 1e-6
     emp = rd(f"{RES}/{c}_employment_coefficients.csv")["coef"]
     summ, tabs, outs = S.run_quantity_scenarios(s0, bau, c, e0, e1, emp)
     chk = rd(f"{RES}/{c}_quantity_scenarios.csv")
@@ -244,7 +245,7 @@ tabbed("tab_A2", "Table A2. Electricity generation by activity, 2022 (GTAP12-Pow
 rws = ""
 em22 = {}
 for c in C3:
-    e = rd(glob.glob(f"{RES}/tables/{c}2022_*emissions_2022.csv")[0])
+    e = rd(glob.glob(f"{RES}/tables/{c}2022_{KEYG}_baseline_emissions_2022.csv")[0])
     em22[c] = e.loc["GHG"] / 1000.0
 HEATL = ["HEAT"] if all("HEAT" in em22[c].index for c in C3) else []
 for t in TECH11 + ["GDT"] + HEATL:

@@ -15,6 +15,7 @@ Order of operations:
      use phi_f, every other row (materials, services, value added, taxes, imports) uses s_f:
          M[r, T] += s_rk M[r, k];  M[r, k] *= (1 - s_rk)                    T = HEAT or GDT
          moved_k = sum_r s_rk M[r, k]:  x_T += moved_k,  x_k -= moved_k
+         cap: moved heat of a fuel group <= JRC heat GWh x thesis heat price (x USD/EUR), i.e. the thesis Appendix 1 heat value
          DOM_T row += (moved_k/dom_k) DOM_k row; DOM_k row *= (1 - moved_k/dom_k)    (domestic sales; exports stay with k)
   4. The 2022 table is RAS-balanced (mode "full", repository routine) to the new output vector.
   5. The 2030 BAU is projected with projection.project_and_rebalance, i.e. RAS is run again after the projection;
@@ -40,6 +41,7 @@ from ras_core import _ras_balance
 # thesis Appendix 1 prices (EUR/MWh): (electricity, district heat)
 PRICES = {"EST": (174.15, 82.19), "LVA": (220.0, 68.0), "LTU": (194.95, 75.10)}
 THESIS_HEAT_MEUR = {"EST": 543.0, "LVA": 501.0, "LTU": 649.0}      # thesis Appendix 1 heat values (for comparison only)
+FOLDER = {"EST": "Estonia", "LVA": "Latvia", "LTU": "Lithuania"}
 FUEL_ACTIVITIES = {"coal": ["CoalBL"], "gas": ["GasBL", "GasP"], "oil": ["OilBL", "OilP"], "other": ["OtherBL"]}
 CHP_FUELS = {"coal": ("Coal", "Lignite"), "gas": ("Gas", "Biogas", "DerivedGas", "RefineryGas"),
              "oil": ("Diesel", "FuelOil"), "other": ("BiomassWaste", "Waste")}
@@ -53,8 +55,9 @@ def jrc_heat_shares(root, country, year, pattern="JRC-IDEES-2023_PowerGen_*.xlsx
     """DataFrame (index fuel): GWh and CO2 by plant type, value share s, fuel-input share s_fuel, CHP-emission share s_chp;
     attrs['boiler_share'] = boiler heat / (boiler + CHP heat)."""
     import jrc_allocation as JA
-    wb = JA.find_country_workbook(root, country, pattern)
-    ebw = JA.find_country_workbook(root, country, eb_pattern)
+    folder = FOLDER[country]                                   # JRC workbooks sit in <root>\Estonia, \Latvia, \Lithuania
+    wb = JA.find_country_workbook(root, folder, pattern)
+    ebw = JA.find_country_workbook(root, folder, eb_pattern)
     elec = JA.load_jrc_generation_groups(wb, year, country, include_heat=False)
     iso2 = JA.JRC_ISO2[country]
     chp = JA._jrc_code_values(pd.read_excel(wb, sheet_name="Thermal_CHP", header=None), year)
@@ -108,7 +111,7 @@ def add_heat_sector(s0):
     return M
 
 
-def split_heat(s0, country, s_by_fuel, target="HEAT", fuel_by_fuel=None):
+def split_heat(s0, country, s_by_fuel, target="HEAT", fuel_by_fuel=None, cap_by_fuel=None):
     """Move heat out of thermal activities into `target` (HEAT = own sector, GDT = merged) and RAS-balance."""
     if target == "HEAT" and "HEAT" not in s0.columns:
         s0 = add_heat_sector(s0)
@@ -129,10 +132,22 @@ def split_heat(s0, country, s_by_fuel, target="HEAT", fuel_by_fuel=None):
                 v[r_] = float(fsrc.get(f, sk))
         vec[k] = v
     moved_k = {k: float((vec[k] * M.loc[body, k]).sum()) for k in s if s[k] > 0 and f"DOM_{k}" in M.index}
+    # cap: the heat taken out of a fuel group cannot exceed the JRC heat volume x heat price (thesis Appendix 1 value);
+    # GTAP's output of the activities then only decides how that value is shared between the activities of the group
+    for f, cap in (cap_by_fuel or {}).items():
+        ks = [k for k in moved_k if act_fuel[k] == f]
+        tot = sum(moved_k[k] for k in ks)
+        if ks and tot > cap >= 0:
+            print(f"   {country}: {f}: heat from the GTAP shares {tot:.1f} exceeds the JRC heat value {cap:.1f}; scaled to the JRC value")
+            for k in ks:
+                vec[k] = vec[k] * (cap / tot); moved_k[k] *= cap / tot
     cols = [c for c in M.columns if c != "TOTAL" and c != "EXPO"]
     for k in list(moved_k):                       # sales rows (domestic deliveries; exports stay with k)
         dom = M.loc[f"DOM_{k}", cols].sum()
-        mv = min(moved_k[k], dom); moved_k[k] = mv
+        if moved_k[k] > 0.98 * dom:               # heat cannot exceed the domestic sales of k: scale the whole input split down
+            print(f"   {country}: {k}: heat value {moved_k[k]:.1f} exceeds 98% of its domestic sales {dom:.1f}; capped")
+            vec[k] = vec[k] * (0.98 * dom / moved_k[k]); moved_k[k] = 0.98 * dom
+        mv = moved_k[k]
         phi = mv / dom if dom > 0 else 0.0
         M.loc[f"DOM_{target}", cols] += phi * M.loc[f"DOM_{k}", cols]
         M.loc[f"DOM_{k}", cols] *= (1 - phi)
@@ -157,6 +172,14 @@ def split_heat(s0, country, s_by_fuel, target="HEAT", fuel_by_fuel=None):
     for i, r in enumerate(bal_rows):
         if r.startswith("DOM_") and r[4:] in new_out.index:
             row_t[i] = new_out[r[4:]]          # a sector's sales equal its (new) output
+    # a sector with positive target but no sales left cannot be scaled by RAS: restore a thin copy of its original sales pattern
+    for i, r in enumerate(bal_rows):
+        if row_t[i] > 0 and seed[i].sum() <= 0:
+            pat = s0.reindex(index=[r], columns=bal_cols).fillna(0.0).to_numpy(float)[0] if r in s0.index else np.zeros(len(bal_cols))
+            if pat.sum() <= 0 and "EXPO" in bal_cols:
+                pat = np.zeros(len(bal_cols)); pat[bal_cols.index("EXPO")] = 1.0
+            seed[i] = pat / max(pat.sum(), 1e-12) * row_t[i] * 1e-6
+            print(f"   {country}: row {r} had no sales left after the split (target {row_t[i]:.2f}); thin copy of its original sales pattern restored before RAS")
     col_t = seed.sum(axis=0)
     n = len(industry_cols)
     col_t[:n] = new_out[industry_cols].to_numpy()
@@ -191,6 +214,8 @@ def main():
     ap.add_argument("--jrc_year", type=int, default=2022)
     ap.add_argument("--jrc_powergen_pattern", default="JRC-IDEES-2023_PowerGen_*.xlsx")
     ap.add_argument("--jrc_emission_balance_pattern", default="JRC-IDEES-2023_EmissionBalance_*.xlsx")
+    ap.add_argument("--no_cap", dest="cap_to_jrc_value", action="store_false", help="do not cap the heat at the JRC heat value (volume x thesis heat price)")
+    ap.add_argument("--eur_usd", type=float, default=1.053, help="USD per EUR, 2022 average (table units are million USD)")
     ap.add_argument("--heat_sector", choices=["separate", "gdt"], default="separate", help="heat as its own sector HEAT (default) or merged into GDT")
     ap.add_argument("--shares_csv", default=None, help="country,fuel,s,s_chp (skip the JRC workbooks)")
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
@@ -203,6 +228,8 @@ def main():
         if given is not None:
             gc = given[given.country == c].set_index("fuel")
             sh = gc[["s", "s_chp"]].copy(); sh["s_fuel"] = gc["s_fuel"] if "s_fuel" in gc else gc["s"]
+            for col_ in ("chp_heat_GWh", "dh_heat_GWh"):
+                if col_ in gc: sh[col_] = gc[col_]
             if "boiler_share" not in gc:
                 sys.exit("shares_csv needs a boiler_share column (boiler heat / (boiler + CHP heat))")
             wb_ = float(gc["boiler_share"].iloc[0])
@@ -215,7 +242,12 @@ def main():
         print(c, "heat shares (value share s, fuel-input share s_fuel, CHP emission share s_chp); boiler share w = %.3f:\n" % wb_, sh[["s", "s_fuel", "s_chp"]].round(3).to_string())
         import growth as GR; GR.set_heat_boiler_share(c, wb_)
         tgt = "HEAT" if a.heat_sector == "separate" else "GDT"
-        new0, s, removed = split_heat(s0, c, sh["s"].to_dict(), tgt, sh["s_fuel"].to_dict())
+        cap = None
+        if a.cap_to_jrc_value and {"chp_heat_GWh", "dh_heat_GWh"} <= set(sh.columns):
+            ph = PRICES[c][1]                                           # EUR/MWh
+            cap = {f: float((sh.loc[f, "chp_heat_GWh"] + sh.loc[f, "dh_heat_GWh"]) * ph / 1000.0 * a.eur_usd) for f in sh.index}   # GWh x EUR/MWh = kEUR -> M EUR -> M USD
+            print(f"{c}: JRC heat value by fuel (table units, M USD): " + ", ".join(f"{f} {v:.1f}" for f, v in cap.items()) + f"  | total {sum(cap.values()):.1f} = {sum(cap.values())/a.eur_usd:.1f} M EUR (thesis {THESIS_HEAT_MEUR[c]:.0f})")
+        new0, s, removed = split_heat(s0, c, sh["s"].to_dict(), tgt, sh["s_fuel"].to_dict(), cap)
         # emissions: CHP-heat part of thermal emissions to GDT
         e_new = e22.copy().astype(float)
         if tgt == "HEAT":

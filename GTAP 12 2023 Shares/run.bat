@@ -35,6 +35,9 @@ REM  adequacy: unserved-energy share per country from published shortfalls (adeq
 set ADEQUACY_CASE=baseline
 REM  Table variant to analyse when several exist in Disaggregated IO (substring of the file name, e.g. eia or gtap_full); empty = first match
 set TABLE_KEY=%2
+REM  The heat split (heat taken out of the thermal activities into its own sector HEAT, heat_split.py) is part of the build by default; set HEAT_SPLIT=0 before calling run.bat to skip it.
+if "%HEAT_SPLIT%"=="" set HEAT_SPLIT=1
+if "%TABLE_KEY%"=="" if "%HEAT_SPLIT%"=="1" set TABLE_KEY=gtapheat
 REM  Add --thesis_cost_structure to RUN_OPTS to give every generating technology the same intermediate share (thesis Eq. 17-18)
 set RUN_OPTS=
 set ADEQUACY_JSON=%DATA%\adequacy_eps.json
