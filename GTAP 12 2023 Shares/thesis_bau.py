@@ -109,3 +109,43 @@ def common_column_table(table: pd.DataFrame) -> pd.DataFrame:
     t.loc["TTL_INT_FNL", techs] = t.loc[rows, techs].sum(axis=0)
     t.loc["VALU", techs] = out - t.loc["TTL_INT_FNL", techs]
     return t
+
+
+def balance_generation_rows(table: pd.DataFrame, extra=("GDT", "TnD"), verbose: bool = True):
+    """
+    Make the electricity activities row-balanced: for every generating technology (and GDT / TnD) the sales row
+    DOM_i (intermediate sales + all final demand incl. exports) is rescaled to equal the column OUTPUT_i.
+    Diagnosed in the 2022 tables: x = (I-A)^-1 y was 2.5x OUTPUT for coal and 0.4x for oil, because the technology
+    columns (cost side, split by JRC output) and the technology rows (sales side) of the disaggregated table were not
+    split consistently.  After the row scaling A = Z/OUTPUT and y satisfy OUTPUT = A OUTPUT + y exactly for these
+    activities; value added of the buying columns absorbs the change in their input costs (OUTPUT is unchanged).
+    Returns (table, report DataFrame[activity, row_sum/OUTPUT before, min VALU/OUTPUT after]).
+    """
+    t = table.copy().astype(float)
+    m = S.IOModel(t)
+    fd = [c for c in t.columns if c not in m.sectors and c != "TOTAL"]
+    acts = [a for a in list(S.generation_techs(t)) + [e for e in extra if e in m.sectors] if f"DOM_{a}" in t.index]
+    rep = []
+    for a in acts:
+        row = f"DOM_{a}"
+        rs = float(t.loc[row, m.sectors].sum() + t.loc[row, fd].sum())
+        out = float(t.loc["OUTPUT", a])
+        if out > 0 and rs > 0:
+            t.loc[row, :] = t.loc[row, :].astype(float) * (out / rs)
+        elif out <= 0 and rs > 0:
+            t.loc[row, :] = 0.0
+        rep.append({"activity": a, "row_sum_over_OUTPUT_before": rs / out if out > 0 else np.nan})
+    body = [r for r in t.index if r not in ("TTL_INT_FNL", "OUTPUT", "VALU")]
+    cols = m.sectors
+    t.loc["TTL_INT_FNL", cols] = t.loc[body, cols].sum(axis=0)
+    t.loc["VALU", cols] = t.loc["OUTPUT", cols] - t.loc["TTL_INT_FNL", cols]
+    rep = pd.DataFrame(rep).set_index("activity")
+    va_share = (t.loc["VALU", cols] / t.loc["OUTPUT", cols].where(t.loc["OUTPUT", cols] > 0)).dropna()
+    rep.attrs["min_va_share"] = float(va_share.min())
+    rep.attrs["negative_va"] = [c for c in va_share.index if va_share[c] < 0]
+    if verbose:
+        print("  balance_generation_rows: row sum / OUTPUT before ->",
+              {k: round(v, 3) for k, v in rep.row_sum_over_OUTPUT_before.items()},
+              "| lowest value-added share after: %.3f" % rep.attrs["min_va_share"],
+              ("| NEGATIVE value added in " + str(rep.attrs["negative_va"])) if rep.attrs["negative_va"] else "")
+    return t, rep

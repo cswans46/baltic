@@ -29,14 +29,16 @@ REM  run.bat scenarios eia  ->  variant "eia", results in scenario_results_eia a
 if not "%TABLE_KEY%"=="" set RESULTS=scenario_results_%TABLE_KEY%
 if not "%TABLE_KEY%"=="" set VALDIR=validation_report_%TABLE_KEY%
 
+REM  run.bat scenarios eia balanced     row-balance the electricity activities only (recommended first test)
 REM  run.bat scenarios eia thesisbau   thesis-style BAU (Eq. 68-71: y grows, fixed coefficients, Table 4 BAU shares)
 REM  run.bat scenarios eia commoncol    all generating technologies share one input column (tests the Table 8 sign)
 REM  run.bat scenarios eia both         both; results in scenario_results_<key>_<variant>, tables used in <results>\tables
 set VARIANT=%3
 set TDIR=%IO_ROOT%\Disaggregated IO
-if /i "%VARIANT%"=="thesisbau" set RUN_OPTS=--thesis_bau thesis
-if /i "%VARIANT%"=="commoncol" set RUN_OPTS=--common_column
-if /i "%VARIANT%"=="both" set RUN_OPTS=--thesis_bau thesis --common_column
+if /i "%VARIANT%"=="balanced" set RUN_OPTS=--balance_techs
+if /i "%VARIANT%"=="thesisbau" set RUN_OPTS=--balance_techs --thesis_bau thesis
+if /i "%VARIANT%"=="commoncol" set RUN_OPTS=--common_column --balance_techs
+if /i "%VARIANT%"=="both" set RUN_OPTS=--balance_techs --thesis_bau thesis --common_column
 if not "%VARIANT%"=="" set RESULTS=%RESULTS%_%VARIANT%
 if not "%VARIANT%"=="" set VALDIR=%VALDIR%_%VARIANT%
 if not "%VARIANT%"=="" set TDIR=%RESULTS%\tables

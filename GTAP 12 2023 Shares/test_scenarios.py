@@ -173,3 +173,19 @@ assert np.allclose(cc.loc["OUTPUT", tc], T.loc["OUTPUT", tc])
 sh_in = (cc.loc[[r for r in cc.index if r not in ("TTL_INT_FNL", "OUTPUT", "VALU")], tc] / cc.loc["OUTPUT", tc]).round(10)
 assert (sh_in.nunique(axis=1) <= 1).all(), "all generating technologies must share one coefficient column"
 print("thesis_bau tests passed")
+
+# ---- row balancing of the electricity activities (disaggregated tables were not balanced at technology level)
+Tb = T.copy()
+techs_ = S.generation_techs(Tb)
+f_ = pd.Series(rng.uniform(0.4, 2.5, len(techs_)), index=techs_)
+for t_, v_ in f_.items():                                                          # sales side split differently: rows no longer match
+    Tb.loc[f"DOM_{t_}", :] = Tb.loc[f"DOM_{t_}", :] * v_
+mb_ = S.IOModel(Tb)
+assert np.abs(mb_.output(mb_.final_demand()) / mb_.x0 - 1)[techs_].max() > 0.2
+Tfix, rep_ = TB.balance_generation_rows(Tb, verbose=False)
+mf_ = S.IOModel(Tfix)
+assert np.allclose(mf_.output(mf_.final_demand()), mf_.x0, rtol=1e-9), "L y must reproduce OUTPUT after balancing"
+assert np.allclose(Tfix.loc["OUTPUT"], Tb.loc["OUTPUT"])
+Tid, _ = TB.balance_generation_rows(T, verbose=False)
+assert np.allclose(Tid.loc[body, ind], T.loc[body, ind]), "an already balanced table must not change"
+print("balance tests passed")

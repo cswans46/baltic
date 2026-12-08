@@ -102,6 +102,9 @@ def main():
     ap.add_argument("--thesis_bau", choices=["off", "thesis", "output"], default="off",
                     help="rebuild the 2030 BAU as in the thesis (Eq. 68-71): y grows by Table C1, fixed coefficients, x = L y; electricity "
                          "final demand split by Table 4 BAU shares ('thesis') or by 2022 output shares ('output'); 2022 emission intensities")
+    ap.add_argument("--balance_techs", action="store_true",
+                    help="rescale the sales row of each generating technology (and GDT/TnD) to equal its OUTPUT so that x = (I-A)^-1 y "
+                         "reproduces the table (the disaggregated tables are not row-balanced at technology level)")
     ap.add_argument("--common_column", action="store_true",
                     help="all generating technologies get the output-weighted average input column (tests the Table 8 sign)")
     ap.add_argument("--tim", help="OECD Trade in Employment (TiM 2025) download: employment coefficients as in the thesis (Eq. 66)")
@@ -126,6 +129,11 @@ def main():
         if a.common_column:
             from thesis_bau import common_column_table
             s0, bau = common_column_table(s0), common_column_table(bau)
+        if a.balance_techs:
+            from thesis_bau import balance_generation_rows
+            s0, _ = balance_generation_rows(s0)
+            if a.thesis_bau == "off":
+                bau, _ = balance_generation_rows(bau)
         if a.thesis_bau != "off":
             from thesis_bau import thesis_style_bau
             bau = thesis_style_bau(s0, c, a.thesis_bau)
@@ -137,7 +145,7 @@ def main():
         ef1 = next(iter(sorted(glob.glob(os.path.join(a.tables_dir, f"{c}*emissions_2030BAU.csv"))
                               if not a.key else [f for f in glob.glob(os.path.join(a.tables_dir, f"{c}*emissions_2030BAU.csv")) if a.key.lower() in os.path.basename(f).lower()])), None)
         e0 = _emission_intensity(ef0, s0, a.emission_row)
-        if a.common_column or a.thesis_bau != "off":
+        if a.common_column or a.balance_techs or a.thesis_bau != "off":
             # downstream checks (validator, diagnoses, output shares) read these instead of the original tables
             td = os.path.join(a.out, "tables"); os.makedirs(td, exist_ok=True)
             s0.to_csv(os.path.join(td, os.path.basename(f0[0]))); bau.to_csv(os.path.join(td, os.path.basename(f1[0])))
@@ -155,7 +163,7 @@ def main():
                        "emissions_2030BAU": os.path.basename(ef1) if ef1 else None,
                        "emission_unit_in": a.emission_unit, "emission_unit_out": "Mt",
                        "thesis_cost_structure": a.thesis_cost_structure, "thesis_bau": a.thesis_bau,
-                       "common_column": a.common_column, "tnd_mode": a.tnd_mode}
+                       "common_column": a.common_column, "balance_techs": a.balance_techs, "tnd_mode": a.tnd_mode}
         emp = None
         if a.tim:
             import employment as EM
