@@ -138,7 +138,7 @@ for c in C3:
     m0 = S.IOModel(s0, e0, emp)
     ind = {}
     for sc, tab in tabs.items():
-        m = m0 if sc == "S0" else m1
+        m = m0 if sc == "S0" else S.scenario_model(m1, tab)
         ind[sc] = m.indicators(m.final_demand(tab), table=tab)
     D[c] = dict(s0=s0, bau=bau, summ=summ, chk=chk, tabs=tabs, outs=outs, m1=m1, m0=m0, ind=ind,
                 price=rd(f"{RES}/{c}_price_scenarios.csv"), psec=rd(f"{RES}/{c}_price_by_sector.csv"),

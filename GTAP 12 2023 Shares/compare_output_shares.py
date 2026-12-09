@@ -60,7 +60,7 @@ def country_tables(s0, bau, country):
     tabs = {"S0": s0, "S1": bau, "S2": S.scenario_table(bau, country, "S2"), "S3": S.scenario_table(bau, country, "S3")}
     out, fd = {}, {}
     for sc, t in tabs.items():
-        m = m0 if sc == "S0" else m1
+        m = m0 if sc == "S0" else S.scenario_model(m1, t)
         x = pd.Series(t.loc["OUTPUT", m.sectors].to_numpy(float), index=m.sectors) if sc in ("S0", "S1") else m.output(m.final_demand(t))
         out[sc] = x
         fd[sc] = pd.Series(S.group_shares(t).to_numpy() * 100, index=G)

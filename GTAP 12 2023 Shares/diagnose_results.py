@@ -131,6 +131,8 @@ def main(argv=None):
         print(f"\n================ {c}  ({os.path.basename(f1[0])})")
         t8 = table8(bau, c); t8.to_csv(os.path.join(a.out, f"{c}_diag_table8_channels.csv"), index=False)
         print("\n-- Table 8 channels (USD m): change in output and GDP from moving final demand between technologies")
+        if S.NECP_BASIS == "generation":
+            print("   (generation basis: the intermediate supplier mix also changes; the channels below show the final-demand part only)")
         print(t8.groupby(["structure", "scenario"])[["d_final_demand", "d_output", "d_GDP"]].sum().round(2).to_string())
         print(t8[t8.scenario == "S2"][["structure", "activity", "d_final_demand", "own_VA_share", "output_mult", "GDP_mult", "d_output", "d_GDP"]].round(3).to_string(index=False))
         wt, res = prices(bau, c)

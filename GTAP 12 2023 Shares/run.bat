@@ -56,6 +56,10 @@ if /i "%VARIANT%"=="balanced" set RUN_OPTS=--balance_techs
 if /i "%VARIANT%"=="thesisbau" set RUN_OPTS=--balance_techs --thesis_bau thesis
 if /i "%VARIANT%"=="commoncol" set RUN_OPTS=--common_column --balance_techs
 if /i "%VARIANT%"=="both" set RUN_OPTS=--balance_techs --thesis_bau thesis --common_column
+REM  balancedgen = balanced + NECP targets applied to GENERATION shares (every buyer buys its electricity at the target mix);
+REM  BALTIC_NECP_BASIS is inherited by every python script below (validation, diagnoses, article builders)
+if /i "%VARIANT%"=="balancedgen" set RUN_OPTS=--balance_techs --necp_basis generation
+if /i "%VARIANT%"=="balancedgen" set BALTIC_NECP_BASIS=generation
 if not "%VARIANT%"=="" set RESULTS=%RESULTS%_%VARIANT%
 if not "%VARIANT%"=="" set VALDIR=%VALDIR%_%VARIANT%
 if not "%VARIANT%"=="" set TDIR=%RESULTS%\tables

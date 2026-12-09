@@ -305,17 +305,27 @@ def layer_c(R: Report, tables_dir, bau_glob="{code}*disaggregated_2030BAU.csv", 
             continue
         bau = _read(f[0])
         tabs = {"BAU": bau, "RES-E": S.scenario_table(bau, c, "S2"), "RES-E+": S.scenario_table(bau, c, "S3")}
+        gen_basis = S.NECP_BASIS == "generation"
+        if gen_basis:        # generation basis: compare the generation (output) shares with the NECP targets
+            for sc, tab in tabs.items():
+                m_ = S.IOModel(tab)
+                x_ = m_.output(m_.final_demand(tab))
+                tc = S.generation_techs(tab)
+                gb = x_[tc].groupby([S.group_of(t) for t in tc]).sum().reindex(S.GROUPS).fillna(0.0)
+                for g, th, v in zip(S.GROUPS, S.SHARES_PCT[c][sc], (gb / gb.sum() * 100).to_numpy()):
+                    R.add("C", "Table 4 (generation)", c, f"{sc} generation share {g} (%)", th, float(v), "pp", 0.5,
+                          note="NECP applied to generation shares; hydro = min(BAU share, NECP)" if sc != "BAU" else "BAU generation share")
         for i, (sc, tab) in enumerate(tabs.items()):
             d = S.electricity_demand(tab)
             by = d.groupby([S.group_of(t) for t in d.index]).sum().reindex(S.GROUPS).fillna(0)
             for g, th, v in zip(S.GROUPS, T6[c][sc], by.to_numpy()):
-                R.add("C", "Table 6", c, f"{sc} demand {g} (USD m)", th, float(v), "rel", R.rel_tol, soft=(sc == "BAU"),
-                      note="BAU level depends on the 2030 BAU table" if sc == "BAU" else "")
+                R.add("C", "Table 6", c, f"{sc} demand {g} (USD m)", th, float(v), "rel", R.rel_tol, soft=(sc == "BAU" or gen_basis),
+                      note="BAU level depends on the 2030 BAU table" if sc == "BAU" else ("generation basis: demand not comparable" if gen_basis else ""))
             sh = by / by.sum() * 100
             for g, th, v in zip(S.GROUPS, S.SHARES_PCT[c][sc], sh.to_numpy()):
-                R.add("C", "Table 4/6", c, f"{sc} share {g} (%)", th, float(v), "pp", 0.1,
-                      note="BAU shares come from the share files" if sc == "BAU" else "")
-            R.add("C", "Table 6", c, f"{sc} total (USD m)", T6_TOTAL[c][i], float(by.sum()), "rel", R.rel_tol, soft=(sc == "BAU"))
+                R.add("C", "Table 4/6", c, f"{sc} share {g} (%)", th, float(v), "pp", 0.1, soft=(sc != "BAU" and gen_basis),
+                      note="BAU shares come from the share files" if sc == "BAU" else ("generation basis: demand shares are not the NECP targets" if gen_basis else ""))
+            R.add("C", "Table 6", c, f"{sc} total (USD m)", T6_TOTAL[c][i], float(by.sum()), "rel", R.rel_tol, soft=(sc == "BAU" or gen_basis))
 
 
 # ----------------------------------------------------------------------------------------------

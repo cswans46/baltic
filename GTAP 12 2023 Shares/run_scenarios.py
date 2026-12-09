@@ -102,6 +102,9 @@ def main():
     ap.add_argument("--thesis_bau", choices=["off", "thesis", "output"], default="off",
                     help="rebuild the 2030 BAU as in the thesis (Eq. 68-71): y grows by Table C1, fixed coefficients, x = L y; electricity "
                          "final demand split by Table 4 BAU shares ('thesis') or by 2022 output shares ('output'); 2022 emission intensities")
+    ap.add_argument("--necp_basis", choices=["demand", "generation"], default=None,
+                    help="apply the NECP shares of Table 4 to final demand (thesis) or to generation: every buyer keeps its electricity "
+                         "quantity but buys it at the target generation mix (default: BALTIC_NECP_BASIS, else demand)")
     ap.add_argument("--balance_techs", action="store_true",
                     help="rescale the sales row of each generating technology (and GDT/TnD) to equal its OUTPUT so that x = (I-A)^-1 y "
                          "reproduces the table (the disaggregated tables are not row-balanced at technology level)")
@@ -112,6 +115,8 @@ def main():
     ap.add_argument("--tim", help="OECD Trade in Employment (TiM 2025) download: employment coefficients as in the thesis (Eq. 66)")
     ap.add_argument("--pwt", help="Penn World Table xlsx: capital stock is projected per country with g_Y taken from the BAU table")
     a = ap.parse_args()
+    if a.necp_basis:
+        S.set_necp_basis(a.necp_basis)
     os.makedirs(a.out, exist_ok=True)
     price = json.load(open(a.price_json)) if a.price_json else {}
     cap = json.load(open(a.capital_json)) if a.capital_json else {}
@@ -165,7 +170,8 @@ def main():
                        "emissions_2030BAU": os.path.basename(ef1) if ef1 else None,
                        "emission_unit_in": a.emission_unit, "emission_unit_out": "Mt",
                        "thesis_cost_structure": a.thesis_cost_structure, "thesis_bau": a.thesis_bau,
-                       "common_column": a.common_column, "balance_techs": a.balance_techs, "tnd_mode": a.tnd_mode}
+                       "common_column": a.common_column, "balance_techs": a.balance_techs, "tnd_mode": a.tnd_mode,
+                       "necp_basis": S.NECP_BASIS}
         emp = None
         if a.tim:
             import employment as EM

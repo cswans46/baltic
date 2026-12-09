@@ -1,0 +1,313 @@
+
+================ EST  (EST2022_gtapheat_baseline_disaggregated_2030BAU.csv)
+
+-- Table 8 channels (USD m): change in output and GDP from moving final demand between technologies
+                                           d_final_demand  d_output  d_GDP
+structure                        scenario                                 
+GTAP technology cost structures  S2                   0.0    -87.73  -4.72
+                                 S3                   0.0    -90.35  -6.44
+thesis: equal intermediate share S2                   0.0    -84.20 -36.60
+                                 S3                   0.0    -86.02 -39.04
+                       structure activity  d_final_demand  own_VA_share  output_mult  GDP_mult  d_output    d_GDP
+ GTAP technology cost structures   CoalBL         -93.538         0.112        1.321     0.248  -123.534  -23.232
+ GTAP technology cost structures    GasBL         -16.747         0.201        1.841     0.555   -30.831   -9.299
+ GTAP technology cost structures   WindBL         318.899         0.472        1.386     0.635   441.947  202.460
+ GTAP technology cost structures  HydroBL          -0.001         0.530        1.341     0.673    -0.002   -0.001
+ GTAP technology cost structures    OilBL         -36.988         0.198        2.226     0.758   -82.330  -28.051
+ GTAP technology cost structures  OtherBL        -171.402         0.622        1.548     0.847  -265.363 -145.257
+ GTAP technology cost structures     OilP         -30.937         0.202        2.219     0.760   -68.661  -23.506
+ GTAP technology cost structures   SolarP          30.714         0.580        1.336     0.722    41.048   22.167
+thesis: equal intermediate share   CoalBL         -93.538         0.420        1.205     0.509  -112.750  -47.648
+thesis: equal intermediate share    GasBL         -16.747         0.420        1.592     0.679   -26.659  -11.367
+thesis: equal intermediate share   WindBL         318.899         0.420        1.413     0.600   450.520  191.185
+thesis: equal intermediate share  HydroBL          -0.001         0.420        1.409     0.598    -0.002   -0.001
+thesis: equal intermediate share    OilBL         -36.988         0.420        1.875     0.827   -69.334  -30.583
+thesis: equal intermediate share  OtherBL        -171.402         0.420        1.824     0.767  -312.579 -131.546
+thesis: equal intermediate share     OilP         -30.937         0.420        1.874     0.827   -57.991  -25.583
+thesis: equal intermediate share   SolarP          30.714         0.420        1.452     0.617    44.597   18.940
+Price model: zero-output sectors ['B07', 'NuclearBL', 'GasP', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['B07', 'NuclearBL', 'GasP', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['B07', 'NuclearBL', 'GasP', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['B07', 'NuclearBL', 'GasP', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['B07', 'NuclearBL', 'GasP', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['B07', 'NuclearBL', 'GasP', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['B07', 'NuclearBL', 'GasP', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['B07', 'NuclearBL', 'GasP', 'HydroP'] are held at price 1.
+
+-- household expenditure weights on electricity activities (% of HFCE)
+             BAU  RES-E
+GDT        0.082  0.082
+HEAT       0.685  0.685
+TnD        1.948  1.948
+NuclearBL  0.000  0.000
+CoalBL     0.566  0.085
+GasBL      0.101  0.015
+WindBL     0.227  1.866
+HydroBL    0.008  0.008
+OilBL      0.224  0.034
+OtherBL    1.037  0.156
+GasP       0.000  0.000
+HydroP     0.000  0.000
+OilP       0.187  0.028
+SolarP     0.202  0.359
+   total electricity exposure BAU 5.27 %  RES-E 5.27 %  (thesis implies about 3.5 %)
+
+-- dHPI with tnd_mode=conventional
+          dHPI_%  direct_%  indirect_%
+scenario                              
+P1         0.962     0.610       0.353
+P2         0.233     0.205       0.029
+P3         0.926     0.545       0.382
+P4         0.460     0.135       0.324
+
+-- dHPI with tnd_mode=average
+          dHPI_%  direct_%  indirect_%
+scenario                              
+P1         0.894     0.566       0.327
+P2         0.307     0.251       0.056
+P3         0.868     0.508       0.360
+P4         0.254     0.006       0.248
+
+-- dHPI with tnd_mode=endogenous
+          dHPI_%  direct_%  indirect_%
+scenario                              
+P1         0.611     0.388       0.222
+P2         0.236     0.206       0.030
+P3         0.577     0.325       0.252
+P4         0.106    -0.087       0.193
+   balance check 2022: x=L*y / table OUTPUT on D35 activities -> {'NuclearBL': nan, 'CoalBL': 1.0, 'GasBL': 1.0, 'WindBL': 1.0, 'HydroBL': 1.0, 'OilBL': 1.0, 'OtherBL': 1.0, 'GasP': nan, 'HydroP': nan, 'OilP': 1.0, 'SolarP': 1.0, 'GDT': 1.0, 'HEAT': 1.0}
+   2022: emissions with x=L*y = 13.359 Mt vs table OUTPUT 13.359 Mt
+   balance check 2030BAU: x=L*y / table OUTPUT on D35 activities -> {'NuclearBL': nan, 'CoalBL': 1.0, 'GasBL': 1.0, 'WindBL': 1.0, 'HydroBL': 1.0, 'OilBL': 1.0, 'OtherBL': 1.0, 'GasP': nan, 'HydroP': nan, 'OilP': 1.0, 'SolarP': 1.0, 'GDT': 1.0, 'HEAT': 1.0}
+   2030BAU: emissions with x=L*y = 14.446 Mt vs table OUTPUT 14.446 Mt
+
+-- emissions by block (Mt CO2e)
+                           2022_Mt  2030BAU_Mt  2030_with_2022_intensities_Mt
+electricity generation       6.802       7.345                          7.345
+GDT (gas, steam, A/C)        0.000       0.000                          0.000
+HEAT (district heat)         1.018       1.196                          1.196
+GDT + HEAT (thesis basis)    1.018       1.196                          1.196
+all other sectors            5.539       5.906                          5.906
+TOTAL                       13.359      14.446                         14.446
+   BAU vs 2022: model +8.1 %; with 2022 intensities +8.1 %; total output growth +5.8 %
+   largest emitters:
+        2022_Mt  2030BAU_Mt  output_growth_%  intensity_change_%
+CoalBL     6.25        6.69             7.02                 0.0
+A01        1.63        1.91            16.72                 0.0
+HEAT       1.02        1.20            17.49                 0.0
+C19        0.82        0.84             2.99                 0.0
+H49        0.60        0.60             0.86                 0.0
+GasBL      0.47        0.53            14.42                -0.0
+E          0.40        0.41             3.53                 0.0
+H50        0.37        0.37            -0.05                 0.0
+H51        0.27        0.27            -0.22                 0.0
+F          0.24        0.22            -6.93                 0.0
+G          0.22        0.25            13.47                -0.0
+C10T12     0.14        0.14            -1.36                 0.0
+
+================ LVA  (LVA2022_gtapheat_baseline_disaggregated_2030BAU.csv)
+
+-- Table 8 channels (USD m): change in output and GDP from moving final demand between technologies
+                                           d_final_demand  d_output  d_GDP
+structure                        scenario                                 
+GTAP technology cost structures  S2                   0.0    -63.20 -14.79
+                                 S3                   0.0    -67.51 -15.57
+thesis: equal intermediate share S2                   0.0    -54.51 -19.01
+                                 S3                   0.0    -58.52 -19.85
+                       structure activity  d_final_demand  own_VA_share  output_mult  GDP_mult  d_output   d_GDP
+ GTAP technology cost structures   CoalBL          -0.105         0.082        2.663     0.652    -0.279  -0.068
+ GTAP technology cost structures    GasBL         -33.443         0.056        2.414     0.464   -80.742 -15.524
+ GTAP technology cost structures   WindBL         127.547         0.204        1.991     0.511   253.969  65.137
+ GTAP technology cost structures  OtherBL        -119.575         0.270        2.354     0.717  -281.430 -85.752
+ GTAP technology cost structures     GasP         -24.282         0.059        2.407     0.463   -58.438 -11.249
+ GTAP technology cost structures     OilP          -0.629         0.087        2.719     0.621    -1.710  -0.390
+ GTAP technology cost structures   SolarP          50.487         0.321        2.088     0.655   105.427  33.061
+thesis: equal intermediate share   CoalBL          -0.105         0.225        2.416     0.705    -0.253  -0.074
+thesis: equal intermediate share    GasBL         -33.443         0.225        2.179     0.558   -72.865 -18.650
+thesis: equal intermediate share   WindBL         127.547         0.225        1.978     0.522   252.288  66.551
+thesis: equal intermediate share  OtherBL        -119.575         0.225        2.453     0.698  -293.310 -83.413
+thesis: equal intermediate share     GasP         -24.282         0.225        2.175     0.556   -52.824 -13.494
+thesis: equal intermediate share     OilP          -0.629         0.225        2.479     0.675    -1.559  -0.425
+thesis: equal intermediate share   SolarP          50.487         0.225        2.258     0.604   114.010  30.492
+Price model: zero-output sectors ['B06', 'NuclearBL', 'OilBL', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['B06', 'NuclearBL', 'OilBL', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['B06', 'NuclearBL', 'OilBL', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['B06', 'NuclearBL', 'OilBL', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['B06', 'NuclearBL', 'OilBL', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['B06', 'NuclearBL', 'OilBL', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['B06', 'NuclearBL', 'OilBL', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['B06', 'NuclearBL', 'OilBL', 'HydroP'] are held at price 1.
+
+-- household expenditure weights on electricity activities (% of HFCE)
+             BAU  RES-E
+GDT        0.001  0.001
+HEAT       0.391  0.391
+TnD        1.230  1.230
+NuclearBL  0.000  0.000
+CoalBL     0.001  0.000
+GasBL      0.287  0.143
+WindBL     0.145  0.695
+HydroBL    2.088  2.088
+OilBL      0.000  0.000
+OtherBL    1.028  0.513
+GasP       0.209  0.104
+HydroP     0.000  0.000
+OilP       0.005  0.003
+SolarP     0.057  0.275
+   total electricity exposure BAU 5.44 %  RES-E 5.44 %  (thesis implies about 3.5 %)
+
+-- dHPI with tnd_mode=conventional
+          dHPI_%  direct_%  indirect_%
+scenario                              
+P1         0.467     0.276       0.191
+P2         0.083     0.069       0.013
+P3         0.473     0.269       0.204
+P4         0.308     0.130       0.178
+
+-- dHPI with tnd_mode=average
+          dHPI_%  direct_%  indirect_%
+scenario                              
+P1         0.357     0.213       0.144
+P2         0.097     0.078       0.019
+P3         0.369     0.209       0.160
+P4         0.175     0.054       0.121
+
+-- dHPI with tnd_mode=endogenous
+          dHPI_%  direct_%  indirect_%
+scenario                              
+P1         0.298     0.179       0.119
+P2         0.085     0.070       0.014
+P3         0.306     0.173       0.133
+P4         0.137     0.032       0.105
+   balance check 2022: x=L*y / table OUTPUT on D35 activities -> {'NuclearBL': nan, 'CoalBL': 1.0, 'GasBL': 1.0, 'WindBL': 1.0, 'HydroBL': 1.0, 'OilBL': nan, 'OtherBL': 1.0, 'GasP': 1.0, 'HydroP': nan, 'OilP': 1.0, 'SolarP': 1.0, 'GDT': 1.0, 'HEAT': 1.0}
+   2022: emissions with x=L*y = 9.722 Mt vs table OUTPUT 9.722 Mt
+   balance check 2030BAU: x=L*y / table OUTPUT on D35 activities -> {'NuclearBL': nan, 'CoalBL': 1.0, 'GasBL': 1.0, 'WindBL': 1.0, 'HydroBL': 1.0, 'OilBL': nan, 'OtherBL': 1.0, 'GasP': 1.0, 'HydroP': nan, 'OilP': 1.0, 'SolarP': 1.0, 'GDT': 1.0, 'HEAT': 1.0}
+   2030BAU: emissions with x=L*y = 10.422 Mt vs table OUTPUT 10.422 Mt
+
+-- emissions by block (Mt CO2e)
+                           2022_Mt  2030BAU_Mt  2030_with_2022_intensities_Mt
+electricity generation       0.309       0.363                          0.363
+GDT (gas, steam, A/C)        0.000       0.000                          0.000
+HEAT (district heat)         0.807       0.964                          0.964
+GDT + HEAT (thesis basis)    0.807       0.964                          0.964
+all other sectors            8.606       9.095                          9.095
+TOTAL                        9.722      10.422                         10.422
+   BAU vs 2022: model +7.2 %; with 2022 intensities +7.2 %; total output growth +12.0 %
+   largest emitters:
+        2022_Mt  2030BAU_Mt  output_growth_%  intensity_change_%
+A01        2.63        2.58            -1.80                -0.0
+H49        1.82        1.90             4.41                -0.0
+C23        0.84        0.93            11.93                 0.0
+HEAT       0.81        0.96            19.57                -0.0
+E          0.58        0.65            12.33                 0.0
+H51        0.55        0.58             6.71                 0.0
+G          0.46        0.53            15.17                 0.0
+A02        0.29        0.29             2.18                -0.0
+F          0.26        0.31            18.42                 0.0
+GasP       0.20        0.24            18.58                -0.0
+C16        0.15        0.16             7.33                 0.0
+C10T12     0.13        0.14             6.06                 0.0
+
+================ LTU  (LTU2022_gtapheat_baseline_disaggregated_2030BAU.csv)
+
+-- Table 8 channels (USD m): change in output and GDP from moving final demand between technologies
+                                           d_final_demand  d_output  d_GDP
+structure                        scenario                                 
+GTAP technology cost structures  S2                   0.0    -24.70 -40.60
+                                 S3                   0.0    -28.34 -48.09
+thesis: equal intermediate share S2                   0.0    -48.29 -21.48
+                                 S3                   0.0    -52.28 -26.28
+                       structure activity  d_final_demand  own_VA_share  output_mult  GDP_mult  d_output    d_GDP
+ GTAP technology cost structures   CoalBL          -2.038         0.103        2.118     0.648    -4.316   -1.321
+ GTAP technology cost structures    GasBL         -21.618         0.094        1.096     0.140   -23.696   -3.025
+ GTAP technology cost structures   WindBL         238.569         0.339        1.079     0.377   257.428   89.866
+ GTAP technology cost structures  HydroBL         -63.736         0.275        1.047     0.298   -66.754  -18.971
+ GTAP technology cost structures  OtherBL        -176.235         0.671        1.204     0.764  -212.152 -134.611
+ GTAP technology cost structures     GasP         -28.023         0.098        1.094     0.143   -30.662   -4.008
+ GTAP technology cost structures     OilP         -14.045         0.043        1.189     0.128   -16.703   -1.795
+ GTAP technology cost structures   SolarP          67.125         0.459        1.075     0.496    72.155   33.261
+thesis: equal intermediate share   CoalBL          -2.038         0.440        1.698     0.781    -3.461   -1.591
+thesis: equal intermediate share    GasBL         -21.618         0.440        1.060     0.468   -22.913  -10.117
+thesis: equal intermediate share   WindBL         238.569         0.440        1.067     0.472   254.639  112.539
+thesis: equal intermediate share  HydroBL         -63.736         0.440        1.037     0.457   -66.083  -29.144
+thesis: equal intermediate share  OtherBL        -176.235         0.440        1.348     0.597  -237.567 -105.196
+thesis: equal intermediate share     GasP         -28.023         0.440        1.059     0.467   -29.675  -13.100
+thesis: equal intermediate share     OilP         -14.045         0.440        1.111     0.490   -15.602   -6.877
+thesis: equal intermediate share   SolarP          67.125         0.440        1.078     0.477    72.369   32.006
+Price model: zero-output sectors ['NuclearBL', 'OilBL', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['NuclearBL', 'OilBL', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['NuclearBL', 'OilBL', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['NuclearBL', 'OilBL', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['NuclearBL', 'OilBL', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['NuclearBL', 'OilBL', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['NuclearBL', 'OilBL', 'HydroP'] are held at price 1.
+Price model: zero-output sectors ['NuclearBL', 'OilBL', 'HydroP'] are held at price 1.
+
+-- household expenditure weights on electricity activities (% of HFCE)
+             BAU  RES-E
+GDT        0.006  0.006
+HEAT       0.398  0.398
+TnD        0.572  0.572
+NuclearBL  0.000  0.000
+CoalBL     0.005  0.000
+GasBL      0.054  0.005
+WindBL     0.559  1.093
+HydroBL    0.172  0.029
+OilBL      0.000  0.000
+OtherBL    0.437  0.042
+GasP       0.069  0.007
+HydroP     0.000  0.000
+OilP       0.035  0.003
+SolarP     0.127  0.277
+   total electricity exposure BAU 2.43 %  RES-E 2.43 %  (thesis implies about 3.5 %)
+
+-- dHPI with tnd_mode=conventional
+          dHPI_%  direct_%  indirect_%
+scenario                              
+P1         0.306     0.176       0.130
+P2         0.200     0.129       0.071
+P3         0.424     0.223       0.201
+P4         0.024    -0.034       0.059
+
+-- dHPI with tnd_mode=average
+          dHPI_%  direct_%  indirect_%
+scenario                              
+P1         0.221     0.131       0.090
+P2         0.254     0.158       0.097
+P3         0.380     0.200       0.180
+P4        -0.128    -0.115      -0.013
+
+-- dHPI with tnd_mode=endogenous
+          dHPI_%  direct_%  indirect_%
+scenario                              
+P1         0.148     0.092       0.056
+P2         0.201     0.129       0.072
+P3         0.267     0.140       0.128
+P4        -0.135    -0.119      -0.016
+   balance check 2022: x=L*y / table OUTPUT on D35 activities -> {'NuclearBL': nan, 'CoalBL': 1.0, 'GasBL': 1.0, 'WindBL': 1.0, 'HydroBL': 1.0, 'OilBL': nan, 'OtherBL': 1.0, 'GasP': 1.0, 'HydroP': nan, 'OilP': 1.0, 'SolarP': 1.0, 'GDT': 1.0, 'HEAT': 1.0}
+   2022: emissions with x=L*y = 20.848 Mt vs table OUTPUT 20.848 Mt
+   balance check 2030BAU: x=L*y / table OUTPUT on D35 activities -> {'NuclearBL': nan, 'CoalBL': 1.0, 'GasBL': 1.0, 'WindBL': 1.0, 'HydroBL': 1.0, 'OilBL': nan, 'OtherBL': 1.0, 'GasP': 1.0, 'HydroP': nan, 'OilP': 1.0, 'SolarP': 1.0, 'GDT': 1.0, 'HEAT': 1.0}
+   2030BAU: emissions with x=L*y = 25.503 Mt vs table OUTPUT 25.503 Mt
+
+-- emissions by block (Mt CO2e)
+                           2022_Mt  2030BAU_Mt  2030_with_2022_intensities_Mt
+electricity generation       0.441       0.576                          0.576
+GDT (gas, steam, A/C)        0.000       0.000                          0.000
+HEAT (district heat)         1.040       1.297                          1.297
+GDT + HEAT (thesis basis)    1.040       1.297                          1.297
+all other sectors           19.367      23.630                         23.630
+TOTAL                       20.848      25.503                         25.503
+   BAU vs 2022: model +22.3 %; with 2022 intensities +22.3 %; total output growth +21.9 %
+   largest emitters:
+        2022_Mt  2030BAU_Mt  output_growth_%  intensity_change_%
+H49        8.48       10.75            26.71                -0.0
+A01        4.07        4.58            12.51                 0.0
+C19        1.57        1.91            21.76                -0.0
+C20        1.51        1.83            21.16                 0.0
+C23        1.21        1.54            27.45                 0.0
+HEAT       1.04        1.30            24.73                 0.0
+E          0.80        0.93            16.24                 0.0
+C10T12     0.31        0.38            20.62                 0.0
+G          0.31        0.35            14.75                -0.0
+GasP       0.16        0.19            22.52                -0.0
+OilP       0.15        0.18            21.68                 0.0
+F          0.12        0.17            38.80                 0.0

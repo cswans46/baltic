@@ -49,7 +49,8 @@ for c in ["EST", "LVA", "LTU"]:
     t2 = S.scenario_table(bau, c, "S2"); t3g = S.scenario_table(bau, c, "S3")
     r = {"country": c, "transfer_M": transfer, "uplift_%": 100 * transfer / total}
     for tag, t in (("S1", bau), ("S2", t2), ("S3_GTAP", t3g), ("S3_thesisC3", t3)):
-        ind = m1.indicators(m1.final_demand(t), table=t)
+        _m = S.scenario_model(m1, t)
+        ind = _m.indicators(_m.final_demand(t), table=t)
         for k in ("elec_demand", "output", "GDP", "employment", "emissions_total", "import_dependence"):
             r[f"{tag}_{k}"] = ind[k]
     rows.append(r)

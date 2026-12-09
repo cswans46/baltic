@@ -30,6 +30,7 @@ Extension scenarios (this repository)
 """
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -39,6 +40,23 @@ from price_model import PriceModel, TARIFF_SHOCKS_PCT, TECH_GROUP, tariff_shocks
 from projection import table_layout
 
 COUNTRIES = ("EST", "LVA", "LTU")
+
+# How the NECP targets of Table 4 are applied in RES-E / RES-E+:
+#   "demand"      thesis: the shares are final-demand shares; only final demand is reallocated (intermediate sales of the
+#                 generating technologies stay as in BAU, so the output mix moves much less than the targets).
+#   "generation"  the NECPs state generation (GWh) mixes: every buyer of electricity (industries, T&D, households,
+#                 exports) keeps its electricity quantity but buys it at the target generation mix, so the generation
+#                 (output) shares of the technologies equal the targets.  Read from BALTIC_NECP_BASIS so that every
+#                 script that imports this module (diagnostics, validation, article builders) uses the same basis.
+NECP_BASIS = os.environ.get("BALTIC_NECP_BASIS", "demand").strip().lower() or "demand"
+
+
+def set_necp_basis(basis: str) -> None:
+    global NECP_BASIS
+    if basis not in ("demand", "generation"):
+        raise ValueError("necp basis must be 'demand' or 'generation'")
+    NECP_BASIS = basis
+    os.environ["BALTIC_NECP_BASIS"] = basis
 
 # ----------------------------------------------------------------------------------------------
 # Parameters transcribed from the papers
@@ -189,6 +207,75 @@ def reallocate_electricity(table: pd.DataFrame, target_group_values: dict, exclu
     return out
 
 
+def generation_group_targets(table: pd.DataFrame, country: str) -> dict:
+    """
+    Target generation (output) shares by group for the generation basis.  Wind and solar take the NECP shares of
+    Table 4 (RES-E column); hydro never grows - it takes min(its BAU generation share, its NECP share), which keeps
+    Latvian and Estonian hydro at the model's BAU share and lets Lithuanian hydro fall to 2 %; 'other' is the residual.
+    """
+    techs = generation_techs(table)
+    out = table.loc["OUTPUT", techs].astype(float).clip(lower=0)
+    by = out.groupby([group_of(t) for t in techs]).sum().reindex(GROUPS).fillna(0.0)
+    cur = by / by.sum()
+    nec = np.array(SHARES_PCT[country]["RES-E"], float)
+    nec = nec / nec.sum()
+    w = {"wind": float(nec[0]), "solar": float(nec[1])}
+    w["hydro"] = float(min(cur["hydro"], nec[2]))
+    w["other"] = float(1.0 - w["wind"] - w["solar"] - w["hydro"])
+    return w
+
+
+def reallocate_generation(table: pd.DataFrame, target: dict) -> pd.DataFrame:
+    """
+    Generation-basis reallocation.  For every column (industry, final demand incl. exports) the total electricity
+    bought from the generating technologies is kept, but it is bought at the target generation mix (technologies
+    inside a group in proportion to their BAU output).  Row sums, hence generation shares, then equal the target.
+    """
+    out = table.copy().astype(float)
+    techs = generation_techs(table)
+    rows = [f"DOM_{t}" for t in techs]
+    _, ind_cols, fd_cols = table_layout(table)
+    cols = [c for c in list(ind_cols) + list(fd_cols) if c in table.columns]
+    outp = table.loc["OUTPUT", techs].astype(float).clip(lower=0)
+    within = pd.Series(0.0, index=techs)
+    for g in GROUPS:
+        m = [t for t in techs if group_of(t) == g]
+        if m and outp[m].sum() > 0:
+            within[m] = outp[m] / outp[m].sum()
+    mix = pd.Series({t: target[group_of(t)] * within[t] for t in techs})
+    mix = mix / mix.sum()
+    col_tot = table.loc[rows, cols].to_numpy(float).sum(axis=0)
+    out.loc[rows, cols] = np.outer(mix.to_numpy(), col_tot)
+    if "TOTAL" in out.columns:
+        out.loc[rows, "TOTAL"] = out.loc[rows, cols].sum(axis=1)
+    return out
+
+
+def _scenario_table_generation(bau: pd.DataFrame, country: str, scenario: str, exclude=("EXPO",)) -> pd.DataFrame:
+    out = reallocate_generation(bau, generation_group_targets(bau, country))
+    if scenario == "S2":
+        return out
+    # S3: part of the gas, steam and A/C final demand moves to the receiving renewable groups as extra final demand
+    sh = np.array(SHARES_PCT[country]["RES-E"], float); sh = sh / sh.sum()
+    cols = fd_domestic_columns(bau, exclude)
+    gas_rows = [r for r in ("DOM_GDT", "DOM_HEAT") if r in bau.index]
+    gas_fd = float(bau.loc[gas_rows, cols].to_numpy(float).sum())
+    transfer = GAS_REDUCTION[country] * gas_fd
+    techs = generation_techs(bau)
+    within = _split_within_group(bau, techs, bau.loc["OUTPUT", techs].astype(float))
+    rec = TRANSFER_GROUPS[country]
+    ws = sum(sh[GROUPS.index(g)] for g in rec)
+    col_mix = out.loc[[f"DOM_{t}" for t in techs], cols].sum(axis=0)
+    col_mix = col_mix / col_mix.sum() if col_mix.sum() > 0 else pd.Series(1 / len(cols), index=cols)
+    for t in techs:
+        g = group_of(t)
+        if g in rec:
+            out.loc[f"DOM_{t}", cols] = out.loc[f"DOM_{t}", cols].to_numpy(float) + \
+                transfer * sh[GROUPS.index(g)] / ws * within[t] * col_mix.to_numpy(float)
+    out.loc[gas_rows, cols] = bau.loc[gas_rows, cols].to_numpy(float) * (1 - GAS_REDUCTION[country])
+    return out
+
+
 def scenario_table(bau: pd.DataFrame, country: str, scenario: str, exclude=("EXPO",),
                    paper_shares: bool = False) -> pd.DataFrame:
     """
@@ -199,6 +286,8 @@ def scenario_table(bau: pd.DataFrame, country: str, scenario: str, exclude=("EXP
     """
     if scenario == "S1":
         return bau.copy()
+    if NECP_BASIS == "generation" and scenario in ("S2", "S3"):
+        return _scenario_table_generation(bau, country, scenario, exclude)
     total = float(electricity_demand(bau, exclude).sum())
     sh = np.array(SHARES_PCT[country]["RES-E"], float)
     sh = sh / sh.sum()
@@ -327,6 +416,17 @@ def import_coefficients_s4(model: IOModel, country: str, scope: str = "all",
     return s
 
 
+def scenario_model(m: "IOModel", tab: pd.DataFrame) -> "IOModel":
+    """
+    Model whose coefficients belong to the scenario table `tab`.  With the demand basis only final demand changes, so the
+    BAU model is reused.  With the generation basis the supplier mix of every buyer's electricity purchases changes
+    (intermediate coefficients too), so the scenario needs the coefficients of its own table.
+    """
+    if NECP_BASIS == "generation" and tab is not m.table:
+        return IOModel(tab, m.emission_intensity, m.employment_coef)
+    return m
+
+
 def run_quantity_scenarios(s0: pd.DataFrame, bau: pd.DataFrame, country: str,
                            emission_intensity_2022: pd.Series | None = None,
                            emission_intensity_2030: pd.Series | None = None,
@@ -341,16 +441,17 @@ def run_quantity_scenarios(s0: pd.DataFrame, bau: pd.DataFrame, country: str,
         tables[sc] = scenario_table(bau, country, sc)
     rows, outputs = {}, {}
     for sc, tab in tables.items():
-        m = m0 if sc == "S0" else m1
+        m = m0 if sc == "S0" else scenario_model(m1, tab)
         y = m.final_demand(tab)
         ind = m.indicators(y, table=tab)
         outputs[sc] = m.output(y)
         rows[sc] = {k: v for k, v in ind.items() if not isinstance(v, pd.Series)}
     for scope in ("all", "renewable"):
-        s_adj = import_coefficients_s4(m1, country, scope, s4_reduction)
-        y = m1.final_demand(tables["S2"])
-        ind = m1.indicators(y, s_hat=s_adj, table=tables["S2"])
-        outputs[f"S4_{scope}"] = m1.output(y)
+        m2 = scenario_model(m1, tables["S2"])
+        s_adj = import_coefficients_s4(m2, country, scope, s4_reduction)
+        y = m2.final_demand(tables["S2"])
+        ind = m2.indicators(y, s_hat=s_adj, table=tables["S2"])
+        outputs[f"S4_{scope}"] = m2.output(y)
         rows[f"S4_{scope}"] = {k: v for k, v in ind.items() if not isinstance(v, pd.Series)}
     summary = pd.DataFrame(rows).T
     base = summary.loc["S1"]

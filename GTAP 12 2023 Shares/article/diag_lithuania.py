@@ -25,7 +25,7 @@ def evaluate(tag, c, s0, bau, e0, e1, emp):
     out = {}
     for sc in ("S1", "S2", "S3"):
         t = bau if sc == "S1" else S.scenario_table(bau, c, sc)
-        out[sc] = m1.indicators(m1.final_demand(t), table=t)
+        out[sc] = S.scenario_model(m1, t).indicators(S.scenario_model(m1, t).final_demand(t), table=t)
     r = dict(variant=tag, country=c, elec_growth_output=float(bau.loc["OUTPUT", m1.elec].sum() / s0.loc["OUTPUT", m1.elec].sum()))
     for k in ("output", "GDP", "employment", "emissions_total", "import_dependence"):
         r[f"S1_{k}"] = out["S1"][k]; r[f"d{k}_S2_%"] = 100 * (out["S2"][k] / out["S1"][k] - 1); r[f"d{k}_S3_%"] = 100 * (out["S3"][k] / out["S1"][k] - 1)
