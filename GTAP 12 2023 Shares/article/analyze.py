@@ -347,8 +347,9 @@ Rank & Sector & $\Delta$ & \% & Sector & $\Delta$ & \% \\\midrule
             R = f"{tex_esc(sn(kn))} & {f(neg.iloc[i], 1, True)} & {f(pct[kn], 2, True)}" if kn else "-- & -- & --"
             rows += f"{i + 1} & {L} & {R} \\\\\n"
     write(f"tab_inter_{c}", rows + r"\bottomrule\end{tabular}\end{table}")
-    NUM[f"inter_{c}"] = {sc: {k: float(v) for k, v in top_changes(c, sc, n=10**6)[0].items()} for sc in ("S2", "S3")}
-    NUM[f"inter_neg_{c}"] = {sc: {k: float(v) for k, v in top_changes(c, sc, n=10**6)[1].items()} for sc in ("S2", "S3")}
+    _all = {sc: {k: float(v) for k, v in (D[c]["outs"][sc] - D[c]["outs"]["S1"]).items()} for sc in ("S2", "S3")}  # every sector, signed
+    NUM[f"inter_{c}"] = _all
+    NUM[f"inter_neg_{c}"] = _all
 
 # ------------------------------------------------------------------------------------------------ Fig 7: emissions change vs BAU
 fig, axs = plt.subplots(1, 2, figsize=(7.2, 2.8), gridspec_kw={"width_ratios": [1, 1.25]})
