@@ -95,6 +95,24 @@ for t in ACTIVITIES:
 # --------------------------------------------- 1. electricity disaggregation
 dis = app.disaggregate_electricity(io, CC, row_frames, level_frames, raw_frames)
 
+# --------------------------------------------- 1b. imported inputs of the D column: sales vs GTAP VMFB weights
+# only the gas plants import sector G (and only OtherBL imports sector K); all other technologies import nothing
+imp_levels = {t: pd.DataFrame(0.0, index=SECT, columns=[CC]) for t in ACTIVITIES}
+imp_levels["GasBL"].at["G", CC] = 4.0
+imp_levels["OtherBL"].at["K", CC] = 1.0
+dis_v = app.disaggregate_electricity(io, CC, row_frames, level_frames, raw_frames,
+                                     import_levels=imp_levels, import_weights="vmfb")
+dis_s = app.disaggregate_electricity(io, CC, row_frames, level_frames, raw_frames,
+                                     import_levels=imp_levels, import_weights="sales")
+assert dis_s.equals(dis)                                  # 'sales' is exactly the original behaviour
+techs_ = [t for t in ACTIVITIES if t in dis_v.columns]
+for r in [x for x in dis.index if x.startswith("IMP_") or x == "TXS_INT_FNL"] + ["VALU"]:
+    assert abs(dis_v.loc[r, techs_].sum() - io.at[r, "D"]) < 1e-6 * max(1.0, abs(io.at[r, "D"])), r   # conserved
+assert abs(dis_v.at["IMP_G", "GasBL"] - io.at["IMP_G", "D"]) < 1e-9                  # all gas imports on the gas plant
+assert dis_v.at["IMP_G", "WindBL"] == 0.0 and dis_s.at["IMP_G", "WindBL"] > 0.0      # wind no longer carries them
+assert abs(dis_v.at["IMP_K", "OtherBL"] - io.at["IMP_K", "D"]) < 1e-9
+print("vmfb import weights: imported inputs follow the technologies that buy them; totals conserved")
+
 # --------------------------------------------- 2. import alternatives (GTAP)
 vm_cols = sec_wo_D + ["D_Gas", "D_Wind", "D_Solar", "D_Hydro", "D_Other"]
 vmfb = shares(vm_cols)

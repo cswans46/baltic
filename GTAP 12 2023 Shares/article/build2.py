@@ -33,6 +33,43 @@ def pc(c, sc, k):
 bg = {c: 100 * (v(c, "S1", "emissions_total") / v(c, "S0", "emissions_total") - 1) for c in C3}
 eg = {c: 100 * (v(c, "S1", "emissions_electricity") / v(c, "S0", "emissions_electricity") - 1) for c in C3}
 EL = {"EST": 46.0, "LVA": 42.7, "LTU": 55.3}
+GEN = N["G"]                                   # generation shares (%) by group, scenario S1/S2/S3, country
+if N.get("G_basis") != "generation":
+    print("WARNING: the results were not produced with --necp_basis generation; the text of Section 6 describes the generation basis")
+
+
+def gs(c, sc, g):
+    return GEN[c][sc][g]
+
+
+def imp_lab(c):
+    x = v(c, "S2", "import_dependence_vs_BAU_%")
+    return "falls" if x < -0.5 else ("rises" if x > 0.5 else "is essentially unchanged")
+
+
+def imp_word(c):
+    x = v(c, "S2", "import_dependence_vs_BAU_%")
+    return "Improvement" if x < -0.5 else ("Deterioration" if x > 0.5 else "No material change")
+
+
+_ELEC = {"CoalBL", "GasBL", "OilBL", "OtherBL", "NuclearBL", "HydroBL", "WindBL", "SolarP", "GasP", "HydroP", "OilP", "TnD", "GDT", "HEAT"}
+
+
+def others(c, sign, n=3):
+    """Non-electricity sectors whose output changes in RES-E with the given sign: (all, top n by size)."""
+    d = {k: x for k, x in N[f"inter_{c}"]["S2"].items() if k not in _ELEC and x * sign > 0}
+    return d, sorted(d.items(), key=lambda kv: -abs(kv[1]))[:n]
+
+
+def gain_txt(c):
+    d, top = others(c, +1)
+    if not d:
+        return "no other sector gains output"
+    return (f"{len(d)} other sectors gain output, {sum(d.values()):.0f} million USD in total, the largest being "
+            + ", ".join(f"{N['names'].get(k, k).lower()} ({sg(x, 0)})" for k, x in top))
+
+
+_wind_art = max(N["tech_fuel_imp"][c].get("WindBL", 0.0) for c in C3) > 0.02     # wind carries imported fuels -> sales placeholder
 
 # ------------------------------------------------------------------------------------------------ Results
 R = r"\section{Results and discussion}" + "\n"
@@ -57,15 +94,20 @@ RESEP = (
 R += r"""This section reports the results of the revised implementation. Section~\ref{sec:base} describes the 2030 baseline and the scenario demand, Section~\ref{sec:macro} the economy-wide effects, and Sections~\ref{sec:env} and~\ref{sec:sec} the environmental and energy security dimensions of the trilemma. The energy equity dimension, which depends on the electricity price scenarios and their empirical sensitivity, is treated in Section~\ref{sec:price}. Section~\ref{sec:rel} tests the quantity results against reliability constraints, and Section~\ref{sec:synth} synthesises the three dimensions. Appendix~E compares every headline result with the thesis on which the baseline study was built.
 """
 R += r"\subsection{Baseline conditions and electricity transition pathways}\label{sec:base}" + "\n"
-R += (f"Domestic electricity demand by technology group under the 2030 baseline and the two renewable cases is reported in Table~\\ref{{tab:demand}} and Figure~\\ref{{fig:mix}}. "
+R += (f"Electricity generation by technology under the 2030 baseline and the two renewable cases is reported in Table~\\ref{{tab:generation}} and Figure~\\ref{{fig:mix}}; the corresponding domestic electricity demand is in Table~\\ref{{tab:demand}}. "
       f"In the GTAP12-Power tables Estonia, Latvia and Lithuania have a 2030 domestic electricity demand of {N['T6']['EST']['S1']['wind']+N['T6']['EST']['S1']['solar']+N['T6']['EST']['S1']['hydro']+N['T6']['EST']['S1']['other']:.0f}, "
       f"{sum(N['T6']['LVA']['S1'].values()):.0f} and {sum(N['T6']['LTU']['S1'].values()):.0f} million USD, "
       f"which is the 2022 demand grown with the factors of Table~C1 (+{EL['EST']:.1f}\\%, +{EL['LVA']:.1f}\\% and +{EL['LTU']:.1f}\\%). "
-      "Conventional (``other'') generation supplies about 80\\% of the baseline demand in Estonia, 52\\% in Lithuania and 38\\% in Latvia, where hydropower supplies 56\\%. "
+      f"Conventional (``other'') generation supplies {gs('EST','S1','other'):.0f}\\% of baseline generation in Estonia, {gs('LTU','S1','other'):.0f}\\% in Lithuania and {gs('LVA','S1','other'):.0f}\\% in Latvia, where hydropower supplies {gs('LVA','S1','hydro'):.0f}\\%. "
       "The technology split of the disaggregated tables follows the GTAP-Power output of each activity; Table~\\ref{tab:outshare} in Appendix~E compares it with the JRC-IDEES generation shares used in the thesis.\n\n")
-R += snip("tab_demand") + fig("fig_mix", "Share of domestic electricity demand by technology group: 2030 BAU, RES-E and RES-E+.", "fig:mix", "0.95")
-R += (f"The RES-E column shows the size of the reallocation. The shares are the NECP shares of Table~4, so the conventional share falls to 12.5\\%, 20.0\\% and 4.0\\% and wind rises to 73.2\\%, 18.2\\% and 75.0\\% in Estonia, Latvia and Lithuania. "
-      "Latvia keeps its hydropower share at 54.7\\%, in line with the NECP assumption that existing capacity is maintained.\n\n")
+R += snip("tab_generation") + snip("tab_demand") + fig("fig_mix", "Share of electricity generation by technology: 2030 BAU, RES-E and RES-E+.", "fig:mix", "0.95")
+R += (f"The RES-E column shows the size of the reallocation. Every buyer of electricity keeps its quantity and buys it at the NECP generation mix, so conventional generation falls from {gs('EST','S1','other'):.1f}, {gs('LVA','S1','other'):.1f} and {gs('LTU','S1','other'):.1f}\\% to {gs('EST','S2','other'):.1f}, {gs('LVA','S2','other'):.1f} and {gs('LTU','S2','other'):.1f}\\%, and wind rises to {gs('EST','S2','wind'):.1f}, {gs('LVA','S2','wind'):.1f} and {gs('LTU','S2','wind'):.1f}\\% of generation in Estonia, Latvia and Lithuania. "
+      f"Total generation changes by {sg(100*N['G_total_change']['EST']['S2'])}\\%, {sg(100*N['G_total_change']['LVA']['S2'])}\\% and {sg(100*N['G_total_change']['LTU']['S2'])}\\%, because the technologies have different input requirements and the electricity used by the generators themselves is re-mixed as well. ")
+if gs('LVA', 'S2', 'hydro') < 54.0:
+    R += (f"Latvia is the exception to the NECP mix. Hydropower never expands, so it keeps its BAU share of {gs('LVA','S2','hydro'):.1f}\\% of generation, which is below the 54.7\\% of the JRC-IDEES statistics used in Table~4; renewable technologies then supply {100-gs('LVA','S2','other'):.1f}\\% of Latvian generation against the NECP requirement of at least 80\\%, and conventional generation is {gs('LVA','S2','other'):.1f}\\% instead of 20.0\\%. "
+          "The Latvian RES-E scenario therefore understates the shift that the NECP implies.\n\n")
+else:
+    R += (f"Latvia keeps its hydropower share at {gs('LVA','S2','hydro'):.1f}\\%, in line with the NECP assumption that existing capacity is maintained.\n\n")
 R += (f"\\emph{{The RES-E+ scenario is almost identical to RES-E in the revised tables.}} RES-E+ moves 10, 15 and 20\\% of final demand for gas, steam and air conditioning to renewable electricity. "
       f"In the thesis this raised total electricity demand by 5.5\\%, 13.2\\% and 20.3\\% because gas, steam and air-conditioning final demand was large (385, 723 and 862 million USD in Table~C3). "
       f"In the GTAP-based tables, final demand for GDT is small, so the same percentage reductions raise electricity demand by only {100*N['rese_uplift']['EST']:.2f}\\%, {100*N['rese_uplift']['LVA']:.3f}\\% and {100*N['rese_uplift']['LTU']:.2f}\\% (Table~\\ref{{tab:demand}}). "
@@ -80,44 +122,61 @@ R += (f"Table~\\ref{{tab:bau}} gives the macroeconomic reference values. Output 
 
 # ---------------- macro
 R += r"\subsection{Economy-wide effects}\label{sec:macro}" + "\n" + r"\subsubsection{Macroeconomic effects}" + "\n"
-R += (f"Table~\\ref{{tab:macro}} reports the changes in output, GDP and employment relative to the 2030 BAU baseline. All effects are small: output falls by {abs(v('EST','S2','d_output_vs_BAU_%')):.2f}\\%, {abs(v('LVA','S2','d_output_vs_BAU_%')):.2f}\\% and {abs(v('LTU','S2','d_output_vs_BAU_%')):.2f}\\% under RES-E in Estonia, Latvia and Lithuania, and employment falls by {abs(v('EST','S2','d_employment_vs_BAU_%')):.2f}\\%, {abs(v('LVA','S2','d_employment_vs_BAU_%')):.2f}\\% and {abs(v('LTU','S2','d_employment_vs_BAU_%')):.2f}\\%. "
-      f"GDP rises in Estonia ({pc('EST','S2','d_GDP_vs_BAU_%')}\\%), is essentially unchanged in Latvia ({pc('LVA','S2','d_GDP_vs_BAU_%')}\\%) and falls in Lithuania ({pc('LTU','S2','d_GDP_vs_BAU_%')}\\%). "
-      "The transition is a structural change within an unchanged electricity demand, so aggregate indicators hardly move; RES-E+ adds almost nothing because of the small electricity uplift described above.\n\n")
+_mx = max(abs(v(c, 'S2', k)) for c in C3 for k in ('d_output_vs_BAU_%', 'd_GDP_vs_BAU_%', 'd_employment_vs_BAU_%'))
+R += (f"Table~\\ref{{tab:macro}} reports the changes in output, GDP and employment relative to the 2030 BAU baseline. Under RES-E output changes by {pc('EST','S2','d_output_vs_BAU_%')}\\%, {pc('LVA','S2','d_output_vs_BAU_%')}\\% and {pc('LTU','S2','d_output_vs_BAU_%')}\\%, GDP by {pc('EST','S2','d_GDP_vs_BAU_%')}\\%, {pc('LVA','S2','d_GDP_vs_BAU_%')}\\% and {pc('LTU','S2','d_GDP_vs_BAU_%')}\\%, and employment by {pc('EST','S2','d_employment_vs_BAU_%')}\\%, {pc('LVA','S2','d_employment_vs_BAU_%')}\\% and {pc('LTU','S2','d_employment_vs_BAU_%')}\\% in Estonia, Latvia and Lithuania; no effect exceeds {_mx:.2f}\\%. "
+      "Every buyer keeps the quantity of electricity it buys, so the effects come from the technology mix alone: wind and solar PV replace coal, oil shale, gas and the thermal activities grouped as other generation, and the cost structures of the two groups differ. "
+      "RES-E+ adds almost nothing because of the small electricity uplift described above.\n\n")
 R += snip("tab_macro")
-R += ("The signs differ from the thesis, which reported small gains in output and employment. The reason lies in the cost structures. In the thesis every generating technology had the intermediate-input share of the aggregated electricity sector, so moving demand between technologies changed output only through the composition of inputs. "
-      "In the GTAP12-Power tables wind and solar PV are factor-intensive: a larger share of each dollar of their output is value added and a smaller share buys domestic intermediate inputs than for coal, gas or oil-shale-based generation. "
-      "Output multipliers are therefore lower for the activities that gain demand than for those that lose it, and GDP multipliers are higher, which is why GDP rises in Estonia while output falls. "
-      "A diagnostic that imposes the thesis' equal intermediate-input share on all technologies still produces a negative output effect in each country, so the cost structure is not the only source of the difference (Appendix~E). "
-      "The macroeconomic results should therefore be read as small and of uncertain sign, and the inter-industry results below are more informative.\n\n")
+R += ("The thesis reported small gains in output and employment. The reason lies in the cost structures. In the thesis every generating technology had the intermediate-input share of the aggregated electricity sector, so moving demand between technologies changed output only through the composition of inputs. "
+      "In the GTAP12-Power tables each technology has its own cost structure, and the output multiplier of the activities that gain generation differs from that of the activities that lose it, whereas the GDP effect depends on the value added per unit of output. "
+      "A diagnostic that imposes the thesis' equal intermediate-input share on all technologies still produces a negative output effect in each country, so the cost structure is not the only source of the difference (Appendix~E). ")
+if _wind_art:
+    R += (f"One caveat concerns the data. The imported inputs of the aggregate electricity column are shared over the technology columns by their electricity sales, so wind and solar PV carry imported fuels in the tables ({100*N['tech_fuel_imp']['EST']['WindBL']:.0f}, {100*N['tech_fuel_imp']['LVA']['WindBL']:.0f} and {100*N['tech_fuel_imp']['LTU']['WindBL']:.0f}\\% of wind output in Estonia, Latvia and Lithuania) which GTAP-Power does not show for them. "
+          f"This lowers their value-added share (wind: {N['tech_va']['EST']['WindBL']:.2f}, {N['tech_va']['LVA']['WindBL']:.2f} and {N['tech_va']['LTU']['WindBL']:.2f}) and raises their import content, so the GDP and import results below are sensitive to it (Appendix~E). ")
+R += ("The macroeconomic results should be read as small effects of the operating structure of the economy. "
+      "\\emph{Investment is not modelled.} The scenarios replace the operation of conventional plants by the operation of wind and solar PV plants, but the model contains no demand for building the new capacity: final demand for construction, machinery and electrical equipment stays at its BAU level. "
+      "Reaching the NECP mix requires such investment, which would raise output and GDP in the construction and equipment sectors, whereas the financing costs and the early retirement of conventional plants, which are also omitted, would lower them. "
+      "The macroeconomic effects reported here are therefore the effect of changing the generation mix at a given capital stock and not a net assessment of the transition; the emissions and security results do not depend on this omission.\n\n")
 R += r"\subsubsection{Inter-industry effects}" + "\n"
 ie = {c: N[f"inter_{c}"]["S2"] for c in C3}
 ng = {c: N[f"inter_neg_{c}"]["S2"] for c in C3}
-R += (f"Tables~\\ref{{tab:inter_EST}}--\\ref{{tab:inter_LTU}} list the largest output gains and losses. In all three countries only the renewable technologies gain output: wind rises by {ie['EST']['WindBL']:.0f}, {ie['LVA']['WindBL']:.0f} and {ie['LTU']['WindBL']:.0f} million USD in Estonia, Latvia and Lithuania, and solar PV by {ie['EST']['SolarP']:.0f}, {ie['LVA']['SolarP']:.0f} and {ie['LTU']['SolarP']:.0f} million USD. "
-      "No other sector gains output under RES-E, whereas the thesis found positive spillovers in wood products, trade and IT services. Here the supply chains of wind and solar are import- and factor-intensive, so the demand they add is largely met by imports and value added rather than by other domestic industries.\n\n")
-R += (f"In Estonia the reallocation is the largest. Other (base-load) electricity falls by {abs(ng['EST']['OtherBL']):.0f} million USD, coal-fired generation by {abs(ng['EST']['CoalBL']):.0f} million USD and gas-fired generation by {abs(ng['EST']['GasBL']):.0f} million USD. "
-      "The losses propagate to the domestic fossil chain: mining of coal and lignite ($-20.7$\\%) and refined petroleum products are the next largest losses. "
-      f"In Latvia the losses fall on other generation ({abs(ng['LVA']['OtherBL']):.0f} million USD), gas-fired base-load ({abs(ng['LVA']['GasBL']):.0f}) and peak-load generation ({abs(ng['LVA']['GasP']):.0f}), together with a {abs(ng['LVA']['HydroBL']):.0f} million USD reduction in hydropower, because the RES-E hydropower share is held at 54.7\\% while total electricity demand is unchanged and wind and solar expand. "
-      f"In Lithuania other generation falls by {abs(ng['LTU']['OtherBL']):.0f} million USD, hydropower by {abs(ng['LTU']['HydroBL']):.0f}, and gas and oil peak generation by {abs(ng['LTU']['GasP']):.0f} and {abs(ng['LTU']['OilP']):.0f} million USD. "
-      "The consistent pattern is that the transition substitutes between generation technologies without a positive effect on the rest of the economy.\n\n")
+def _loss_top(c, n=2):
+    d = {k: x for k, x in N[f"inter_{c}"]["S2"].items() if k not in _ELEC and x < 0}
+    return sorted(d.items(), key=lambda kv: kv[1])[:n]
+
+
+R += (f"Tables~\\ref{{tab:inter_EST}}--\\ref{{tab:inter_LTU}} list the largest output gains and losses. Wind output changes by {sg(ie['EST']['WindBL'], 0)}, {sg(ie['LVA']['WindBL'], 0)} and {sg(ie['LTU']['WindBL'], 0)} million USD in Estonia, Latvia and Lithuania, and solar PV by {sg(ie['EST']['SolarP'], 0)}, {sg(ie['LVA']['SolarP'], 0)} and {sg(ie['LTU']['SolarP'], 0)} million USD. "
+      + (("Outside the generating activities no sector gains output in any of the three countries. ") if not any(others(c, +1)[0] for c in C3) else
+         f"Outside the generating activities, in Estonia {gain_txt('EST')}; in Latvia {gain_txt('LVA')}; and in Lithuania {gain_txt('LTU')}. ") +
+      
+      "The thesis found positive spillovers in wood products, trade and IT services; here any spillover depends on the domestic input content of the technologies that gain generation relative to those that lose it.\n\n")
+_lt = {c: _loss_top(c) for c in C3}
+R += (f"In Estonia the reallocation is the largest. Other (base-load) electricity changes by {sg(ng['EST']['OtherBL'], 0)} million USD, coal-fired generation by {sg(ng['EST']['CoalBL'], 0)} million USD and gas-fired generation by {sg(ng['EST']['GasBL'], 0)} million USD. "
+      + ("The losses propagate to the domestic fossil chain: " + " and ".join(f"{N['names'].get(k, k).lower()} ({x:.0f} million USD)" for k, x in _lt['EST']) + " are the largest losses outside the generating activities. " if _lt['EST'] else "")
+      + f"In Latvia other generation changes by {sg(ng['LVA']['OtherBL'], 0)} million USD, gas-fired base-load by {sg(ng['LVA']['GasBL'], 0)} and peak-load generation by {sg(ng['LVA']['GasP'], 0)}, and hydropower by {sg(ng['LVA']['HydroBL'], 0)} million USD, because hydropower never expands and is held at its BAU share while wind and solar replace the conventional activities. "
+      f"In Lithuania other generation changes by {sg(ng['LTU']['OtherBL'], 0)} million USD, hydropower by {sg(ng['LTU']['HydroBL'], 0)}, and gas and oil peak generation by {sg(ng['LTU']['GasP'], 0)} and {sg(ng['LTU']['OilP'], 0)} million USD. "
+      "The pattern is a substitution between generation technologies with little effect on the rest of the economy.\n\n")
 for c in C3:
     R += snip(f"tab_inter_{c}")
 
 # ---------------- environment
 R += r"\subsection{Environmental sustainability results}\label{sec:env}" + "\n"
 R += (f"Total emissions are the emissions induced by final demand (Eq.~4), decomposed into a direct component generated in the sector that supplies the final demand and an indirect component embodied in its supply chain. "
-      f"Because the BAU scenario scales the 2022 economy to 2030 without changing the generation structure, it isolates the effect of growth, while RES-E and RES-E+ isolate the effect of reallocating electricity demand. The 2022 baseline emissions are {v('EST','S0','emissions_total'):.1f}, {v('LVA','S0','emissions_total'):.1f} and {v('LTU','S0','emissions_total'):.1f} Mt CO$_2$e in Estonia, Latvia and Lithuania.\n\n")
+      f"Because the BAU scenario scales the 2022 economy to 2030 without changing the generation structure, it isolates the effect of growth, while RES-E and RES-E+ isolate the effect of reallocating electricity generation. The 2022 baseline emissions are {v('EST','S0','emissions_total'):.1f}, {v('LVA','S0','emissions_total'):.1f} and {v('LTU','S0','emissions_total'):.1f} Mt CO$_2$e in Estonia, Latvia and Lithuania.\n\n")
 R += r"\subsubsection{Emissions under alternative electricity scenarios}" + "\n"
 R += (f"Projected growth raises total emissions under BAU by {bg['EST']:.1f}\\% in Estonia, {bg['LVA']:.1f}\\% in Latvia and {bg['LTU']:.1f}\\% in Lithuania relative to 2022 (Figure~\\ref{{fig:emis}}). "
       f"The Estonian increase is the largest because the electricity activities grow by {EL['EST']:.0f}\\% in the baseline, much faster than the economy as a whole ({100*(v('EST','S1','output')/v('EST','S0','output')-1):.1f}\\%), and Estonian electricity generation emits {v('EST','S1','emissions_electricity'):.1f} Mt in 2030 against {v('EST','S0','emissions_electricity'):.1f} Mt in 2022 (+{eg['EST']:.0f}\\%). "
       f"Under RES-E total emissions fall by {abs(v('EST','S2','d_emissions_total_vs_BAU_%')):.1f}\\% relative to BAU in Estonia, {abs(v('LVA','S2','d_emissions_total_vs_BAU_%')):.1f}\\% in Latvia and {abs(v('LTU','S2','d_emissions_total_vs_BAU_%')):.1f}\\% in Lithuania. "
-      f"Estonian emissions under RES-E ({v('EST','S2','emissions_total'):.1f} Mt) are therefore {100*(v('EST','S2','emissions_total')/v('EST','S0','emissions_total')-1):.1f}\\% above the 2022 level, whereas the thesis found them below it, "
-      f"and Latvian and Lithuanian emissions remain {100*(v('LVA','S2','emissions_total')/v('LVA','S0','emissions_total')-1):.1f}\\% and {100*(v('LTU','S2','emissions_total')/v('LTU','S0','emissions_total')-1):.1f}\\% above their 2022 baselines. "
-      "The emission reduction from the electricity transition is much smaller than the increase from economic growth in Latvia and Lithuania, and in Estonia it offsets about three quarters of it. RES-E+ adds a further reduction of less than 0.1 percentage points.\n\n")
+      f"Estonian emissions under RES-E ({v('EST','S2','emissions_total'):.1f} Mt) are therefore {abs(100*(v('EST','S2','emissions_total')/v('EST','S0','emissions_total')-1)):.1f}\\% {'above' if v('EST','S2','emissions_total')>v('EST','S0','emissions_total') else 'below'} the 2022 level, "
+      f"and Latvian and Lithuanian emissions are {abs(100*(v('LVA','S2','emissions_total')/v('LVA','S0','emissions_total')-1)):.1f}\\% {'above' if v('LVA','S2','emissions_total')>v('LVA','S0','emissions_total') else 'below'} and {abs(100*(v('LTU','S2','emissions_total')/v('LTU','S0','emissions_total')-1)):.1f}\\% {'above' if v('LTU','S2','emissions_total')>v('LTU','S0','emissions_total') else 'below'} their 2022 baselines. "
+      f"The electricity transition equals {100*(v('EST','S1','emissions_total')-v('EST','S2','emissions_total'))/(v('EST','S1','emissions_total')-v('EST','S0','emissions_total')):.0f}\\%, {100*(v('LVA','S1','emissions_total')-v('LVA','S2','emissions_total'))/(v('LVA','S1','emissions_total')-v('LVA','S0','emissions_total')):.0f}\\% and {100*(v('LTU','S1','emissions_total')-v('LTU','S2','emissions_total'))/(v('LTU','S1','emissions_total')-v('LTU','S0','emissions_total')):.0f}\\% of the growth-driven increase in Estonia, Latvia and Lithuania. "
+      "The thesis, which applied the NECP shares to final demand only, reported reductions of 15.6\\%, 0.7\\% and 0.7\\% relative to BAU. The reductions are larger here because the generation basis changes the technology mix of all electricity, including the electricity bought by industries, transmission and distribution and exports, so that all electricity-related emissions respond to the NECP mix and not only the part supplied to final demand. "
+      f"RES-E+ changes total emissions by a further {sg(v('EST','S3','d_emissions_total_vs_BAU_%')-v('EST','S2','d_emissions_total_vs_BAU_%'),2)}, {sg(v('LVA','S3','d_emissions_total_vs_BAU_%')-v('LVA','S2','d_emissions_total_vs_BAU_%'),2)} and {sg(v('LTU','S3','d_emissions_total_vs_BAU_%')-v('LTU','S2','d_emissions_total_vs_BAU_%'),2)} percentage points.\n\n")
 R += fig("fig_emissions", "Emissions under alternative electricity scenarios: (a) change in total emissions relative to BAU, (b) level of economy-wide emissions.", "fig:emis")
 R += (f"Figure~\\ref{{fig:dir}} separates the direct and indirect components. In Estonia direct emissions fall from {v('EST','S1','emissions_direct_final_demand'):.1f} Mt under BAU to {v('EST','S2','emissions_direct_final_demand'):.1f} Mt under RES-E ({100*(v('EST','S2','emissions_direct_final_demand')/v('EST','S1','emissions_direct_final_demand')-1):.0f}\\%), "
-      f"while indirect emissions are almost unchanged ({v('EST','S1','emissions_indirect'):.2f} against {v('EST','S2','emissions_indirect'):.2f} Mt). "
+      f"while indirect emissions change from {v('EST','S1','emissions_indirect'):.2f} to {v('EST','S2','emissions_indirect'):.2f} Mt. "
       f"In Latvia and Lithuania the direct component falls by {v('LVA','S1','emissions_direct_final_demand')-v('LVA','S2','emissions_direct_final_demand'):.2f} and {v('LTU','S1','emissions_direct_final_demand')-v('LTU','S2','emissions_direct_final_demand'):.2f} Mt and the indirect component by {v('LVA','S1','emissions_indirect')-v('LVA','S2','emissions_indirect'):.2f} and {v('LTU','S1','emissions_indirect')-v('LTU','S2','emissions_indirect'):.2f} Mt. "
-      "The response is concentrated in the electricity sector because the transition changes the composition of generation and leaves the technical coefficients of all other sectors unchanged. "
+      "The response is concentrated in the electricity sector because the transition changes only the technology mix of the electricity bought; the quantities of all other inputs are unchanged. "
       f"Lithuanian direct emissions ({v('LTU','S1','emissions_direct_final_demand'):.1f} Mt in BAU) are high because the OECD accounts attribute large emissions to land transport, much of which is supplied to final demand including exports.\n\n")
 R += fig("fig_direct_indirect", "Total, direct and indirect emissions by scenario (Mt CO$_2$e).", "fig:dir")
 R += r"\subsubsection{Sectoral composition of the emissions effects}" + "\n"
@@ -126,7 +185,7 @@ R += ("Figure~\\ref{fig:secshare} shows the main sectoral contributors to BAU em
       "In Latvia, agriculture, land transport and non-metallic minerals dominate, with electricity generation fourth; in Lithuania land transport, agriculture and refined petroleum dominate and electricity generation ranks fourth. "
       "This explains the divergence between the countries: in Estonia the activity targeted by the reallocation is also the largest emitter, whereas in Latvia and Lithuania the largest emitters are not affected by it.\n\n")
 R += fig("fig_sector_share", "Main sectoral contributors to BAU 2030 emissions (\\% of total CO$_2$e emissions); electricity generation is the sum of the generating activities.", "fig:secshare")
-R += (f"Figure~\\ref{{fig:secscen}} compares sectoral emissions under BAU, RES-E and RES-E+. Estonian electricity generation falls from {N['elec_em']['EST']['S1']:.1f} to {N['elec_em']['EST']['S2']:.1f} Mt, which is nearly the entire national reduction, while the other large emitters remain constant. "
+R += (f"Figure~\\ref{{fig:secscen}} compares sectoral emissions under BAU, RES-E and RES-E+. Estonian electricity generation falls from {N['elec_em']['EST']['S1']:.1f} to {N['elec_em']['EST']['S2']:.1f} Mt, which is {100*(N['elec_em']['EST']['S1']-N['elec_em']['EST']['S2'])/(v('EST','S1','emissions_total')-v('EST','S2','emissions_total')):.0f}\\% of the national reduction, while the other large emitters change little. "
       f"In Latvia and Lithuania the electricity sector falls from {N['elec_em']['LVA']['S1']:.1f} to {N['elec_em']['LVA']['S2']:.1f} Mt and from {N['elec_em']['LTU']['S1']:.1f} to {N['elec_em']['LTU']['S2']:.1f} Mt, which is small relative to agriculture and transport. "
       "These results are in line with the evidence that energy efficiency and non-electricity sectors, rather than the power mix, drive most of the remaining decarbonisation in Latvia and Lithuania (Dolge \\& Blumberga, 2021; Mi\\v{s}kinis et al., 2021), and that the largest benefit of removing oil shale generation accrues in Estonia (Lu et al., 2021).\n\n")
 R += (r"\begin{figure}[!htbp]\centering \includegraphics[width=0.92\textwidth]{fig_sector_scen_ELT}\\[4pt]\includegraphics[width=0.55\textwidth]{fig_sector_scen_LVA}"
@@ -137,14 +196,15 @@ R += r"\subsection{Energy security results}\label{sec:sec}" + "\n"
 R += r"\subsubsection{Renewable electricity expansion and import dependence}" + "\n"
 R += (f"Table~\\ref{{tab:imp}} reports the import dependence of domestic electricity supply (Eq.~5--6). The 2030 BAU ratios are {v('EST','S1','import_dependence'):.2f} for Estonia, {v('LVA','S1','import_dependence'):.2f} for Latvia and {v('LTU','S1','import_dependence'):.2f} for Lithuania, so the baseline ranking (Estonia lowest, Lithuania highest) is unchanged. "
       f"The renewable transition changes the ratio by {sg(v('EST','S2','import_dependence_vs_BAU_%'))}\\% in Estonia, {sg(v('LVA','S2','import_dependence_vs_BAU_%'))}\\% in Latvia and {sg(v('LTU','S2','import_dependence_vs_BAU_%'))}\\% in Lithuania under RES-E. "
-      "Only Estonia improves. In Latvia the ratio is unchanged and in Lithuania it deteriorates.\n\n")
+      f"Import dependence therefore {imp_lab('EST')} in Estonia, {imp_lab('LVA')} in Latvia and {imp_lab('LTU')} in Lithuania.\n\n")
 R += snip("tab_imp")
 sh = N["s_hat_tech"]
 R += ("The reason is the import content of the technologies, which the revised tables take from the GTAP-Power import values by activity. "
       f"In Estonia the activities that lose demand are the most import-intensive: imported intermediate inputs amount to {sh['EST']['CoalBL']:.2f} of output for coal-fired generation and {sh['EST']['GasBL']:.2f} for gas, against {sh['EST']['WindBL']:.2f} for wind and {sh['EST']['SolarP']:.2f} for solar PV, so the shift improves the ratio. "
-      f"In Lithuania the picture is reversed: other generation, which loses most demand, has an import coefficient of {sh['LTU']['OtherBL']:.2f}, whereas wind and solar PV have {sh['LTU']['WindBL']:.2f} and {sh['LTU']['SolarP']:.2f}, so that moving demand to wind and solar raises embodied imports from {N['emb_tot']['LTU']['S1']:.0f} to {N['emb_tot']['LTU']['S2']:.0f} million USD. "
+      + (f"In Lithuania other generation, which loses most output, has an import coefficient of {sh['LTU']['OtherBL']:.2f}, whereas wind and solar PV have {sh['LTU']['WindBL']:.2f} and {sh['LTU']['SolarP']:.2f}, so that moving generation to wind and solar {'raises' if N['emb_tot']['LTU']['S2']>N['emb_tot']['LTU']['S1'] else 'lowers'} embodied imports from {N['emb_tot']['LTU']['S1']:.0f} to {N['emb_tot']['LTU']['S2']:.0f} million USD. ") +
       f"Latvia lies in between (wind {sh['LVA']['WindBL']:.2f}, other {sh['LVA']['OtherBL']:.2f}, gas {sh['LVA']['GasBL']:.2f}); gains from displaced gas generation are offset by imports embodied in new wind and solar capacity. "
-      "This matches the argument that renewable expansion does not remove import reliance because it replaces imported fuels by imported equipment and materials (Gueye et al., 2025). The Lithuanian result is the opposite of the thesis, which found a 47\\% reduction; Appendix~E explains that the thesis built technology imports from trade flows and partner generation mixes, which assigned high imports to the displaced conventional supply.\n\n")
+      "This matches the argument that renewable expansion does not remove import reliance because it replaces imported fuels by imported equipment and materials (Gueye et al., 2025). The Lithuanian result differs from the thesis, which found a 47\\% reduction; Appendix~E explains that the thesis built technology imports from trade flows and partner generation mixes, which assigned high imports to the displaced conventional supply. "
+      + (f"The import content of wind and solar PV in these tables is partly an allocation artefact: wind carries imported fuels equal to {100*N['tech_fuel_imp']['LTU']['WindBL']:.0f}\\% of its output in Lithuania, because the imported inputs of the aggregate electricity column are shared by electricity sales, so the Lithuanian and Latvian results overstate the import content of the new capacity.\n\n" if _wind_art else "\n\n"))
 R += r"\subsubsection{Sensitivity analysis: adjusted import coefficients}" + "\n"
 sr = {c: (SM[c]["S4_all"]["import_dependence"], SM[c]["S4_renewable"]["import_dependence"], SM[c]["S2"]["import_dependence"]) for c in C3}
 R += (f"Scenario S4 re-estimates the RES-E ratios after lowering the import coefficients of the electricity sectors by 40\\%, 27\\% and 50\\% (Table~C4; the Estonian value in the text and thesis is 40\\%, whereas Table~C4 prints 20\\%). "
@@ -224,7 +284,7 @@ P += r"\subsection{Monetary burden under alternative tariff bases}\label{sec:p3}
 gwt = N["gw_th"]
 P += (f"Columns~(b) of Table~\\ref{{tab:money}} replace the four-group weights of Table~4 by the generation weights of the recomputed output mix. The weighted shock under P1 rises to {gwt['EST']['dT_%']['P1']:.1f}\\% in Estonia, "
       f"{gwt['LVA']['dT_%']['P1']:.1f}\\% in Latvia and {gwt['LTU']['dT_%']['P1']:.1f}\\% in Lithuania (against 12.4\\%, 4.0\\% and 6.2\\% in Table~C6), because the conventional activities carry more of the generation weight than the group shares of Table~4 imply. "
-      f"The renewable shocks (P2) are lower in Estonia and Latvia: wind carries a weight of {100*N['gw']['EST']['WindBL']['P2']:.0f}\\% of generation output in Estonia under RES-E, against the NECP demand share of 73\\%. Columns~(c) apply the generation-weighted shocks to the own-projected 2030 tariff, which is lower than the thesis tariff in all three countries; "
+      f"The renewable shocks (P2) are lower in Estonia and Latvia: wind carries a weight of {100*N['gw']['EST']['WindBL']['P2']:.0f}\\% of generation output in Estonia under RES-E, against the NECP generation share of {gs('EST','S2','wind'):.0f}\\%. Columns~(c) apply the generation-weighted shocks to the own-projected 2030 tariff, which is lower than the thesis tariff in all three countries; "
       "the burden then falls by 12 to 23\\% in every scenario. "
       "Figure~\\ref{fig:money} shows that the choice of tariff basis moves the household burden by as much as the choice between scenarios, so the monetary results should be presented as a range.\n\n")
 P += fig("fig_money", "Additional annual household electricity cost under three tariff bases: (a) Table~C6 shocks and thesis tariff, (b) generation-weighted shocks and thesis tariff, (c) generation-weighted shocks and own-projected tariff.", "fig:money")
@@ -257,7 +317,7 @@ RE += (f"Capital is projected to 2030 with a perpetual-inventory model, which ha
        f"The capital stock grows by {100*cp['EST']['k_annual']:.1f}\\%, {100*cp['LVA']['k_annual']:.1f}\\% and {100*cp['LTU']['k_annual']:.1f}\\% a year in Estonia, Latvia and Lithuania, while the BAU output growth implies {100*(cp['EST']['gY']**(1/8)-1):.1f}\\%, {100*(cp['LVA']['gY']**(1/8)-1):.1f}\\% and {100*(cp['LTU']['gY']**(1/8)-1):.1f}\\% a year. "
        f"Capital therefore grows faster than required in Estonia and Lithuania ($\\kappa=${cp['EST']['kappa']:.2f} and {cp['LTU']['kappa']:.2f} against $g_Y=${cp['EST']['gY']:.2f} and {cp['LTU']['gY']:.2f}) and the constraint does not bind. "
        f"In Latvia it does ($\\kappa=${cp['LVA']['kappa']:.2f}, $g_Y=${cp['LVA']['gY']:.2f}): with an output elasticity of capital of {cp['LVA']['alpha']:.2f}, 2030 output is {abs(cp['LVA']['d']):.2f}\\% below BAU in every sector (Table~\\ref{{tab:cap}}, Figure~\\ref{{fig:cap}}). "
-       "A shortfall of this size is about 17 times the output effect of the Latvian RES-E scenario ($-0.08$\\%), so the Latvian BAU baseline, and with it the scale of every scenario, is more sensitive to the capital assumption than to the electricity transition itself. "
+       f"A shortfall of this size is about {abs(cp['LVA']['d'])/abs(v('LVA','S2','d_output_vs_BAU_%')):.0f} times the output effect of the Latvian RES-E scenario ({pc('LVA','S2','d_output_vs_BAU_%')}\\%), so the Latvian BAU baseline, and with it the scale of every scenario, is more sensitive to the capital assumption than to the electricity transition itself. "
        "The elasticity is estimated from the Penn World Table income shares and the sensitivity is one-sided: surplus capital does not raise output above BAU. "
        "Because the Penn World Table builds capital with a perpetual-inventory method, the advantage of the perpetual-inventory projection is partly by construction.\n\n")
 RE += snip("tab_cap") + fig("fig_capital", "Capital-sufficiency sensitivity: change in 2030 output relative to BAU as a function of the capital growth factor $\\kappa$ for three values of the output elasticity of capital; points mark the projected $\\kappa$.", "fig:cap")
@@ -265,20 +325,21 @@ RE += snip("tab_cap") + fig("fig_capital", "Capital-sufficiency sensitivity: cha
 # ------------------------------------------------------------------------------------------------ Synthesis
 SY = r"\section{Synthesis of the energy trilemma results}\label{sec:synth}" + "\n"
 SY += (f"The revised results point in the same direction as the thesis on the structure of the trilemma but differ in magnitude and, for energy security in Lithuania, in sign. "
-       "The transition leaves the scale of economic activity largely unchanged, so its effects are distributive: renewable generation expands while conventional generation and its fuel chains contract, and no other sector gains output. "
+       "The transition leaves the scale of economic activity largely unchanged, so its effects are distributive: renewable generation expands while conventional generation and its fuel chains contract, and the rest of the economy gains little. "
        "Table~\\ref{tab:synth} summarises the three dimensions by country.\n\n")
 SY += rf"""
 \begin{{table}}[!htbp]\centering\small
 \caption{{Summary of energy trilemma results by country (RES-E relative to BAU unless stated).}}\label{{tab:synth}}
 \begin{{tabular}}{{@{{}}p{{1.9cm}}p{{3.3cm}}p{{3.5cm}}p{{3.3cm}}p{{2.7cm}}@{{}}}}\toprule
  & Environmental & Energy security & Affordability (P3) & Trilemma characteristic\\\midrule
-Estonia & Largest reduction ({sg(v('EST','S2','d_emissions_total_vs_BAU_%'))}\%) & Modest improvement ({sg(v('EST','S2','import_dependence_vs_BAU_%'))}\%) & {pr['EST']['P3']['dHPI_%']:.2f}\% ($\Delta$HPI); highest per-household cost & Largest emissions response; affordability remains a constraint\\
-Latvia & Small ({sg(v('LVA','S2','d_emissions_total_vs_BAU_%'))}\%) & No change ({sg(v('LVA','S2','import_dependence_vs_BAU_%'))}\%); {sg(100*(sr['LVA'][0]/sr['LVA'][2]-1))}\% with lower import coefficients & {pr['LVA']['P3']['dHPI_%']:.2f}\%; lowest burden & Hydropower base; gas and imports remain the constraint\\
-Lithuania & Small ({sg(v('LTU','S2','d_emissions_total_vs_BAU_%'))}\%) & Deterioration ({sg(v('LTU','S2','import_dependence_vs_BAU_%'))}\%); {sg(100*(sr['LTU'][0]/sr['LTU'][2]-1))}\% with lower import coefficients & {pr['LTU']['P3']['dHPI_%']:.2f}\%; largest fiscal cost & Security depends on the import content of wind and solar\\\bottomrule
+Estonia & Largest reduction ({sg(v('EST','S2','d_emissions_total_vs_BAU_%'))}\%) & {imp_word('EST')} ({sg(v('EST','S2','import_dependence_vs_BAU_%'))}\%) & {pr['EST']['P3']['dHPI_%']:.2f}\% ($\Delta$HPI); highest per-household cost & Largest emissions response; affordability remains a constraint\\
+Latvia & Small ({sg(v('LVA','S2','d_emissions_total_vs_BAU_%'))}\%) & {imp_word('LVA')} ({sg(v('LVA','S2','import_dependence_vs_BAU_%'))}\%); {sg(100*(sr['LVA'][0]/sr['LVA'][2]-1))}\% with lower import coefficients & {pr['LVA']['P3']['dHPI_%']:.2f}\%; lowest burden & Hydropower base; gas and imports remain the constraint\\
+Lithuania & Small ({sg(v('LTU','S2','d_emissions_total_vs_BAU_%'))}\%) & {imp_word('LTU')} ({sg(v('LTU','S2','import_dependence_vs_BAU_%'))}\%); {sg(100*(sr['LTU'][0]/sr['LTU'][2]-1))}\% with lower import coefficients & {pr['LTU']['P3']['dHPI_%']:.2f}\%; largest fiscal cost & Security depends on the import content of wind and solar\\\bottomrule
 \end{{tabular}}\end{{table}}
 """
 SY += ("Environmental sustainability improves in all three countries, but only in Estonia is the effect large, because electricity generation is the main emitter there; in Latvia and Lithuania the largest emitters are agriculture and land transport, which a reallocation within electricity does not affect, "
-       "and growth to 2030 outweighs the reduction. Energy security improves only in Estonia. In Lithuania the revised import structure of the technologies makes the transition raise embodied imports, so security depends on lowering the import coefficients of wind and solar supply chains (scenario S4) rather than on the generation mix alone. "
+       "and growth to 2030 outweighs the reduction. Energy security improves clearly only in Estonia; in Latvia and Lithuania the change in import dependence is within a few percent, so security there depends on lowering the import coefficients of wind and solar supply chains (scenario S4) rather than on the generation mix alone. "
+       ""
        "Affordability remains the constraint: the household price index rises by about 1\\% in Estonia and 0.4--0.6\\% in the other countries under combined pressure, mostly through the electricity-intensive sectors, and an empirical price dispersion of one standard deviation is worth more to households than the whole integration cost of renewables. "
        "The reliability sensitivities show that published adequacy shortfalls change output by less than 0.02\\%, while the capital stock constrains BAU growth only in Latvia. "
        "Two policy implications follow. Renewable electricity expansion is necessary but not sufficient: it addresses the emissions of Estonia but not those of Latvia and Lithuania, whose targets require measures in transport and agriculture. "

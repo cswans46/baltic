@@ -514,6 +514,16 @@ def main(args=None):
         weights
     )
 
+    # Imported intermediate purchases of every activity (GTAP VMFB), aggregated to OECD sectors: used by
+    # application.disaggregate_electricity(import_weights='vmfb') to share the imported inputs of the aggregate
+    # electricity column over the technologies.
+    import_data = {}
+    for activity in ACTIVITIES:
+        frame = pivot_parameter(vmfb, activity, parsed_args.country_columns.split(), parsed_args)
+        frame.index.name = "VDFB"
+        import_data[activity] = frame.reset_index()
+    import_levels = aggregate_to_oecd(import_data, weights)
+
     # ---------------------------------------------------------
     # Export diagnostics
     # ---------------------------------------------------------
@@ -552,6 +562,7 @@ def main(args=None):
         data,
         result_import_row,
         result_import_oecd_row,
+        import_levels,
     )
 
 

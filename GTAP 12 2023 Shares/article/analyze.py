@@ -162,7 +162,7 @@ T6 = {}
 for c in C3:
     T6[c] = {sc: group_demand(D[c]["tabs"][sc], D[c]["m1"]) for sc in ("S1", "S2", "S3")}
 hdr = r"""\begin{table}[!htbp]\centering\scriptsize
-\caption{Domestic electricity demand by generating activity and scenario (million USD; share in \%), exports of electricity excluded. Recomputed on the disaggregated GTAP12-Power tables; the group totals of RES-E are the NECP shares of Table~4 and the technologies inside a group keep their 2022 output proportions.}
+\caption{Domestic electricity demand by generating activity and scenario (million USD; share in \%), exports of electricity excluded. Recomputed on the disaggregated GTAP12-Power tables; under the generation basis every buyer keeps its electricity purchases in RES-E and buys them at the generation mix of Table~\ref{tab:generation}, so the demand totals equal BAU and the shares shown are those of the generation mix; RES-E+ adds the transferred gas, steam and air-conditioning demand.}
 \label{tab:demand}
 \begin{tabular}{@{}l rr rr rr@{}}\toprule
  & \multicolumn{2}{c}{2030 BAU} & \multicolumn{2}{c}{RES-E} & \multicolumn{2}{c}{RES-E+}\\
@@ -187,6 +187,45 @@ NUM["T11"] = {c: {sc: T11[c][sc].to_dict() for sc in T11[c]} for c in C3}
 NUM["T6"] = {c: {sc: T6[c][sc].to_dict() for sc in T6[c]} for c in C3}
 NUM["rese_uplift"] = {c: T6[c]["S3"].sum() / T6[c]["S1"].sum() - 1 for c in C3}
 
+# Generation by activity (gross output of the generating activities, which includes electricity sold to other
+# generators, T&D and exports): the quantity the NECP shares refer to under the generation basis.
+GEN = S.NECP_BASIS == "generation"
+G11 = {c: {sc: D[c]["outs"][sc].reindex(TECH11).fillna(0.0) for sc in ("S1", "S2", "S3")} for c in C3}
+NUM["G11"] = {c: {sc: G11[c][sc].to_dict() for sc in G11[c]} for c in C3}
+NUM["G"] = {c: {sc: {g: float(100 * sum(G11[c][sc][t] for t in TECH11 if S.group_of(t) == g) / G11[c][sc].sum())
+                     for g in S.GROUPS} for sc in G11[c]} for c in C3}
+NUM["G_total_change"] = {c: {sc: float(G11[c][sc].sum() / G11[c]["S1"].sum() - 1) for sc in ("S2", "S3")} for c in C3}
+NUM["G_basis"] = S.NECP_BASIS
+NUM["names"] = {k: nm(k) for k in SECT}
+# cost structure of the technology columns in the 2022 table: value-added share and imported-fuel share of output.
+# If wind carries imported fuels the imported inputs of the aggregate electricity column were shared by sales (placeholder).
+_fuel = ["IMP_B05", "IMP_B06", "IMP_C19"]
+NUM["tech_va"] = {c: {t: float(D[c]["s0"].loc["VALU", t] / D[c]["s0"].loc["OUTPUT", t]) for t in TECH11
+                      if D[c]["s0"].loc["OUTPUT", t] > 0} for c in C3}
+NUM["tech_fuel_imp"] = {c: {t: float(D[c]["s0"].reindex(_fuel).fillna(0.0)[t].sum() / D[c]["s0"].loc["OUTPUT", t])
+                            for t in ("WindBL", "SolarP", "HydroBL") if D[c]["s0"].loc["OUTPUT", t] > 0} for c in C3}
+hdr_g = r"""\begin{table}[!htbp]\centering\scriptsize
+\caption{Electricity generation by activity and scenario (gross output, million USD; share in \%). Recomputed on the disaggregated GTAP12-Power tables; under the generation basis the group shares of RES-E are the NECP generation shares of Table~4 (hydropower: the smaller of its BAU share and its NECP share) and the technologies of a group keep their BAU proportions.}
+\label{tab:generation}
+\begin{tabular}{@{}l rr rr rr@{}}\toprule
+ & \multicolumn{2}{c}{2030 BAU} & \multicolumn{2}{c}{RES-E} & \multicolumn{2}{c}{RES-E+}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Generating activity & USD m & \% & USD m & \% & USD m & \% \\ \midrule
+"""
+body_g = ""
+for c in C3:
+    body_g += rf"\multicolumn{{7}}{{@{{}}l}}{{\emph{{{NAME[c]}}}}}\\" + "\n"
+    for t in TECH11:
+        r = [nm(t)]
+        for sc in ("S1", "S2", "S3"):
+            v = G11[c][sc]; r += [f(v[t], 1), f(100 * v[t] / v.sum(), 1)]
+        body_g += " & ".join(r) + r" \\" + "\n"
+    r = [r"\textbf{Total}"]
+    for sc in ("S1", "S2", "S3"):
+        v = G11[c][sc]; r += [r"\textbf{" + f(v.sum(), 1) + "}", "100.0"]
+    body_g += " & ".join(r) + r" \\" + "\n" + (r"\addlinespace" + "\n" if c != "LTU" else "")
+write("tab_generation", hdr_g + body_g + r"\bottomrule\end{tabular}\end{table}")
+
 
 def stacked_mix(ax, vals_by_tech, xs, w=.65):
     bot = np.zeros(len(xs))
@@ -199,11 +238,12 @@ def stacked_mix(ax, vals_by_tech, xs, w=.65):
 
 
 fig, axs = plt.subplots(1, 3, figsize=(7.4, 3.2), sharey=True)
+MIXSRC = G11 if GEN else T11
 for ax, c in zip(axs, C3):
-    vals = {t: [100 * T11[c][sc][t] / T11[c][sc].sum() for sc in ("S1", "S2", "S3")] for t in TECH11}
+    vals = {t: [100 * MIXSRC[c][sc][t] / MIXSRC[c][sc].sum() for sc in ("S1", "S2", "S3")] for t in TECH11}
     stacked_mix(ax, vals, ["BAU", "RES-E", "RES-E+"])
     ax.set_title(NAME[c]); ax.grid(axis="x", visible=False)
-axs[0].set_ylabel("Share of domestic electricity demand (%)")
+axs[0].set_ylabel("Share of electricity generation (%)" if GEN else "Share of domestic electricity demand (%)")
 h_, l_ = [], []
 for a in axs:
     for hh, ll in zip(*a.get_legend_handles_labels()):

@@ -5,6 +5,7 @@ import sys, re, json, unicodedata
 sys.path.insert(0, W + "")
 from build1 import *
 from build2 import *
+from build2 import _wind_art
 from prose import esc
 from concl import CONCL
 
@@ -257,7 +258,17 @@ E += cmp_ + fig("fig_compare", "Headline indicators: thesis versus revised resul
 E += (r"\paragraph{Generation shares.} Table~\ref{tab:outshare} compares the generation-output shares of the disaggregated tables with the JRC-IDEES shares of Table~A2 used in the thesis. "
       r"In the revised tables the shares follow the output of the GTAP-Power activities: wind and solar are scaled by their GTAP output values, and ``other'' is the sum of the conventional activities and the remainder." "\n")
 OS = N.get("gw", {})
-E += r"\paragraph{Validation counts.} Of the quantities in the thesis' results tables, the revised implementation reproduces the signs of the environmental results and of the price results in all three countries, and the signs of the energy security results in Estonia and Latvia; it differs in sign for Lithuanian import dependence and for the output and employment effects of RES-E (Section~\ref{sec:macro})." + "\n"
+_th_imp = {"EST": -15.3, "LVA": -2.9, "LTU": -47.2}      # thesis: change in import dependence, RES-E vs BAU (%)
+_imp_diff = [NM[c] for c in C3 if (v(c, "S2", "import_dependence_vs_BAU_%") > 0) != (_th_imp[c] > 0)]
+E += (r"\paragraph{Validation counts.} The validation report lists every comparison with the thesis' results tables. The revised implementation reproduces the signs of the environmental results and of the price results in all three countries; "
+      + ("the signs of the energy security results differ in " + " and ".join(_imp_diff) + ", and " if _imp_diff else "the signs of the energy security results agree, but ")
+      + r"the output and employment effects of RES-E differ in sign (Section~\ref{sec:macro}). The magnitudes differ more widely: the thesis' Lithuanian import dependence falls by 47\%, and its emission reductions are smaller because the shares were applied to final demand only." + "\n")
+E += (r"\paragraph{Quantity basis of the NECP shares.} The thesis applies the NECP shares to the domestic final demand for electricity (Table~4). The revised scenarios apply them to generation: every buyer keeps its quantity and buys at the NECP mix (Eq.~\ref{eq:resE}), so that the generation shares equal the NECP shares. The demand variant remains available in the model (\texttt{--necp\_basis demand}); it moves the final-demand part only, changes generation by much less, and gives emission reductions close to the thesis' (about 16\% in Estonia). "
+      r"Hydropower is the only group that cannot grow, and a share below the NECP value is kept at its BAU level; in Latvia this leaves conventional generation above the NECP value (Section~\ref{sec:base})." + "\n")
+if _wind_art:
+    E += (r"\paragraph{Cost structure of the wind and solar columns.} The disaggregation shares the imported inputs of the aggregate electricity column (imported fuels, other imported inputs and taxes) over the technology columns by their electricity sales. "
+          f"Wind therefore carries imported fuels equal to {100*N['tech_fuel_imp']['EST']['WindBL']:.0f}, {100*N['tech_fuel_imp']['LVA']['WindBL']:.0f} and {100*N['tech_fuel_imp']['LTU']['WindBL']:.0f}\\% of its output in Estonia, Latvia and Lithuania, although GTAP-Power shows no fuel input for it, and its value-added share is {N['tech_va']['EST']['WindBL']:.2f}, {N['tech_va']['LVA']['WindBL']:.2f} and {N['tech_va']['LTU']['WindBL']:.2f}. "
+          r"The value added itself is GTAP's: it is the denominator, the output of the technology after the JRC split, that is inflated. The distortion lowers the GDP effect and raises the import content of the new capacity. The disaggregation can instead share each imported input by the technology's GTAP VMFB purchases (\texttt{--import\_weights vmfb}), which assigns fuel imports only to the technologies that burn fuel; this option is reported as a sensitivity." + "\n")
 _dl = pd.read_csv(W + "/diag_lithuania.csv")
 _rows = ""
 for _v in _dl["variant"].unique():

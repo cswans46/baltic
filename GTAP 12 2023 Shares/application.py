@@ -112,6 +112,12 @@ def parse_args(args=None):
              "baseline / sensitivity_10pct / sensitivity_25pct (default: baseline).",
     )
     parser.add_argument(
+        "--import_weights", choices=("sales", "vmfb"), default="sales",
+        help="How the imported inputs of the aggregate electricity column are shared over the technology columns: "
+             "'sales' (original placeholder: by electricity sales, so wind/solar/hydro carry fuel imports) or "
+             "'vmfb' (by GTAP 12 Power imported purchases of each technology, see disaggregate_electricity).",
+    )
+    parser.add_argument(
         "--import_alternatives",
         default="GTAP",
         help="Import-allocation alternative(s) to keep: 'GTAP' (GTAP 12 Power VMFB shares, "
@@ -280,6 +286,7 @@ def add_import_alternatives(
 def disaggregate_electricity(
     io, country, row_frames, level_frames, raw_frames,
     drop_inactive=False, jrc_output_shares=None,
+    import_levels=None, import_weights="sales",
 ):
     """
     Split aggregate electricity (DOM_D row, D column) into one sector per
@@ -288,7 +295,21 @@ def disaggregate_electricity(
     row_frames   : OECD row shares   {tech: sector x country shares}
     level_frames : OECD input levels {tech: input  x country levels}
     raw_frames   : raw GTAP levels   {tech: GTAP commodity x country levels}
+    import_levels, import_weights : how the aggregate D column's imported inputs (IMP_<sector> rows, IMP_OTHER,
+        TXS_INT_FNL) are shared out over the technology columns.
+        'sales' (default, the original placeholder): by each technology's share of electricity sales - wind, solar
+            and hydro then carry the fuel imports (IMP_B06, IMP_C19, ...) of the gas/coal plants, which depresses
+            their value-added share (EST wind 0.43, LTU 0.32 although GTAP-Power wind has no fuel input).
+        'vmfb': IMP_<sector> by the technology's GTAP VMFB purchases of that sector (import_levels, OECD sectors x
+            country, from shares_gams.main); where GTAP shows no imported purchase of the sector, by its domestic
+            VDFB purchases of it, else by its total non-factor intermediate purchases; IMP_OTHER and TXS_INT_FNL by
+            total non-factor intermediate purchases.  IMP_D (imported electricity) is untouched here - the
+            import-alternative step shares it out afterwards.
     """
+    if import_weights not in ("sales", "vmfb"):
+        raise ValueError("import_weights must be 'sales' or 'vmfb'")
+    if import_weights == "vmfb" and import_levels is None:
+        raise ValueError("import_weights='vmfb' needs import_levels (GTAP VMFB by technology)")
     # ---- Inputs, all indexed by technology -------------------------------
     # R: tech x purchasing sector, share of each sector's electricity bought
     #    from each technology.
@@ -395,7 +416,18 @@ def disaggregate_electricity(
         elif r == "VALU":
             v = L.loc[L.index.isin(FACTOR_INPUTS)].sum()
             w = v / v.sum() if v.sum() > 0 else fallback
-        else:                                    # IMP_*, IMP_OTHER, TXS_INT_FNL
+        elif import_weights == "vmfb" and r != "IMP_D":
+            w = fallback                         # IMP_OTHER, TXS_INT_FNL: total non-factor intermediate purchases
+            if r.startswith("IMP_") and r != "IMP_OTHER":
+                code = r.split("_", 1)[1]
+                v = pd.Series({t: (float(import_levels[t].at[code, country])
+                                   if t in import_levels and code in import_levels[t].index else 0.0)
+                               for t in techs})
+                if v.sum() > 0:
+                    w = v / v.sum()
+                elif code in L.index and L.loc[code].sum() > 0:
+                    w = col_weights(code)
+        else:                                    # IMP_*, IMP_OTHER, TXS_INT_FNL (original placeholder)
             w = pending
         out.loc[r, techs] = (io.loc[r, "D"] * w).to_numpy()
 
@@ -1168,6 +1200,7 @@ def main(args=None):
         raw_levels,
         result_import_row,
         result_import_oecd_row,
+        import_levels,
     ) = calculate_shares([
         "--country_columns", "LVA LTU EST",
         "--io_database_root", parsed_args.io_database_root,
@@ -1248,6 +1281,8 @@ def main(args=None):
             raw_levels,
             drop_inactive=parsed_args.drop_inactive,
             jrc_output_shares=jrc_output_shares,
+            import_levels=import_levels,
+            import_weights=parsed_args.import_weights,
         )
 
         # Convert the OECD-level VMFB results into the format

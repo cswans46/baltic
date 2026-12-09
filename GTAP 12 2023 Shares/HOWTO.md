@@ -283,3 +283,16 @@ RES-E+ tables against thesis Appendix 2 and Table 6, differences in percentage p
 ## NECP targets on generation shares (`balancedgen`)
 
 `run.bat all gtapheat balancedgen` = `balanced` (our RAS BAU) with the NECP shares of Table 4 applied to **generation**, not final demand. Every buyer of electricity (industries, T&D, households, exports) keeps its electricity quantity but buys it at the target generation mix, so the generation (output) shares equal the targets: wind and solar take the NECP shares, hydro takes min(BAU share, NECP share), 'other' is the residual; technologies inside a group keep their BAU output proportions. RES-E+ then moves 10/15/20 % of the gas, steam and district-heat final demand to the receiving renewable groups as extra final demand. The scenario needs the coefficients of its own table, so the quantity model is rebuilt per scenario (`scenarios.scenario_model`). Switch: `--necp_basis generation` or environment variable `BALTIC_NECP_BASIS=generation` (set by the `balancedgen` variant); default `demand` (thesis). Results go to `scenario_results_<key>_balancedgen`.
+
+## Imported inputs of the technology columns (`--import_weights`)
+
+`application.py` splits the aggregate electricity column D into the technology columns. By default the imported inputs
+of D (IMP_B06, IMP_C19, ..., IMP_OTHER, taxes) are shared by each technology's electricity sales, so wind, solar and
+hydro carry the fuel imports of the gas and coal plants and their value-added share of output is low
+(EST wind 0.43, LTU 0.32 in the test tables, although GTAP-Power wind has no fuel input).
+`--import_weights vmfb` shares IMP_<sector> by the technology's GTAP VMFB purchases of that sector (falling back to its
+domestic VDFB purchases of the sector, then to its total non-factor intermediate purchases).
+With `run.bat`: `set IMPORT_WEIGHTS=vmfb` before the tables stage. Keep the old tables if you want to compare (the
+output file names do not change). The article's Appendix E and Section 6 mention the artefact automatically when
+wind carries more than 2 % of its output as imported fuels.
+

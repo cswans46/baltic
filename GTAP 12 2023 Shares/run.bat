@@ -83,6 +83,8 @@ if /i "%STOP%"=="shares" goto end
 @ECHO ======= Stage 2: build the tables (application.py) =======
 REM  Add --ras_rows_to_output to APP_OPTS to balance the technology rows at the RAS stage (then 'balanced' variants are not needed)
 set APP_OPTS=--emissions_file other_emissions.csv --jrc_year 2022
+REM  set IMPORT_WEIGHTS=vmfb before calling run.bat to share the aggregate electricity column's imported inputs by GTAP VMFB instead of by sales
+if /i "%IMPORT_WEIGHTS%"=="vmfb" set APP_OPTS=%APP_OPTS% --import_weights vmfb
 call python application.py %APP_OPTS%
 REM  Optional heat split: JRC-IDEES 2022 heat taken out of the thermal activities (input by input) into the new sector HEAT, RAS in 2022 and after the 2030 projection.
 REM  set HEAT_SPLIT=1 before calling run.bat; tables are written with key gtapheat -> then  run.bat scenarios gtapheat balanced   (heat_split.py --heat_sector gdt merges heat into GDT)

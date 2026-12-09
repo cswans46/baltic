@@ -103,8 +103,8 @@ Our results indicate that renewable electricity expansion generates limited aggr
 with GDP changes between {_sg(min(_gdp),2)}\% and {_sg(max(_gdp),2)}\% and employment changes of at most {max(abs(x) for x in _emp):.2f}\% under the RES-E scenario.
 Environmental benefits are greatest in Estonia, where economy-wide CO$_2$-equivalent emissions decline by {abs(_em['EST']):.1f}\%,
 compared with {abs(_em['LVA']):.1f}\% in Latvia and {abs(_em['LTU']):.1f}\% in Lithuania, primarily reflecting the displacement of carbon-intensive oil shale generation.
-Energy security results are mixed: embodied import dependence in domestic electricity supply declines by {abs(_im['EST']):.1f}\% in Estonia but rises by {_im['LVA']:.1f}\% in Latvia and {_im['LTU']:.1f}\% in Lithuania,
-because the imported inputs of wind, solar PV, and hydropower exceed those of the displaced conventional generation; if the import coefficients of the new capacity fall in line with observed trends,
+Energy security results are mixed: embodied import dependence in domestic electricity supply changes by {_sg(_im['EST'])}\% in Estonia, {_sg(_im['LVA'])}\% in Latvia and {_sg(_im['LTU'])}\% in Lithuania,
+according to whether the imported inputs of wind and solar PV exceed those of the displaced conventional generation; if the import coefficients of the new capacity fall in line with observed trends,
 import dependence declines by {abs(_s4['EST']):.0f}\% in Estonia, {abs(_s4['LVA']):.0f}\% in Latvia, and {abs(_s4['LTU']):.0f}\% in Lithuania relative to BAU. Affordability impacts remain relatively modest: under the combined electricity-price-pressure
 scenario, household price indices increase by {_hp['LVA']:.2f}\% in Latvia, {_hp['EST']:.2f}\% in Estonia, and {_hp['LTU']:.2f}\% in Lithuania, although a deviation of one standard deviation of the projected 2030 electricity price would move them by {_sd['LTU']:.1f}--{_sd['LVA']:.1f}\%.
 The reliability sensitivities show small output effects: with the severe capacity shortfalls, 2030 output falls by {_rl['LTU']:.3f}\% in Lithuania, {_rl['LVA']:.3f}\% in Latvia, and {_rl['EST']:.3f}\% in Estonia,
@@ -203,6 +203,13 @@ Reliability sensitivities & Capital stock, GDP, depreciation & Penn World Table 
 """
 
 # --------------------------------------------------------------------------------------------- 5 Scenarios
+RESE_TXT = (r"Following the substitution approach of Kamidelivand et al. (2018), the RES-E scenario moves electricity generation from conventional to renewable technologies, primarily wind and solar PV, while the quantity of electricity that each user buys is unchanged. "
+            r"The magnitude is set by the 2030 generation mix reported in the NECPs (Table C2 in Appendix C). Because these mixes describe where the electricity supplied in 2030 is generated, they are applied to generation: every buyer of electricity, that is industries, transmission and distribution, households and exports, keeps its quantity but buys it at the NECP mix, so that the output shares of the generating activities equal the NECP shares (Section~\ref{sec:m_disagg}, Eq.~\ref{eq:resE}). "
+            r"The thesis applied the same shares to the final demand for electricity only, which leaves the electricity bought by industries and by transmission and distribution at the BAU supplier mix and therefore changes generation by much less than the NECPs imply; that variant is reported in Appendix~E. "
+            r"As shown in Table 4, the share of conventional generation declines from 82.9\% to 12.5\% in Estonia and from 41.2\% to 4.0\% in Lithuania. Hydropower cannot expand: its RES-E share is the smaller of its BAU share and its NECP share, so Estonian and Latvian hydropower keep their BAU share, and in Lithuania it declines to 2.0\%, in line with the NECP generation mix. "
+            r"Latvia's NECP requires renewables to supply at least 80\% of generation; because hydropower is held at the BAU share of the disaggregated table, which is lower than the 54.7\% of the JRC-IDEES statistics used in Table 4, conventional generation in Latvia falls to a residual that is above the NECP value of 20.0\% (Section~\ref{sec:base}). "
+            r"The remaining conventional share, 12.5\% in Estonia and 4.0\% in Lithuania, comprises thermal generation, including biomass, biogas and waste, which count towards the renewable electricity targets. In Estonia, the NECP also foresees a need for 1,000 MW of controlled capacity until 2030 in order to ensure security of supply (Republic of Estonia, 2025). "
+            r"The scenarios change only the operating structure of the economy: the model has no demand for the construction of the new capacity, so the investment needed to reach the NECP mix is not part of any macroeconomic effect reported below (Section~\ref{sec:base}).")
 SCEN = r"\section{Scenario Development}" + "\n" + prose(435, 438) + "\n"
 SCEN += r"""
 \begin{table}[!htbp]\centering\small
@@ -211,7 +218,7 @@ SCEN += r"""
 Scenario & Description & Indicators\\\midrule
 S0: 2022 baseline & Observed 2022 economy & Emissions, import dependence\\
 S1: 2030 BAU & 2022 final demand projected to 2030, with the 2022 generation structure & Reference for all indicators\\
-S2: 2030 RES-E & Demand for conventional generation reallocated to renewable electricity based on the NECPs & Macroeconomic, emissions, import dependence\\
+S2: 2030 RES-E & Electricity generation reallocated from conventional to renewable technologies at the NECP generation mix, with every buyer's electricity quantity unchanged & Macroeconomic, emissions, import dependence\\
 S3: 2030 RES-E+ & RES-E with part of the gas, steam and air conditioning demand transferred to renewable electricity & Macroeconomic, emissions, import dependence\\
 S4: RES-E with adjusted import coefficients & RES-E with reduced import coefficients of the electricity sectors & Import dependence (sensitivity)\\
 P0: Baseline & No price shock & Household cost of living\\
@@ -222,10 +229,10 @@ P4: Policy support & Decrease in wind and solar PV tariffs; conventional tariffs
 \end{tabular}\end{table}
 """
 SCEN += r"\subsection{The 2030 business as usual scenario}" + "\n" + prose(473, 483) + "\n"
-SCEN += r"\subsection{Renewable electricity scenarios}" + "\n" + prose(486, 496) + "\n" + prose(497, 505) + "\n" + prose(506, 510) + "\n"
+SCEN += r"\subsection{Renewable electricity scenarios}" + "\n" + RESE_TXT + "\n" + prose(497, 505) + "\n" + prose(506, 510) + "\n"
 SCEN += r"""
 \begin{table}[!htbp]\centering\small
-\caption{Domestic electricity demand by technology and scenario (share in \%).}\label{tab:necp_shares}
+\caption{Thesis Table~4: domestic electricity demand by technology and scenario (share in \%).}\label{tab:necp_shares}
 \begin{tabular}{@{}l rrr rrr rrr@{}}\toprule
  & \multicolumn{3}{c}{Estonia} & \multicolumn{3}{c}{Latvia} & \multicolumn{3}{c}{Lithuania}\\
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
@@ -236,7 +243,7 @@ Hydropower & 0.3 & 0.3 & 0.3 & 54.7 & 54.7 & 48.3 & 11.8 & 2.0 & 2.0\\
 Other & 82.9 & 12.5 & 11.8 & 40.1 & 20.0 & 17.7 & 41.2 & 4.0 & 3.3\\\midrule
 Total (million USD) & 700.3 & 700.3 & 738.8 & 823.5 & 823.5 & 931.9 & 851.3 & 851.3 & 1023.6\\\bottomrule
 \end{tabular}\\[2pt]
-\footnotesize Source: Authors' calculations based on the disaggregated 2022 OECD input-output tables and the NECPs (baseline implementation). Table~\ref{tab:demand} reports the levels recomputed in the revised analysis.
+\footnotesize Source: Thesis Table~4: shares of domestic electricity demand, 2022 OECD input-output tables and the NECPs. The revised analysis applies the RES-E shares to generation; Table~\ref{tab:generation} reports the generation recomputed on the GTAP12-Power tables and Table~\ref{tab:demand} the corresponding demand.
 \end{table}
 """
 SCEN += r"\subsection{Price scenarios}" + "\n" + prose(535, 545) + "\n"
