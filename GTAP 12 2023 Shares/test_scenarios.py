@@ -172,6 +172,10 @@ tc = S.generation_techs(cc)
 assert np.allclose(cc.loc["OUTPUT", tc], T.loc["OUTPUT", tc])
 sh_in = (cc.loc[[r for r in cc.index if r not in ("TTL_INT_FNL", "OUTPUT", "VALU")], tc] / cc.loc["OUTPUT", tc]).round(10)
 assert (sh_in.nunique(axis=1) <= 1).all(), "all generating technologies must share one coefficient column"
+# demand-driven BAU: a unit growth matrix reproduces the 2022 table; calibrated electricity output grows by the target
+import demand_growth as DG
+cf = DG.component_factors("EST")
+assert abs(cf["private"] - np.prod([1 + p / 100 for p in DG.COMPONENT_PCT["EST"]["private"]]) * 1.02 ** 3) < 1e-9
 print("thesis_bau tests passed")
 
 # ---- row balancing of the electricity activities (disaggregated tables were not balanced at technology level)

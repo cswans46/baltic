@@ -65,18 +65,25 @@ def bau_tech_targets(s0: pd.DataFrame, table: pd.DataFrame, country: str, basis:
 
 
 def thesis_style_bau(s0: pd.DataFrame, country: str, basis: str = "thesis", g_row: pd.Series | None = None,
-                     impose_shares: bool = True) -> pd.DataFrame:
+                     impose_shares: bool = True, g_fd: pd.DataFrame | None = None,
+                     calibrate_elec: float | None = None) -> pd.DataFrame:
     """Balanced 2030 table from the 2022 table: y grows by g, coefficients fixed, x = L y (see module doc)."""
     m0 = S.IOModel(s0)
     _, industry_cols, fd_cols = table_layout(s0)
-    if g_row is None:
+    if g_row is None and g_fd is None:
         _, g_row, _ = growth_vectors(s0, country)
     body = [r for r in s0.index if r not in ACCOUNT_ROWS]
     t = s0.copy().astype(float)
     # 1. final demand grows by the supplier's factor (free rows: |value|-weighted, as projection.py)
-    sector_rows = [r for r in body if r in g_row.index and not np.isnan(g_row[r])]
-    free_rows = [r for r in body if r not in sector_rows]
-    for f in fd_cols:
+    if g_fd is not None:
+        # per-cell growth (demand_growth.fd_growth_matrix): every FD column grows by its own demand aggregate
+        for f in fd_cols:
+            t[f] = s0[f].astype(float) * g_fd[f].reindex(s0.index).fillna(1.0)
+        sector_rows, free_rows = [], []
+    else:
+        sector_rows = [r for r in body if r in g_row.index and not np.isnan(g_row[r])]
+        free_rows = [r for r in body if r not in sector_rows]
+    for f in (fd_cols if g_fd is None else []):
         vals = s0.loc[sector_rows, f].to_numpy(float)
         t.loc[sector_rows, f] = vals * g_row[sector_rows].to_numpy()
         w = np.abs(vals)
@@ -85,6 +92,22 @@ def thesis_style_bau(s0: pd.DataFrame, country: str, basis: str = "thesis", g_ro
     # 2. technology split of electricity final demand
     if impose_shares:
         t = set_tech_demand(t, bau_tech_targets(s0, t, country, basis))
+    if calibrate_elec is not None:
+        # scale electricity final demand (domestic columns) so that total generation output (intermediate + final use)
+        # grows by `calibrate_elec` = C2030/C2022; x_gen is linear in the scale k, so two evaluations solve it
+        techs_ = S.generation_techs(s0)
+        dom = S.fd_domestic_columns(s0)
+        rows_ = [f"DOM_{x}" for x in techs_]
+
+        def _xgen(k):
+            tk = t.copy()
+            tk.loc[rows_, dom] = t.loc[rows_, dom].to_numpy(float) * k
+            yk = pd.Series(tk.loc[[f"DOM_{s}" for s in m0.sectors], fd_cols].sum(axis=1).to_numpy(float), index=m0.sectors)
+            return float(m0.output(yk)[techs_].sum())
+        a1, a2 = _xgen(1.0), _xgen(2.0)
+        k = (calibrate_elec * float(m0.x0[techs_].sum()) - a1) / (a2 - a1) + 1.0 if a2 != a1 else 1.0
+        t.loc[rows_, dom] = t.loc[rows_, dom].to_numpy(float) * k
+        t.attrs["elec_fd_scale"] = k
     # 3. output from the Leontief inverse with the 2022 coefficients
     y = pd.Series(t.loc[[f"DOM_{s}" for s in m0.sectors], fd_cols].sum(axis=1).to_numpy(float), index=m0.sectors)
     x = m0.output(y)

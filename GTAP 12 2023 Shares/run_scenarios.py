@@ -99,9 +99,20 @@ def main():
     ap.add_argument("--tnd_mode", default="average", choices=["average", "endogenous", "conventional"],
                     help="how the T&D price reacts in the price scenarios (see scenarios.run_price_set)")
     ap.add_argument("--price_json"); ap.add_argument("--capital_json"); ap.add_argument("--adequacy_json")
-    ap.add_argument("--thesis_bau", choices=["off", "thesis", "output"], default="off",
+    ap.add_argument("--thesis_bau", choices=["off", "thesis", "output", "keep"], default="off",
                     help="rebuild the 2030 BAU as in the thesis (Eq. 68-71): y grows by Table C1, fixed coefficients, x = L y; electricity "
-                         "final demand split by Table 4 BAU shares ('thesis') or by 2022 output shares ('output'); 2022 emission intensities")
+                         "final demand split by Table 4 BAU shares ('thesis'), by 2022 output shares ('output') or left as grown ('keep'); 2022 emission intensities")
+    ap.add_argument("--fd_growth", choices=["sector", "demand", "mixed"], default="sector",
+                    help="'sector': final demand of each good grows by its Table C1 factor (GVA; electricity = consumption). 'demand': every final-demand "
+                         "cell grows by its own demand aggregate (private/public consumption, investment, exports; EC forecast, see demand_growth.py) "
+                         "and electricity by the projected consumption factor. 'mixed': Table C1 GVA grows the OUTPUT of every sector outside the electricity "
+                         "block; electricity and heat are demand driven (see --elec_calibrate). Needs --thesis_bau")
+    ap.add_argument("--fd_growth_csv", help="optional CSV country,good,factor overriding the demand growth of single goods (--fd_growth demand)")
+    ap.add_argument("--elec_calibrate", action="store_true",
+                    help="with --fd_growth demand: scale electricity final demand so that total electricity output (intermediate + final) grows by "
+                         "the projected consumption factor (thesis Eq. 68 applies the factor to final demand only)")
+    ap.add_argument("--fd_extension_pct", type=float, default=None,
+                    help="annual real growth of every demand component in 2028-2030 (default: 2027 GDP growth of the country)")
     ap.add_argument("--necp_basis", choices=["demand", "generation"], default=None,
                     help="apply the NECP shares of Table 4 to final demand (thesis) or to generation: every buyer keeps its electricity "
                          "quantity but buys it at the target generation mix (default: BALTIC_NECP_BASIS, else demand)")
@@ -143,7 +154,19 @@ def main():
                 bau, _ = balance_generation_rows(bau)
         if a.thesis_bau != "off":
             from thesis_bau import thesis_style_bau
-            bau = thesis_style_bau(s0, c, a.thesis_bau)
+            if a.fd_growth == "mixed":
+                import demand_growth as DG
+                G = DG.mixed_growth_matrix(s0, c, calibrate=a.elec_calibrate)
+                bau = thesis_style_bau(s0, c, "keep", impose_shares=False, g_fd=G)
+            elif a.fd_growth == "demand":
+                import demand_growth as DG
+                from growth import growth_factor
+                G = DG.fd_growth_matrix(s0, c, DG.load_overrides(a.fd_growth_csv, c), a.fd_extension_pct)
+                cal = growth_factor("D_ELEC", c) if a.elec_calibrate else None
+                bau = thesis_style_bau(s0, c, a.thesis_bau, impose_shares=a.thesis_bau != "keep", g_fd=G, calibrate_elec=cal)
+                DG.summary(s0, G).to_csv(os.path.join(a.out, f"{c}_fd_growth_by_good.csv"))
+            else:
+                bau = thesis_style_bau(s0, c, a.thesis_bau, impose_shares=a.thesis_bau != "keep")
         if a.thesis_cost_structure:
             s0, bau = S.equalize_tech_cost_shares(s0), S.equalize_tech_cost_shares(bau)
         em_scale = {"t": 1e-6, "kt": 1e-3, "Mt": 1.0}[a.emission_unit]
@@ -171,7 +194,8 @@ def main():
                        "emission_unit_in": a.emission_unit, "emission_unit_out": "Mt",
                        "thesis_cost_structure": a.thesis_cost_structure, "thesis_bau": a.thesis_bau,
                        "common_column": a.common_column, "balance_techs": a.balance_techs, "tnd_mode": a.tnd_mode,
-                       "necp_basis": S.NECP_BASIS}
+                       "necp_basis": S.NECP_BASIS, "fd_growth": a.fd_growth,
+                       "elec_calibrate": a.elec_calibrate, "fd_growth_csv": a.fd_growth_csv}
         emp = None
         if a.tim:
             import employment as EM

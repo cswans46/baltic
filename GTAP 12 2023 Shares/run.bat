@@ -60,6 +60,17 @@ REM  balancedgen = balanced + NECP targets applied to GENERATION shares (every b
 REM  BALTIC_NECP_BASIS is inherited by every python script below (validation, diagnoses, article builders)
 if /i "%VARIANT%"=="balancedgen" set RUN_OPTS=--balance_techs --necp_basis generation
 if /i "%VARIANT%"=="balancedgen" set BALTIC_NECP_BASIS=generation
+REM  demanddriven: BAU rebuilt from final demand (Eq. 68-71 structure) with each demand aggregate grown by its own projected rate (demand_growth.py);
+REM  generation-basis NECP; electricity final demand grows by the projected consumption factor. demandcal: additionally calibrates total electricity output.
+if /i "%VARIANT%"=="demanddriven" set RUN_OPTS=--balance_techs --necp_basis generation --thesis_bau keep --fd_growth demand
+if /i "%VARIANT%"=="demanddriven" set BALTIC_NECP_BASIS=generation
+if /i "%VARIANT%"=="demandcal" set RUN_OPTS=--balance_techs --necp_basis generation --thesis_bau keep --fd_growth demand --elec_calibrate
+if /i "%VARIANT%"=="demandcal" set BALTIC_NECP_BASIS=generation
+REM  mixedgva: other sectors' OUTPUT grows by Table C1 (GVA); electricity and heat are demand driven, applied to ALL electricity use (calibrated to D_ELEC)
+if /i "%VARIANT%"=="mixedgva" set RUN_OPTS=--balance_techs --necp_basis generation --thesis_bau keep --fd_growth mixed --elec_calibrate
+if /i "%VARIANT%"=="mixedgva" set BALTIC_NECP_BASIS=generation
+if /i "%VARIANT%"=="mixedfd" set RUN_OPTS=--balance_techs --necp_basis generation --thesis_bau keep --fd_growth mixed
+if /i "%VARIANT%"=="mixedfd" set BALTIC_NECP_BASIS=generation
 if not "%VARIANT%"=="" set RESULTS=%RESULTS%_%VARIANT%
 if not "%VARIANT%"=="" set VALDIR=%VALDIR%_%VARIANT%
 if not "%VARIANT%"=="" set TDIR=%RESULTS%\tables
