@@ -113,6 +113,25 @@ assert dis_v.at["IMP_G", "WindBL"] == 0.0 and dis_s.at["IMP_G", "WindBL"] > 0.0 
 assert abs(dis_v.at["IMP_K", "OtherBL"] - io.at["IMP_K", "D"]) < 1e-9
 print("vmfb import weights: imported inputs follow the technologies that buy them; totals conserved")
 
+# --------------------------------------------- 1c. technology columns fitted to the JRC output shares
+import jrc_allocation as JA
+jm = pd.Series(0.0, index=JA.GTAP_GENERATING_ACTIVITIES)
+jm[["CoalBL", "GasBL", "WindBL", "HydroBL", "OilP", "SolarP"]] = [0.30, 0.20, 0.25, 0.10, 0.05, 0.10]
+import traceback
+dis_j = app.disaggregate_electricity(io, CC, row_frames, level_frames, raw_frames, jrc_output_shares=jm, tech_columns="jrc")
+tj = [t for t in ACTIVITIES if t in dis_j.columns]
+outD = io.at["OUTPUT", "D"]
+gen_ = [t for t in tj if t in jm.index]
+gen_out = dis_j.loc["OUTPUT", gen_]
+assert np.allclose(gen_out / gen_out.sum(), jm[gen_] / jm[gen_].sum(), atol=1e-9)              # column OUTPUT mix = JRC mix
+for t in tj:
+    rs = dis_j.loc[f"DOM_{t}", [c for c in dis_j.columns if c != "TOTAL"]].sum()
+    assert abs(rs - dis_j.at["OUTPUT", t]) < 1e-6 * max(1.0, outD), (t, rs)                      # row sum = column OUTPUT
+for r in [x for x in dis_j.index if x.startswith("IMP_") or x in ("TXS_INT_FNL", "VALU")]:
+    assert abs(dis_j.loc[r, tj].sum() - io.at[r, "D"]) < 1e-6 * max(1.0, abs(io.at[r, "D"])), r  # aggregate inputs conserved
+assert abs(dis_j.loc["OUTPUT", tj].sum() - outD) < 0.05          # published totals are rounded to 3 dp (same tolerance as the table check)
+print("tech_columns='jrc': column OUTPUT = JRC share, rows = columns, aggregate inputs conserved")
+
 # --------------------------------------------- 2. import alternatives (GTAP)
 vm_cols = sec_wo_D + ["D_Gas", "D_Wind", "D_Solar", "D_Hydro", "D_Other"]
 vmfb = shares(vm_cols)

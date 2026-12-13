@@ -118,6 +118,12 @@ def parse_args(args=None):
              "'vmfb' (by GTAP 12 Power imported purchases of each technology, see disaggregate_electricity).",
     )
     parser.add_argument(
+        "--tech_columns", choices=("gtap", "jrc"), default="gtap",
+        help="'gtap' (original): technology columns keep GTAP 12 Power volumes. 'jrc': column OUTPUT of every technology = its JRC "
+             "generation share (same shares as the sales rows), GTAP cost structure as seed of a biproportional fit "
+             "(see disaggregate_electricity).",
+    )
+    parser.add_argument(
         "--import_alternatives",
         default="GTAP",
         help="Import-allocation alternative(s) to keep: 'GTAP' (GTAP 12 Power VMFB shares, "
@@ -283,10 +289,30 @@ def add_import_alternatives(
 
     return io_eia, io_gtap
 
+def _ipf(seed, row_t, col_t, iters=20000, tol=1e-10, floor=1e-4):
+    """Biproportional (RAS) fit of a non-negative seed to row and column totals (totals must have equal sums).
+    Rows with an all-zero seed are spread by the column totals, columns with an all-zero seed by the row totals."""
+    S = np.clip(np.asarray(seed, float), 0.0, None).copy()
+    r = np.asarray(row_t, float); c = np.asarray(col_t, float) * (r.sum() / max(np.sum(col_t), 1e-300))
+    # tiny floor (0.01 % of the mass) keeps the fit feasible when the zero pattern of the seed cannot reach the totals
+    S += floor * np.outer(r, c) / max(r.sum(), 1e-300)
+    S[:, c <= 0] = 0.0                      # columns with zero target cannot take mass
+    for i in np.where((S.sum(axis=1) <= 0) & (r > 0))[0]:
+        S[i, :] = c / c.sum() if c.sum() > 0 else 1.0 / S.shape[1]
+    for j in np.where((S.sum(axis=0) <= 0) & (c > 0))[0]:
+        S[:, j] = r / r.sum() if r.sum() > 0 else 1.0 / S.shape[0]
+    for _ in range(iters):
+        rs = S.sum(axis=1); S *= np.where(rs > 0, r / np.where(rs > 0, rs, 1.0), 0.0)[:, None]
+        cs = S.sum(axis=0); S *= np.where(cs > 0, c / np.where(cs > 0, cs, 1.0), 0.0)[None, :]
+        if np.abs(S.sum(axis=1) - r).max() < tol * max(1.0, r.max()):
+            break
+    return S
+
+
 def disaggregate_electricity(
     io, country, row_frames, level_frames, raw_frames,
     drop_inactive=False, jrc_output_shares=None,
-    import_levels=None, import_weights="sales",
+    import_levels=None, import_weights="sales", tech_columns="gtap",
 ):
     """
     Split aggregate electricity (DOM_D row, D column) into one sector per
@@ -305,7 +331,17 @@ def disaggregate_electricity(
             VDFB purchases of it, else by its total non-factor intermediate purchases; IMP_OTHER and TXS_INT_FNL by
             total non-factor intermediate purchases.  IMP_D (imported electricity) is untouched here - the
             import-alternative step shares it out afterwards.
+    tech_columns : 'gtap' (original): each technology column keeps the GTAP 12 Power volumes, so its OUTPUT differs from the JRC
+            sales mix used for the rows.  'jrc': the column OUTPUT of every technology is set to its JRC generation share of the
+            aggregate electricity OUTPUT (the same shares that fix the sales rows); the GTAP cost structure of each technology is the
+            seed of a biproportional fit (rows keep the aggregate input totals, columns reach the JRC output), and the
+            electricity-to-electricity block is fitted so that its supplier totals follow the JRC mix.  Technologies without GTAP cost
+            data get the average cost structure.  Row sum and column OUTPUT of every technology then agree.
     """
+    if tech_columns not in ("gtap", "jrc"):
+        raise ValueError("tech_columns must be 'gtap' or 'jrc'")
+    if tech_columns == "jrc" and jrc_output_shares is None:
+        raise ValueError("tech_columns='jrc' needs jrc_output_shares")
     if import_weights not in ("sales", "vmfb"):
         raise ValueError("import_weights must be 'sales' or 'vmfb'")
     if import_weights == "vmfb" and import_levels is None:
@@ -400,6 +436,15 @@ def disaggregate_electricity(
     # Electricity-to-electricity block from raw GTAP flows (supplier x buyer).
     M = E.to_numpy()
     M = M / M.sum() if M.sum() > 0 else np.outer(mix, col_weights("D"))
+    if tech_columns == "jrc":
+        # supplier totals of the block follow the JRC mix (so that row sums = JRC output); buyer totals stay GTAP
+        # buyer totals: GTAP electricity purchases per unit of the technology's GTAP cost volume, times its JRC output
+        buy_ratio = M.sum(axis=0) / np.where(fallback.to_numpy() > 0, fallback.to_numpy(), np.nan)
+        buy_ratio = np.nan_to_num(buy_ratio, nan=float(np.nanmean(buy_ratio)) if np.isfinite(buy_ratio).any() else 0.0)
+        b = buy_ratio * mix.to_numpy()
+        b = np.minimum(b / b.sum() if b.sum() > 0 else mix.to_numpy(), 0.5 * mix.to_numpy() / max(io.loc["DOM_D", "D"], 1e-12) * float(io.loc["OUTPUT", "D"]))
+        b = b / b.sum() if b.sum() > 0 else mix.to_numpy()
+        M = _ipf(M, mix.to_numpy(), b)
     out.loc[new_rows, techs] = io.loc["DOM_D", "D"] * M
 
     # Demand side: new technology columns.
@@ -431,6 +476,33 @@ def disaggregate_electricity(
             w = pending
         out.loc[r, techs] = (io.loc[r, "D"] * w).to_numpy()
 
+    if tech_columns == "jrc":
+        # column OUTPUT of every technology = JRC share x aggregate OUTPUT; GTAP cost structure as seed, aggregate input totals kept
+        X = (mix * float(io.loc["OUTPUT", "D"])).to_numpy()
+        block_col = out.loc[new_rows, techs].sum(axis=0).to_numpy()
+        other_rows = [r for r in base.index if r not in ("TTL_INT_FNL", "OUTPUT")]
+        tot_r = io.loc[other_rows, "D"].astype(float).to_numpy()
+        seed = out.loc[other_rows, techs].astype(float).to_numpy()
+        neg = tot_r < 0
+        col_t = X - block_col
+        if neg.any():                                           # negative totals (subsidies): spread by output, outside the fit
+            neg_part = np.outer(tot_r[neg], X / X.sum())
+            col_t = col_t - neg_part.sum(axis=0)
+        if (col_t < -1e-9).any():
+            raise ValueError(f"{country}: JRC output smaller than the electricity bought by the technology: "
+                             f"{dict(zip(techs, np.round(col_t, 3)))}")
+        no_cost = [t for t, v, x in zip(techs, seed.sum(axis=0), X) if v <= 0 and x > 0]
+        if no_cost:
+            print(f"{country}: no GTAP cost data for {no_cost} - they get the average cost structure")
+        fit = _ipf(seed[~neg], tot_r[~neg], np.clip(col_t, 0.0, None))
+        res = np.zeros_like(seed)
+        res[~neg] = fit
+        if neg.any():
+            res[neg] = neg_part
+        out.loc[other_rows, techs] = res
+        va = out.loc["VALU", techs].astype(float)
+        print(f"{country}: technology columns fitted to JRC output; lowest value-added share "
+              f"{(va / np.where(X > 0, X, np.nan)).min():.3f}")
     # Totals for the new columns / rows.
     parts = [r for r in out.index if r not in ("TTL_INT_FNL", "OUTPUT", "VALU")]
     out.loc["TTL_INT_FNL", techs] = out.loc[parts, techs].sum().to_numpy()
@@ -450,8 +522,9 @@ def disaggregate_electricity(
     assert ok(out.loc[new_rows, cols].sum().to_numpy(), dom[cols].to_numpy()), \
         f"{country}: DOM_D supply row not conserved"
     chk = [r for r in base.index if r not in ("TTL_INT_FNL", "OUTPUT")]
+    _d = (out.loc[chk, techs].sum(axis=1) - io.loc[chk, "D"]).abs()
     assert ok(out.loc[chk, techs].sum(axis=1).to_numpy(), io.loc[chk, "D"].to_numpy()), \
-        f"{country}: D column not conserved"
+        f"{country}: D column not conserved: {_d[_d > 1e-6].round(4).to_dict()}"
     assert ok(out.loc[new_rows, techs].to_numpy().sum(), io.loc["DOM_D", "D"]), \
         f"{country}: D-to-D block not conserved"
     # Published totals are rounded to 3 dp, so compare with a rounding-sized tolerance.
@@ -1283,6 +1356,7 @@ def main(args=None):
             jrc_output_shares=jrc_output_shares,
             import_levels=import_levels,
             import_weights=parsed_args.import_weights,
+            tech_columns=parsed_args.tech_columns,
         )
 
         # Convert the OECD-level VMFB results into the format

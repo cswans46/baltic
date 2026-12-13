@@ -293,6 +293,14 @@ hydro carry the fuel imports of the gas and coal plants and their value-added sh
 `--import_weights vmfb` shares IMP_<sector> by the technology's GTAP VMFB purchases of that sector (falling back to its
 domestic VDFB purchases of the sector, then to its total non-factor intermediate purchases).
 With `run.bat`: `set IMPORT_WEIGHTS=vmfb` before the tables stage. Keep the old tables if you want to compare (the
+
+`--tech_columns jrc` (run.bat: `set TECH_COLUMNS=jrc` before the tables stage) makes the technology columns agree with the JRC mix. The sales rows
+always followed the JRC generation shares, but the cost columns kept GTAP 12 Power volumes, so the 2022 table's output mix differed from JRC
+(Lithuania: thermal 76 % against 41 %). With the flag the column OUTPUT of every technology is its JRC share of the aggregate electricity OUTPUT;
+the JRC groups are first mapped to GTAP technologies (coal, gas, oil, other = biomass and waste, wind, solar, hydro, nuclear) and gas, oil and hydro
+are split into base and peak load with GTAP's activity volumes. The GTAP cost structure of each technology is the seed of a biproportional (RAS)
+fit whose row totals are the aggregate D-column inputs, so nothing is created or lost; technologies without GTAP cost data get the average structure.
+Emissions need no change: the CO2 allocation already uses the JRC EmissionBalance fuel groups of the same --jrc_year with the same GTAP base/peak split.
 output file names do not change). The article's Appendix E and Section 6 mention the artefact automatically when
 wind carries more than 2 % of its output as imported fuels.
 

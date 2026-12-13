@@ -285,10 +285,10 @@ def _split_group_shares(
         total = float(split_values.reindex([base, peak]).fillna(0.0).sum())
         group_share = float(group_shares.get(group, 0.0))
         if group_share > 0 and total <= 0:
-            raise ValueError(
-                f"Cannot split positive JRC {group} generation between "
-                f"{base}/{peak}: GTAP split weights are both zero."
-            )
+            # GTAP shows neither activity: the whole JRC group goes to the base-load activity
+            print(f"WARNING: GTAP has no {base}/{peak} activity; JRC {group} generation ({group_share:.1%}) assigned to {base}.")
+            result.loc[base] = group_share
+            continue
         if total > 0:
             result.loc[base] = group_share * float(split_values.get(base, 0.0)) / total
             result.loc[peak] = group_share * float(split_values.get(peak, 0.0)) / total
