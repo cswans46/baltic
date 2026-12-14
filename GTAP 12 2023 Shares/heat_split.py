@@ -36,6 +36,7 @@ for m in ["gams", "gams.transfer"]:
 import numpy as np
 import pandas as pd
 import projection as PJ
+from jrc_refit import refit_generation
 from ras_core import _ras_balance
 
 # thesis Appendix 1 prices (EUR/MWh): (electricity, district heat)
@@ -217,6 +218,8 @@ def main():
     ap.add_argument("--no_cap", dest="cap_to_jrc_value", action="store_false", help="do not cap the heat at the JRC heat value (volume x thesis heat price)")
     ap.add_argument("--eur_usd", type=float, default=1.053, help="USD per EUR, 2022 average (table units are million USD)")
     ap.add_argument("--heat_sector", choices=["separate", "gdt"], default="separate", help="heat as its own sector HEAT (default) or merged into GDT")
+    ap.add_argument("--jrc_shares_dir", default=None, help="folder with <ISO3>_JRC_output_shares.csv (written by application.py --tech_columns jrc): "
+                    "after the split the generating activities are refitted to these electricity-only JRC output shares")
     ap.add_argument("--shares_csv", default=None, help="country,fuel,s,s_chp (skip the JRC workbooks)")
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     given = pd.read_csv(a.shares_csv) if a.shares_csv else None
@@ -248,6 +251,11 @@ def main():
             cap = {f: float((sh.loc[f, "chp_heat_GWh"] + sh.loc[f, "dh_heat_GWh"]) * ph / 1000.0 * a.eur_usd) for f in sh.index}   # GWh x EUR/MWh = kEUR -> M EUR -> M USD
             print(f"{c}: JRC heat value by fuel (table units, M USD): " + ", ".join(f"{f} {v:.1f}" for f, v in cap.items()) + f"  | total {sum(cap.values()):.1f} = {sum(cap.values())/a.eur_usd:.1f} M EUR (thesis {THESIS_HEAT_MEUR[c]:.0f})")
         new0, s, removed = split_heat(s0, c, sh["s"].to_dict(), tgt, sh["s_fuel"].to_dict(), cap)
+        if a.jrc_shares_dir:
+            fn = os.path.join(a.jrc_shares_dir, f"{c}_JRC_output_shares.csv")
+            if not os.path.exists(fn):
+                sys.exit(f"{fn} not found: build with TECH_COLUMNS=jrc (application.py --tech_columns jrc) before the heat split")
+            new0 = refit_generation(new0, pd.read_csv(fn, index_col=0).iloc[:, 0], country=c)
         # emissions: CHP-heat part of thermal emissions to GDT
         e_new = e22.copy().astype(float)
         if tgt == "HEAT":
