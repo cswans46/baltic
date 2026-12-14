@@ -98,6 +98,8 @@ REM  set IMPORT_WEIGHTS=vmfb before calling run.bat to share the aggregate elect
 if /i "%IMPORT_WEIGHTS%"=="vmfb" set APP_OPTS=%APP_OPTS% --import_weights vmfb
 REM  set TECH_COLUMNS=jrc before the build to fit each technology column to its JRC generation share (GTAP 12 Power cost structure as seed)
 if /i "%TECH_COLUMNS%"=="jrc" set APP_OPTS=%APP_OPTS% --tech_columns jrc
+REM  with the heat split, weight the thermal JRC groups by electricity + heat value so that the split leaves the JRC electricity shares in the 2022 table
+if /i "%TECH_COLUMNS%"=="jrc" if "%HEAT_SPLIT%"=="1" set APP_OPTS=%APP_OPTS% --heat_value_basis
 call python application.py %APP_OPTS%
 REM  Optional heat split: JRC-IDEES 2022 heat taken out of the thermal activities (input by input) into the new sector HEAT, RAS in 2022 and after the 2030 projection.
 REM  set HEAT_SPLIT=1 before calling run.bat; tables are written with key gtapheat -> then  run.bat scenarios gtapheat balanced   (heat_split.py --heat_sector gdt merges heat into GDT)
