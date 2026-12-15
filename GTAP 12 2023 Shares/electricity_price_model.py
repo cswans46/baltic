@@ -3,13 +3,15 @@ ARMA/ARIMA(p,d,q) price model with optional exogenous regressors, a self-built w
 projection to 2030 - numpy/scipy only (no statsmodels, no library bootstrap).
 
 Model (y = log price):   phi(L) (D^d y_t - c - x_t'b) = theta(L) e_t
-Estimation:  conditional sum of squares (Box & Jenkins 1976), covariance sigma^2 (J'J)^-1 from the
-             numerical Jacobian of the residual vector (Gauss-Newton; Davidson & MacKinnon 2004, ch. 6-7, 10).
+Estimation:  conditional sum of squares (Box & Jenkins 1976).  Covariance matrix: HCCME 3 of MacKinnon & White
+             (1985) / Davidson & MacKinnon (1993, 2004 Sec. 5.5): V = (J'J)^-1 J' diag(e_t^2/(1-h_t)^2) J (J'J)^-1,
+             J = numerical Jacobian of the residual vector (Gauss-Newton regressors), h_t = J_t (J'J)^-1 J_t'.
+             The classical sigma^2 (J'J)^-1 is kept as `cov_classical` for comparison.
 Bootstrap:   wild bootstrap of Davidson & MacKinnon (2004, Econometric Theory and Methods, Sec. 4.6 and
              the wild bootstrap of Sec. 4.6 / Eq. for u*_t = f(u_t) v*_t): the bootstrap DGP re-creates y*
-             recursively from the estimated parameters with innovations e*_t = s * e_hat_t * v_t, where v_t
-             are independent draws with E v = 0, E v^2 = 1 (Rademacher 'F2' or Mammen 'F1') and s = sqrt(n/(n-k))
-             rescales the residuals (the book's f(.) with the degrees-of-freedom correction).  Future
+             recursively from the estimated parameters with innovations e*_t = e_hat_t v_t /(1-h_t) (the HC3 transformation f(u_t) = u_t/(1-h_t)), where v_t
+             are independent draws with E v = 0, E v^2 = 1 (Rademacher 'F2', default, Davidson & Flachaire 2008,
+             or Mammen 'F1').  Future
              innovations for the forecast paths are drawn from the (rescaled) residuals times v.
 Selection:   BIC over a (p,q) grid; d from an ADF test unless supplied.
 """
@@ -35,9 +37,11 @@ def adf_tstat(y, lags=4):
     Y = dy[lags:]
     b, *_ = np.linalg.lstsq(X, Y, rcond=None)
     r = Y - X @ b
-    s2 = r @ r / (len(Y) - X.shape[1])
-    se = np.sqrt(s2 * np.linalg.inv(X.T @ X)[0, 0])
-    return b[0] / se
+    A = np.linalg.inv(X.T @ X)
+    h = np.clip(np.einsum("ij,jk,ik->i", X, A, X), 0, 0.98)
+    Z = X * (r / (1 - h))[:, None]
+    V = A @ (Z.T @ Z) @ A                      # HC3 covariance (MacKinnon & White 1985)
+    return b[0] / np.sqrt(V[0, 0])
 
 
 def _unpack(theta, p, q, k):
@@ -81,6 +85,8 @@ class ARIMAFit:
     bic: float
     aic: float
     const: bool = True
+    leverage: np.ndarray | None = None
+    cov_classical: np.ndarray | None = None
 
     @property
     def k_free(self):
@@ -129,16 +135,17 @@ def fit_arima(y, p=1, d=1, q=1, X=None, start=None, const=True):
     kk = int(free.sum())
     sigma2 = float(e @ e / max(n - kk, 1))
     J = res.jac[:-1]
-    try:
-        small = sigma2 * np.linalg.inv(J.T @ J)
-    except np.linalg.LinAlgError:
-        small = sigma2 * np.linalg.pinv(J.T @ J)
+    A = np.linalg.pinv(J.T @ J)
+    lev = np.clip(np.einsum("ij,jk,ik->i", J, A, J), 0.0, 0.98)
+    Z = J * (e / (1 - lev))[:, None]
+    small = A @ (Z.T @ Z) @ A                  # HCCME 3
     cov = np.zeros((len(theta), len(theta))); cov[np.ix_(free, free)] = small
+    cov_c = np.zeros_like(cov); cov_c[np.ix_(free, free)] = sigma2 * A
     ll = -0.5 * n * (np.log(2 * np.pi * sigma2) + 1)
     names = ["const"] + [f"AR{i + 1}" for i in range(p)] + [f"MA{i + 1}" for i in range(q)] + \
             [f"x{i + 1}" for i in range(k)]
     return ARIMAFit(p, d, q, theta, e, sigma2, cov, names, y, None if X is None else np.asarray(X, float),
-                    n, -2 * ll + kk * np.log(n), -2 * ll + 2 * kk, const)
+                    n, -2 * ll + kk * np.log(n), -2 * ll + 2 * kk, const, lev, cov_c)
 
 
 def select_order(y, d=None, max_p=3, max_q=3, X=None):
@@ -222,13 +229,14 @@ def wild_bootstrap(fit: ARIMAFit, h, B=999, kind="rademacher", seed=0, refit=Tru
                    transform=np.exp):
     """
     Returns dict(params [B x k], paths [B x h] of the (level) forecast, ...).
-    Each replicate: (1) e* = s e_hat v, (2) y* rebuilt recursively from the fitted DGP, (3) model re-estimated
+    Each replicate: (1) e* = e_hat v/(1-h), (2) y* rebuilt recursively from the fitted DGP, (3) model re-estimated
     on y*, (4) h-step path simulated from the re-estimated model with future innovations
-    e*_{T+j} = s e_hat_{r} v_j (r drawn at random), returned in levels via `transform`.
+    e*_{T+j} = e_hat_r v_j/(1-h_r) (r drawn at random), returned in levels via `transform`.
     """
     rng = np.random.default_rng(seed)
     n = len(fit.resid)
-    s = np.sqrt(n / (n - fit.k_free))
+    hlev = fit.leverage if fit.leverage is not None else np.zeros(n)
+    sc = 1.0 / (1.0 - hlev)                        # HC3 transformation of the residuals
     c, phi, th, beta = _unpack(fit.theta, fit.p, fit.q, 0 if fit.X is None else fit.X.shape[1])
     w_hat = diff(fit.y, fit.d)
     lead = len(w_hat) - n
@@ -237,7 +245,7 @@ def wild_bootstrap(fit: ARIMAFit, h, B=999, kind="rademacher", seed=0, refit=Tru
     e_full = np.r_[np.zeros(lead), fit.resid]
     params, paths, ok = [], [], 0
     for b in range(B):
-        eb = s * e_full * _multipliers(rng, len(e_full), kind)
+        eb = np.r_[np.zeros(lead), fit.resid * sc] * _multipliers(rng, len(e_full), kind)
         wb = mean_w + lfilter(np.r_[1.0, th], np.r_[1.0, -phi], eb)
         yb = None
         if fit.d == 0:
@@ -253,7 +261,7 @@ def wild_bootstrap(fit: ARIMAFit, h, B=999, kind="rademacher", seed=0, refit=Tru
             continue
         if not fb.stationary(1.01):                 # re-estimate landed on a non-stationary/non-invertible model: discard
             continue
-        pool = s * fb.resid
+        pool = fb.resid / (1.0 - (fb.leverage if fb.leverage is not None else 0.0))
         fb = replace(fb, y=fit.y, X=fit.X)           # condition on the *observed* history (Pascual, Romo & Ruiz 2004)
         eps_f = rng.choice(pool, size=h) * _multipliers(rng, h, kind)
         paths.append(transform(forecast(fb, h, eps_f, Xf)) if transform else forecast(fb, h, eps_f, Xf))

@@ -27,7 +27,9 @@ Method (all steps are assumptions that can be replaced):
   3. G_g  = u * e_g           growth of the group's electricity use 2022 -> 2030.
   4. buyer sector j in group g: electricity coefficient is scaled by kappa_j = G_g / g_j (g_j = output growth of j), so that
             use_j(2030) = use_j(2022) * G_g.  The extra (or lower) electricity cost is absorbed by value added (output unchanged).
-  5. households' and public final demand for electricity grow by G_HOUSEHOLDS and G_SERVICES.
+  5. exports: grow like exports of goods and services (demand_growth.component_factors, EC Autumn 2025 forecast: EST 1.013, LVA 1.037, LTU 1.153)
+            unless the CSV has a group EXPORTS (gross electricity exports 2030/2022).  Imports are not set: they follow from the fixed import coefficients.
+  6. households' and public final demand for electricity grow by G_HOUSEHOLDS and G_SERVICES.
 """
 from __future__ import annotations
 
@@ -67,6 +69,13 @@ def load_inputs(path: str, country: str) -> tuple[dict, float]:
     if miss:
         raise ValueError(f"{country}: {path} lacks groups {miss}")
     return {g: float(d[g]) for g in GROUPS}, float(d["TOTAL"])
+
+
+def load_export_factor(path: str, country: str):
+    """Optional row `EXPORTS` (growth_2022_2030 of gross electricity exports, ratio 2030/2022); None if absent."""
+    d = pd.read_csv(path)
+    d = d[(d["country"].str.upper() == country) & (d["group"] == "EXPORTS")]
+    return float(d["growth_2022_2030"].iloc[0]) if len(d) else None
 
 
 def elec_rows(s0: pd.DataFrame) -> list:
@@ -136,6 +145,12 @@ def sector_electricity_table(s0: pd.DataFrame, country: str, path: str, verbose:
         kappas[j] = k
     fdf = {c: float(G["HOUSEHOLDS"]) for c in fd if c in HOUSEHOLD_FD}
     fdf.update({c: float(G["SERVICES"]) for c in fd if c in PUBLIC_FD})
+    if "EXPO" in fd:
+        import demand_growth as DG
+        xf = load_export_factor(path, country)             # explicit CSV row EXPORTS wins
+        if xf is None:
+            xf = float(DG.component_factors(country)["exports"])   # default: growth of exports of goods and services (EC Autumn 2025, as for all other goods)
+        fdf["EXPO"] = xf
     for c in fd:
         fdf.setdefault(c, T)
     if verbose:
