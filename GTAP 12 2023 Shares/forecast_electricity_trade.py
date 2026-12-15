@@ -1,7 +1,7 @@
 """
 Forecast of gross electricity exports and imports (EST, LVA, LTU) from the IEA Monthly Electricity Statistics.
 
-    python forecast_electricity_trade.py --iea <IEA_-_Monthly_Electricity_Statistics.csv> [--out elec_trade_forecast.csv] [--year 2030]
+    python forecast_electricity_trade.py [--iea <IEA_-_Monthly_Electricity_Statistics.csv>]   (default: found in 'Trilemma metrics data/1. Energy security') [--out elec_trade_forecast.csv] [--year 2030]
                                          [--diag elec_trade_forecast_diagnostics.csv] [--sims 2000]
 
 Steps (numpy/scipy only; statsmodels is not required):
@@ -45,7 +45,36 @@ rng = np.random.default_rng(12345)
 
 
 # ------------------------------------------------------------------------------------------------ data
-def load_monthly(path: str) -> dict:
+def find_iea_file(path: str | None = None) -> str:
+    """Resolve the IEA Monthly Electricity Statistics CSV.  Order: explicit --iea path; else the data folder
+    <cwd>/Trilemma metrics data/1. Energy security (also <script folder>/../..., or $BALTIC_DATA if set) is searched,
+    case-insensitively, for a .csv whose name contains 'monthly' and 'electricity'; the newest match wins."""
+    import glob, os
+    if path and os.path.isfile(path):
+        return path
+    here = os.path.dirname(os.path.abspath(__file__))
+    roots = [os.environ.get("BALTIC_DATA"), os.getcwd(), os.path.dirname(here), here]
+    names = ("1. Energy security", "Energy security", "Energy Security")
+    hits, tried = [], []
+    for r in [x for x in roots if x]:
+        for sub in [os.path.join("Trilemma metrics data", n) for n in names] + [""]:
+            folder = os.path.join(r, sub) if sub else r
+            tried.append(folder)
+            for f in glob.glob(os.path.join(folder, "*.csv")):
+                b = os.path.basename(f).lower().replace("_", " ")
+                if "monthly" in b and "electricity" in b and not b.startswith("~$"):
+                    hits.append(f)
+        if hits:
+            break
+    if not hits:
+        raise FileNotFoundError("IEA monthly electricity CSV not found; pass --iea <file> or set BALTIC_DATA. Searched: " + "; ".join(tried))
+    best = max(hits, key=os.path.getmtime)
+    print(f"Using IEA file: {best}")
+    return best
+
+
+def load_monthly(path: str | None = None) -> dict:
+    path = find_iea_file(path)
     df = pd.read_csv(path, skiprows=8)
     df = df[df.Country.isin(CODE) & (df.Product == "Electricity") & df.Balance.isin(FLOWS)].copy()
     df["m"] = pd.to_datetime(df.Time, format="%B %Y")
@@ -348,9 +377,10 @@ def forecast_year(y: pd.Series, models: list, year: int, B: int, rng, start: str
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--iea", required=True)
-    ap.add_argument("--out", default="elec_trade_forecast.csv")
-    ap.add_argument("--diag", default="elec_trade_forecast_diagnostics.csv")
+    ap.add_argument("--iea", default=None, help="IEA Monthly Electricity Statistics CSV; default: searched in <cwd>/Trilemma metrics data/1. Energy security")
+    HERE = __import__("os").path.dirname(__import__("os").path.abspath(__file__))
+    ap.add_argument("--out", default=__import__("os").path.join(HERE, "elec_trade_forecast.csv"))
+    ap.add_argument("--diag", default=__import__("os").path.join(HERE, "elec_trade_forecast_diagnostics.csv"))
     ap.add_argument("--year", type=int, default=2030)
     ap.add_argument("--B", type=int, default=399, help="wild-bootstrap replications per model")
     ap.add_argument("--seed", type=int, default=12345)
