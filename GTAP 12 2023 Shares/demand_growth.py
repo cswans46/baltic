@@ -106,7 +106,8 @@ def summary(s0: pd.DataFrame, G: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({"fd_2022": v0.sum(axis=1), "factor": v1.sum(axis=1) / v0.sum(axis=1).where(v0.sum(axis=1).abs() > 0)})
 
 
-def mixed_growth_matrix(s0: pd.DataFrame, country: str, calibrate: bool = True, verbose: bool = True) -> pd.DataFrame:
+def mixed_growth_matrix(s0: pd.DataFrame, country: str, calibrate: bool = True, verbose: bool = True,
+                        overrides: dict | None = None, fd_elec: dict | None = None) -> pd.DataFrame:
     """
     Mixed closure (GVA for the economy, demand for electricity and heat):
       * every sector outside the electricity block (generating technologies, HEAT, TnD) has its OUTPUT grown by the
@@ -115,9 +116,14 @@ def mixed_growth_matrix(s0: pd.DataFrame, country: str, calibrate: bool = True, 
         block output follows from  (I - A_BB) x_B = A_BX x_X + y_B ;
           calibrate=True : k_e, k_h solved so that total generation grows by the projected consumption factor
                            (Table C1 D_ELEC, intermediate + final use) and HEAT by its Table C1 factor ("all demand");
-          calibrate=False: k_e = D_ELEC, k_h = HEAT factor applied to final demand only (thesis Eq. 68);
+          calibrate=False: k_e = D_ELEC, k_h = HEAT factor applied to final demand only (thesis Eq. 68); the factors can be
+                           replaced by `overrides` {"ELEC": k_e, "HEAT": k_h} (e.g. a final-consumption growth rate of electricity
+                           instead of the aggregate demand growth; --fd_growth_csv with good = ELEC or HEAT).  With calibrate=True,
+                           ELEC replaces D_ELEC as the target for the growth of total electricity use (intermediate + final);
       * final demand of every other good is the residual y_X = x_X - A_XX x_X - A_XB x_B, spread over its FD columns
         in proportion to 2022 (same for its IMP_ row).
+    fd_elec {FD column: factor} (calibrate=False only): the electricity final demand of each FD column grows by its own factor
+    (households, public, other) instead of k_e - used by elec_sector_growth (sector-level electricity projections).
     Returns the per-cell growth matrix for thesis_style_bau(g_fd=...) (use impose_shares=False so x_X stays exact).
     """
     from growth import growth_factor
@@ -130,7 +136,7 @@ def mixed_growth_matrix(s0: pd.DataFrame, country: str, calibrate: bool = True, 
     A = m0.A
     x0 = m0.x0
     y0 = m0.final_demand()
-    g_el = growth_factor("D_ELEC", country)
+    g_el = float((overrides or {}).get("ELEC", growth_factor("D_ELEC", country)))       # CSV good ELEC replaces Table C1 D_ELEC
     g_h = growth_factor("HEAT", country) if "HEAT" in sec else 1.0
     techs = [t for t in S.generation_techs(s0)]
     gc = g_col.reindex(sec).fillna(1.0)
@@ -143,10 +149,22 @@ def mixed_growth_matrix(s0: pd.DataFrame, country: str, calibrate: bool = True, 
         base = Abx @ xX.to_numpy()
         Linv = np.linalg.inv(np.eye(len(block)) - Abb)
 
+        def kfac(b_, ke, kh):
+            if b_ == "HEAT":
+                return kh
+            if b_ in core:
+                if fd_elec:                      # effective factor of the technology's final demand over its FD columns
+                    row = s0.loc[f"DOM_{b_}", fd_cols].astype(float)
+                    return float((row * pd.Series({c: fd_elec.get(c, 1.0) for c in fd_cols})).sum() / row.sum()) if abs(row.sum()) > 0 else ke
+                return ke
+            return gc[b_]
+
         def solve(ke, kh):
-            yb = pd.Series({b_: y0[b_] * (kh if b_ == "HEAT" else ke if b_ in core else gc[b_]) for b_ in block})
+            yb = pd.Series({b_: y0[b_] * kfac(b_, ke, kh) for b_ in block})
             return pd.Series(Linv @ (base + yb.to_numpy()), index=block)
 
+        if fd_elec and calibrate:
+            raise ValueError("fd_elec needs calibrate=False")
         if calibrate:
             tgt = np.array([g_el * x0[techs].sum(), g_h * x0["HEAT"] if "HEAT" in block else 0.0])
             f = lambda ke, kh: np.array([solve(ke, kh)[techs].sum(), solve(ke, kh)["HEAT"] if "HEAT" in block else 0.0])
@@ -157,7 +175,7 @@ def mixed_growth_matrix(s0: pd.DataFrame, country: str, calibrate: bool = True, 
             else:
                 ke, kh = np.linalg.solve(M, tgt - f11) + 1.0
         else:
-            ke, kh = g_el, g_h
+            ke, kh = g_el, float((overrides or {}).get("HEAT", g_h))
         xB = solve(ke, kh)
         yX = xX - A.loc[X, X].to_numpy() @ xX.to_numpy() - A.loc[X, block].to_numpy() @ xB.to_numpy()
         r = pd.Series(1.0, index=X)
@@ -181,6 +199,9 @@ def mixed_growth_matrix(s0: pd.DataFrame, country: str, calibrate: bool = True, 
         for pre in ("DOM_", "IMP_"):
             if f"{pre}{b}" in G.index and (pre == "DOM_" or b in moved):
                 G.loc[f"{pre}{b}", :] = kh if b == "HEAT" else ke if b in core else gc[b]
+                if fd_elec and b in core and pre == "DOM_":
+                    for c_ in fd_cols:
+                        G.loc[f"{pre}{b}", c_] = fd_elec.get(c_, ke)
     sector_rows = [i for i in body if i.startswith(("DOM_", "IMP_")) and i != "IMP_OTHER"]
     free = [i for i in body if i not in sector_rows]
     for f in fd_cols:

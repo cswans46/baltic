@@ -118,11 +118,6 @@ def parse_args(args=None):
              "'vmfb' (by GTAP 12 Power imported purchases of each technology, see disaggregate_electricity).",
     )
     parser.add_argument(
-        "--heat_value_basis", action="store_true",
-        help="Weight the thermal JRC groups by electricity + district-heat value (price ratio of heat_split.PRICES) so that "
-             "the later heat split leaves the JRC electricity shares in the 2022 table (use together with the heat split).",
-    )
-    parser.add_argument(
         "--tech_columns", choices=("gtap", "jrc"), default="gtap",
         help="'gtap' (original): technology columns keep GTAP 12 Power volumes. 'jrc': column OUTPUT of every technology = its JRC "
              "generation share (same shares as the sales rows), GTAP cost structure as seed of a biproportional fit "
@@ -1330,14 +1325,10 @@ def main(args=None):
             country_code,
             raw_levels,
             year=parsed_args.jrc_year,
-            heat_value_ratio=(__import__("heat_split").PRICES[country_code][1] / __import__("heat_split").PRICES[country_code][0]
-                              if parsed_args.heat_value_basis else None),
         )
         if parsed_args.tech_columns == "jrc":
             # electricity-only JRC shares, read by heat_split.py (--jrc_shares_dir) to refit the generating activities after the split
-            plain_shares = (jrc_output_shares if not parsed_args.heat_value_basis else
-                            build_jrc_output_shares(powergen_workbook, country_code, raw_levels, year=parsed_args.jrc_year))
-            plain_shares.rename("output_share").to_csv(output_dir / f"{country_code}_JRC_output_shares.csv", header=True)
+            jrc_output_shares.rename("output_share").to_csv(output_dir / f"{country_code}_JRC_output_shares.csv", header=True)
         if parsed_args.keep_diagnostics:
             output_shares_path = output_dir / f"{country_code}2023_JRC_generation_shares.csv"
             jrc_output_shares.rename("output_share").to_csv(output_shares_path, header=True)

@@ -333,21 +333,11 @@ def build_jrc_output_shares(
     country_code: str,
     raw_gtap_levels: dict,
     year: int = 2023,
-    heat_value_ratio: float | None = None,
 ) -> pd.Series:
     """
     Create 11 GTAP output shares using JRC generation and GTAP pair splits.
-
-    heat_value_ratio = district-heat price / electricity price.  When given, the thermal groups are weighted by their
-    electricity PLUS heat value (GWh electricity + ratio x GWh heat from CHP and heat-only plants).  Use it when the heat
-    split (heat_split.py) follows: that step takes the heat share of every thermal activity's output out again, so
-    the thermal activities must carry their heat revenue first; their electricity-only output then equals the JRC
-    electricity share (without it the heat is removed twice and the thermal share of the 2022 table falls below JRC).
     """
     groups = load_jrc_generation_groups(powergen_workbook, year, country_code)
-    if heat_value_ratio is not None:
-        with_heat = load_jrc_generation_groups(powergen_workbook, year, country_code, include_heat=True)
-        groups = groups + float(heat_value_ratio) * (with_heat - groups).clip(lower=0.0)
     group_shares = groups / groups.sum()
     split_values = gtap_output_weights(raw_gtap_levels, country_code)
     return _split_group_shares(group_shares, split_values)

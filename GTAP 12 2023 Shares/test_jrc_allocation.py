@@ -146,19 +146,3 @@ def test_emissions_allocation_assigns_heat_only_to_gdt_and_chp_to_electricity(mo
     )
     assert np.isclose(result["CO2_share"].sum(), 1.0)
     assert np.isclose(result["nonCO2_share"].sum(), 1.0)
-
-
-def test_heat_value_weighting(monkeypatch):
-    import jrc_allocation as ja
-    elec = pd.Series({"coal": 10.0, "gas": 20.0, "oil": 0.0, "other": 10.0, "wind": 30.0, "solar": 10.0, "hydro": 20.0, "nuclear": 0.0})
-    heat = elec * 0.0
-    heat["gas"] = 10.0
-    heat["other"] = 20.0
-    monkeypatch.setattr(ja, "load_jrc_generation_groups",
-                        lambda wb, year, cc, include_heat=False: elec + heat if include_heat else elec)
-    monkeypatch.setattr(ja, "gtap_output_weights", lambda raw, cc: pd.Series({a: 1.0 for a in GTAP_GENERATING_ACTIVITIES}))
-    plain = ja.build_jrc_output_shares(None, "EST", {})
-    heated = ja.build_jrc_output_shares(None, "EST", {}, heat_value_ratio=0.5)
-    assert np.isclose(plain["OtherBL"], 10.0 / 100.0)
-    assert np.isclose(heated["OtherBL"], 20.0 / 115.0)          # 10 + 0.5 x 20 of 100 + 0.5 x 30
-    assert np.isclose(heated.sum(), 1.0)

@@ -114,6 +114,44 @@ def emissions(tables_dir, country, key, row="GHG", unit="t"):
     return blocks, top, (E1.sum() / E0.sum() - 1) * 100, (cf.sum() / E0.sum() - 1) * 100, (x1.sum() / x0.sum() - 1) * 100
 
 
+def emission_channels(tables_dir, country, key, row="GHG", unit="t"):
+    """Where the RES-E emission cut comes from: the NECP generation mix is imposed on one group of buyers at a time
+    (households/government/investment, exports, intermediate purchases of sectors) and on all of them (the generation basis)."""
+    f1 = _pick(tables_dir, f"{country}*disaggregated_2030BAU.csv", key); g1 = _pick(tables_dir, f"{country}*emissions_2030BAU.csv", key)
+    if not (f1 and g1):
+        return None
+    bau = pd.read_csv(f1[0], index_col=0)
+    scale = {"t": 1e-6, "kt": 1e-3, "Mt": 1.0}[unit]
+    e = RS._emission_intensity(g1[0], bau, row)
+    techs = S.generation_techs(bau); rows = [f"DOM_{t}" for t in techs]
+    _, ind, fd = S.table_layout(bau)
+    target = S.generation_group_targets(bau, country)
+    full = S.reallocate_generation(bau, target)
+    groups = {"domestic final demand (HH, government, investment)": [c for c in fd if c != "EXPO"],
+              "exports": [c for c in fd if c == "EXPO"],
+              "intermediate purchases of sectors": [c for c in ind]}
+    other = [q for q in techs if S.group_of(q) == "other"]
+
+    def total(tab):
+        m = S.IOModel(tab, e, None)
+        x = m.output(m.final_demand())
+        ex = (e.reindex(m.sectors).fillna(0) * x) * scale
+        return float(ex.sum()), float(ex[m.elec].sum()), x
+    base, base_el, xb = total(bau)
+    out = [("BAU 2030", base, base_el, 0.0, np.nan)]
+    for lab, cols in groups.items():
+        t = bau.copy(); cols = [c for c in cols if c in bau.columns]
+        t.loc[rows, cols] = full.loc[rows, cols]
+        tot, el, x = total(t)
+        out.append((f"mix imposed on: {lab}", tot, el, (tot / base - 1) * 100, float(x[other].sum() / xb[other].sum() - 1) * 100))
+    tot, el, x = total(full)
+    out.append(("mix imposed on all buyers (generation basis)", tot, el, (tot / base - 1) * 100, float(x[other].sum() / xb[other].sum() - 1) * 100))
+    df = pd.DataFrame(out, columns=["case", "total_Mt", "generation_Mt", "total_vs_BAU_%", "thermal_output_vs_BAU_%"])
+    share = {lab: float(bau.loc[rows, [c for c in cols if c in bau.columns]].to_numpy(float).sum()) for lab, cols in groups.items()}
+    tot_g = sum(share.values())
+    return df, {k: 100 * v / tot_g for k, v in share.items()}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--tables_dir", required=True)
@@ -149,6 +187,13 @@ def main(argv=None):
             print("\n-- emissions by block (Mt CO2e)"); print(blocks.round(3).to_string())
             print(f"   BAU vs 2022: model {g_model:+.1f} %; with 2022 intensities {g_cf:+.1f} %; total output growth {g_out:+.1f} %")
             print("   largest emitters:"); print(top.round(2).to_string())
+        ch = emission_channels(a.tables_dir, c, a.key, unit=a.emission_unit)
+        if ch:
+            df, sh = ch
+            df.to_csv(os.path.join(a.out, f"{c}_diag_emission_channels.csv"), index=False)
+            print("\n-- RES-E emissions: NECP generation mix imposed on one group of electricity buyers at a time (2030 BAU intensities)")
+            print(df.round(2).to_string(index=False))
+            print("   share of BAU electricity purchases by buyer group (%): " + ", ".join(f"{k} {v:.1f}" for k, v in sh.items()))
     return 0
 
 

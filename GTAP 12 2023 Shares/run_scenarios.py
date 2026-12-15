@@ -107,7 +107,10 @@ def main():
                          "cell grows by its own demand aggregate (private/public consumption, investment, exports; EC forecast, see demand_growth.py) "
                          "and electricity by the projected consumption factor. 'mixed': Table C1 GVA grows the OUTPUT of every sector outside the electricity "
                          "block; electricity and heat are demand driven (see --elec_calibrate). Needs --thesis_bau")
-    ap.add_argument("--fd_growth_csv", help="optional CSV country,good,factor overriding the demand growth of single goods (--fd_growth demand)")
+    ap.add_argument("--elec_sector_csv", help="with --fd_growth mixed (no --elec_calibrate): CSV country,group,growth_2022_2030 with the projected growth of final energy by "
+                    "group (EII, OTHER_IND, SERVICES, TRANSPORT, HOUSEHOLDS) and of total final electricity (TOTAL); electricity use of every buyer group then follows "
+                    "its own rate (elec_sector_growth.py, SOURCES_electricity_demand.md)")
+    ap.add_argument("--fd_growth_csv", help="optional CSV country,good,factor overriding the demand growth of single goods (--fd_growth demand); with --fd_growth mixed and no --elec_calibrate, good ELEC / HEAT replaces the electricity / heat final-demand growth")
     ap.add_argument("--elec_calibrate", action="store_true",
                     help="with --fd_growth demand: scale electricity final demand so that total electricity output (intermediate + final) grows by "
                          "the projected consumption factor (thesis Eq. 68 applies the factor to final demand only)")
@@ -156,8 +159,17 @@ def main():
             from thesis_bau import thesis_style_bau
             if a.fd_growth == "mixed":
                 import demand_growth as DG
-                G = DG.mixed_growth_matrix(s0, c, calibrate=a.elec_calibrate)
-                bau = thesis_style_bau(s0, c, "keep", impose_shares=False, g_fd=G)
+                if a.elec_sector_csv:
+                    import elec_sector_growth as ESG
+                    if a.elec_calibrate:
+                        raise SystemExit("--elec_sector_csv replaces --elec_calibrate (the national total is built into the group rates)")
+                    s_bau, fdf, grp = ESG.sector_electricity_table(s0, c, a.elec_sector_csv)
+                    grp.to_csv(os.path.join(a.out, f"{c}_elec_sector_growth.csv"))
+                    G = DG.mixed_growth_matrix(s_bau, c, calibrate=False, overrides=DG.load_overrides(a.fd_growth_csv, c), fd_elec=fdf)
+                    bau = thesis_style_bau(s_bau, c, "keep", impose_shares=False, g_fd=G)
+                else:
+                    G = DG.mixed_growth_matrix(s0, c, calibrate=a.elec_calibrate, overrides=DG.load_overrides(a.fd_growth_csv, c))
+                    bau = thesis_style_bau(s0, c, "keep", impose_shares=False, g_fd=G)
             elif a.fd_growth == "demand":
                 import demand_growth as DG
                 from growth import growth_factor
@@ -195,7 +207,7 @@ def main():
                        "thesis_cost_structure": a.thesis_cost_structure, "thesis_bau": a.thesis_bau,
                        "common_column": a.common_column, "balance_techs": a.balance_techs, "tnd_mode": a.tnd_mode,
                        "necp_basis": S.NECP_BASIS, "fd_growth": a.fd_growth,
-                       "elec_calibrate": a.elec_calibrate, "fd_growth_csv": a.fd_growth_csv}
+                       "elec_calibrate": a.elec_calibrate, "fd_growth_csv": a.fd_growth_csv, "elec_sector_csv": a.elec_sector_csv}
         emp = None
         if a.tim:
             import employment as EM

@@ -71,6 +71,24 @@ if /i "%VARIANT%"=="mixedgva" set RUN_OPTS=--balance_techs --necp_basis generati
 if /i "%VARIANT%"=="mixedgva" set BALTIC_NECP_BASIS=generation
 if /i "%VARIANT%"=="mixedfd" set RUN_OPTS=--balance_techs --necp_basis generation --thesis_bau keep --fd_growth mixed
 if /i "%VARIANT%"=="mixedfd" set BALTIC_NECP_BASIS=generation
+REM  mixedfd: electricity (and heat) growth rate applied to FINAL DEMAND only, i.e. total generation grows less than the consumption projection because
+REM  industry's electricity use follows its own GVA growth.  To use a specific final-consumption growth rate instead of D_ELEC, put it in a CSV
+REM  (country,good,factor with good = ELEC and optionally HEAT) and  set FD_CSV=<path>  before calling run.bat.
+REM  With mixedgva the same CSV replaces D_ELEC as the growth target of TOTAL electricity use (intermediate + final), e.g. REF2020 final electricity consumption.
+REM  mixedsec: electricity use of every buyer group (EII, other industry, services, transport, households, public) follows its own projected rate
+REM  (elec_sector_growth.py).  Needs  set SEC_CSV=<path to elec_sector_growth_ref2020.csv>  before calling run.bat.
+if /i "%VARIANT%"=="mixedsec" set RUN_OPTS=--balance_techs --necp_basis generation --thesis_bau keep --fd_growth mixed
+if /i "%VARIANT%"=="mixedsec" set BALTIC_NECP_BASIS=generation
+if /i "%VARIANT%"=="mixedsec" if "%SEC_CSV%"=="" echo mixedsec needs SEC_CSV to be set & exit /b 1
+if /i "%VARIANT%"=="mixedsec" set RUN_OPTS=%RUN_OPTS% --elec_sector_csv "%SEC_CSV%"
+REM  mixedsecdem: same BAU as mixedsec, but the NECP mix is imposed on final demand for electricity only (thesis basis; intermediate purchases keep the
+REM  2022 supplier mix, exports excluded as in scenarios.py).  Also needs SEC_CSV.
+if /i "%VARIANT%"=="mixedsecdem" set RUN_OPTS=--balance_techs --necp_basis demand --thesis_bau keep --fd_growth mixed
+if /i "%VARIANT%"=="mixedsecdem" set BALTIC_NECP_BASIS=demand
+if /i "%VARIANT%"=="mixedsecdem" if "%SEC_CSV%"=="" echo mixedsecdem needs SEC_CSV to be set & exit /b 1
+if /i "%VARIANT%"=="mixedsecdem" set RUN_OPTS=%RUN_OPTS% --elec_sector_csv "%SEC_CSV%"
+if not "%FD_CSV%"=="" if /i "%VARIANT%"=="mixedfd" set RUN_OPTS=%RUN_OPTS% --fd_growth_csv "%FD_CSV%"
+if not "%FD_CSV%"=="" if /i "%VARIANT%"=="mixedgva" set RUN_OPTS=%RUN_OPTS% --fd_growth_csv "%FD_CSV%"
 if not "%VARIANT%"=="" set RESULTS=%RESULTS%_%VARIANT%
 if not "%VARIANT%"=="" set VALDIR=%VALDIR%_%VARIANT%
 if not "%VARIANT%"=="" set TDIR=%RESULTS%\tables
