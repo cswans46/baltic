@@ -31,6 +31,11 @@ set PWT_XLSX=%DATA%\pwt110.xlsx
 REM  OECD Trade in Employment 2025 (CSV from data-explorer.oecd.org, see employment.py); optional, employment is skipped if missing
 set TIM_FILE=%DATA%\tim
 set RESULTS=scenario_results
+REM  Sector electricity growth file (with the EXPORTS rows).  The export projection (forecast_electricity_trade.py) is run in the scenarios stage and writes
+REM  its result into the EXPORTS rows of this file for the mixedsec / mixedsecdem variants.  set SKIP_TRADE_FORECAST=1 to keep the rows as they are;
+REM  set EXPORT_B=<n> to change the number of wild-bootstrap replications per model (default 399).  The IEA file is searched in "Trilemma metrics data\1. Energy security".
+if "%SEC_CSV%"=="" set SEC_CSV=elec_sector_growth_ref2020_exports.csv
+if "%EXPORT_B%"=="" set EXPORT_B=399
 REM  adequacy: unserved-energy share per country from published shortfalls (adequacy_inputs.py; --case baseline|stress|severe)
 set ADEQUACY_CASE=baseline
 REM  Table variant to analyse when several exist in Disaggregated IO (substring of the file name, e.g. eia or gtap_full); empty = first match
@@ -128,6 +133,12 @@ if /i "%STOP%"=="build" goto end
 
 :scenarios
 @ECHO ======= Stage 3: scenarios =======
+set DO_TRADE=0
+if /i "%VARIANT%"=="mixedsec" set DO_TRADE=1
+if /i "%VARIANT%"=="mixedsecdem" set DO_TRADE=1
+if "%SKIP_TRADE_FORECAST%"=="1" set DO_TRADE=0
+if "%DO_TRADE%"=="1" @ECHO ======= Running forecast_electricity_trade.py (gross electricity exports 2030: seasonally adjusted ARIMA/ETS, HC3 wild bootstrap) ============
+if "%DO_TRADE%"=="1" call python forecast_electricity_trade.py --B %EXPORT_B% --update_csv "%SEC_CSV%"
 @ECHO ======= Running run_price_projection.py (ARIMA + wild bootstrap, 2030 price) ============
 call python run_price_projection.py --hicp "%HICP_XLSX%" --nrg "%NRG_XLSX%" --B 999 --out "%DATA%\price_projection_2030.json"
 @ECHO ======= Running adequacy_inputs.py ============

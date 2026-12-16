@@ -375,6 +375,31 @@ def forecast_year(y: pd.Series, models: list, year: int, B: int, rng, start: str
     return np.concatenate(tot)
 
 
+def update_sector_csv(path: str, res: list, year: int) -> None:
+    """Write the export projections into the `EXPORTS` rows of the sector-growth CSV (elec_sector_growth.load_export_factor reads them).
+    growth_2022_2030 = pooled median of the year total / 2022; value_2030_ktoe column holds the forecast GWh; growth_2025_2030 is
+    recomputed from the existing value_2025 column when the row already has one (2025 annualised GWh)."""
+    import os
+    d = pd.read_csv(path) if os.path.isfile(path) else pd.DataFrame(columns=["country", "group", "growth_2022_2030"])
+    for r in res:
+        if r["flow"] != "exports":
+            continue
+        m = (d["country"] == r["country"]) & (d["group"] == "EXPORTS")
+        row = {"country": r["country"], "group": "EXPORTS", "growth_2022_2030": r["ratio_to_2022"],
+               "ref2020_sheet": "IEA Monthly Electricity Statistics + forecast_electricity_trade.py", "ref2020_row": "Total Exports",
+               "value_2030_ktoe": float(r["forecast_GWh"])}
+        if m.any():
+            old = d.loc[m].iloc[0]
+            v25 = pd.to_numeric(old.get("value_2025_ktoe"), errors="coerce")
+            row["value_2025_ktoe"] = old.get("value_2025_ktoe")
+            if pd.notna(v25) and v25 > 0:
+                row["growth_2025_2030"] = round(float(r["forecast_GWh"]) / float(v25), 4)
+            d = d.loc[~m]
+        d = pd.concat([d, pd.DataFrame([row])], ignore_index=True)
+    d.to_csv(path, index=False)
+    print(f"EXPORTS rows written to {path}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--iea", default=None, help="IEA Monthly Electricity Statistics CSV; default: searched in <cwd>/Trilemma metrics data/1. Energy security")
@@ -383,6 +408,7 @@ def main():
     ap.add_argument("--diag", default=__import__("os").path.join(HERE, "elec_trade_forecast_diagnostics.csv"))
     ap.add_argument("--year", type=int, default=2030)
     ap.add_argument("--B", type=int, default=399, help="wild-bootstrap replications per model")
+    ap.add_argument("--update_csv", default=None, help="sector-growth CSV whose EXPORTS rows are (re)written with the 2030/2022 export ratios")
     ap.add_argument("--seed", type=int, default=12345)
     a = ap.parse_args()
     rng = np.random.default_rng(a.seed)
@@ -415,6 +441,8 @@ def main():
                         backtest_rmse_best=round(float(score.iloc[0]), 3)))
         print(res[-1], flush=True)
     pd.DataFrame(res).to_csv(a.out, index=False)
+    if a.update_csv:
+        update_sector_csv(a.update_csv, res, a.year)
     pd.DataFrame(diag).to_csv(a.diag, index=False)
     pd.DataFrame(tests).to_csv(a.diag.replace(".csv", "_tests.csv"), index=False)
     print(pd.DataFrame(tests).T.to_string())
