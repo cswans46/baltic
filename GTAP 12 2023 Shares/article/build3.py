@@ -248,6 +248,20 @@ D = D[:i] + (
  r"\end{itemize}" "\n")
 D = D.replace(r"$p,q\le3$", r"$p,q\le2$").replace("(default 0.35;", "(country-specific, $1-$labour share, in the revised analysis; 0.35 default;")
 
+# ------------------------------------------------------------------ forecasting text (exports; price model) into Appendix D
+_fm = open(W + "/forecasting_methods_section.tex", encoding="utf8").read()
+_fm_body, _fm_bib = _fm.split("% ---------------------------------------------------------------- bibliography entries")[0], _fm.split("% ---------------------------------------------------------------- bibliography entries")[1]
+_fm_body = re.sub(r"^%.*\n", "", _fm_body, flags=re.M)
+_j = _fm_body.index(r"\paragraph{Own price projection")
+_exp_sub, _price_par = _fm_body[:_j], _fm_body[_j:].replace(" (replaces the ``Own projection'' and ``Wild bootstrap'' paragraphs)", "")
+_exp_sub = _exp_sub.replace(r"\subsection{Projection of electricity exports", r"\subsection{Projection of electricity exports", 1)
+if r"\paragraph{Own projection.}" in D and r"\paragraph{SD bands.}" in D:
+    _a, _b = D.index(r"\paragraph{Own projection.}"), D.index(r"\paragraph{SD bands.}")
+    D = D[:_a] + _price_par + "\n" + D[_b:]
+_k = D.index(r"\subsection{Capital stock")
+D = D[:_k] + _exp_sub + "\n" + D[_k:]
+FM_BIB = _fm_bib
+
 # ------------------------------------------------------------------ Appendix E
 cmp_ = snip("tab_compare")
 E = r"\section{Comparison of the revised results with the thesis}\label{app:E}" + "\n"
@@ -392,6 +406,10 @@ for k_, (sh_, yr_, tx_) in extra.items():
         bib += "\\bibitem[%s(%s)%s]{%s} %s\n" % (sh_, yr_, sh_, k_, tx_)
 keys_cited = set(re.findall(r"\\cite[pt]?\*?(?:\[[^\]]*\])*\{([^}]*)\}", INTRO + LIT + METH + DATA + SCEN + R + P + RE + SY + CONCL + AP + D + E))
 keys_cited = {k.strip() for g in keys_cited for k in g.split(",")}
+for line in FM_BIB.strip().split("\n"):
+    m = re.match(r"\\bibitem\[[^\]]*\]\{([^}]*)\}", line)
+    if m and m.group(1) not in used:
+        used[m.group(1)] = 1; bib += line + "\n"
 Dbib = open(W + "/inputs/methodology_appendix_scenarios.tex", encoding="utf8").read().split(r"\begin{thebibliography}{99}")[1].split(r"\end{thebibliography}")[0]
 for line in Dbib.strip().split("\n"):
     m = re.match(r"\\bibitem\[[^\]]*\]\{([^}]*)\}", line)
@@ -404,6 +422,12 @@ missing = [k for k in keys_cited if k not in used]
 print("missing keys:", missing, file=sys.stderr)
 print("keys:", [k for k in used if k.startswith(("Kamid","Llop","Putk","Chep","Feen"))], file=sys.stderr)
 BIB = "\\section*{References}\n\\begin{thebibliography}{999}\n\\setlength{\\itemsep}{0pt}\\small\n" + bib + "\\end{thebibliography}\n"
+
+E += (r"\section{Sensitivity cases: formal comparison}\label{app:F}" + "\n"
+      r"Each column of Table~\ref{tab:cases} is a complete re-run of the scenario model (\texttt{run\_cases.py}) on the same tables; only the stated assumption differs. "
+      r"The cases are: (i)~exports at the median of the forecast (central); (ii)~and (iii)~exports at its 10th and 90th percentiles; (iv)~exports growing like national final electricity consumption (REF2020, group TOTAL); (v)~like exports of goods and services (EC Autumn 2025); (vi)~kept at their 2022 level; (vii)~final demand and exports grown at the thesis rates (Eq.~67--71, Table~4 baseline shares, no sector-level electricity growth); (viii)~the NECP generation mix imposed on all buyers (generation basis) instead of on demand; (ix)~equal intermediate input shares for all generating technologies (thesis Eq.~17--18). "
+      r"Remaining uncertainty that is not varied here and is documented in the text: the S4 reduction of electricity import coefficients (Estonia 20\% in Table~C4 against 40\% in the thesis text), the base of the RES-E+ transfer (Section~\ref{sec:base}; thesis Table~C3), the D35 split between generating activities, T\&D and gas/steam (Appendix~E), the treatment of imports in the baseline (residual against fixed at 2022), the treatment of T\&D, and the allocation of heat and CHP in the JRC data." + "\n")
+E += snip("tab_cases")
 
 DOC = PRE + INTRO + LIT + METH + DATA + SCEN + R + P + RE + SY + BIB.replace("\\section*{References}", "\\section*{References}") 
 DOC = PRE + INTRO + LIT + METH + DATA + SCEN + R + P + RE + SY + CONCL + AP + D + E + BIB + "\n\\end{document}\n"

@@ -16,6 +16,7 @@ import numpy as np, pandas as pd
 import electricity_price_model as E
 from eurostat_loader import load_eurostat_xlsx, household_series, load_hicp_xlsx, find_file, find_files
 
+PCTS = (5, 10, 25, 50, 75, 90, 95)             # bootstrap percentiles of the 2030 price carried to the scenario runner
 GEO = ["EE", "LV", "LT"]; CC = {"EE": "EST", "LV": "LVA", "LT": "LTU"}
 THESIS_T2030 = {"EE": 0.2746, "LV": 0.2733, "LT": 0.2544}
 
@@ -67,7 +68,8 @@ def run(args):
             res[f"semi_{tag}"] = {"mean": r["annual_point"], "boot_mean": r["annual_boot_mean"], "sd": r["annual_boot_sd"],
                                   "sd_pct": r["annual_boot_sd"] / r["annual_point"] * 100, "order": [r["fit"].p, r["fit"].d, r["fit"].q],
                                   "nobs": len(s), "sd_analytic_log_innovation_only": r["annual_analytic_se_log"],
-                                  "pctl_5_95": [float(np.percentile(r["ann_paths"], 5)), float(np.percentile(r["ann_paths"], 95))]}
+                                  "pctl_5_95": [float(np.percentile(r["ann_paths"], 5)), float(np.percentile(r["ann_paths"], 95))],
+                                  "pct": {f"p{q:02d}": float(np.percentile(r["ann_paths"], q)) for q in PCTS}}
             hs = hicp[g] if upto is None else hicp[g][hicp[g].index.year <= upto]
             rh = E.project_to_year(hs, args.year, B=args.B, kind=args.kind, seed=12, max_p=2, max_q=2,
                                    X=crisis_dummy(hs.index), Xf=np.zeros(((args.year - hs.index[-1].year) * 12 + 12 - hs.index[-1].month, 1)))
@@ -77,7 +79,8 @@ def run(args):
             res[f"hicp_{tag}"] = {"mean": rh["annual_point"] * sc, "boot_mean": rh["annual_boot_mean"] * sc,
                                   "sd": rh["annual_boot_sd"] * sc, "sd_pct": rh["annual_boot_sd"] / rh["annual_point"] * 100,
                                   "order": [rh["fit"].p, rh["fit"].d, rh["fit"].q], "nobs": len(hs),
-                                  "pctl_5_95": [float(np.percentile(rh["ann_paths"], 5) * sc), float(np.percentile(rh["ann_paths"], 95) * sc)]}
+                                  "pctl_5_95": [float(np.percentile(rh["ann_paths"], 5) * sc), float(np.percentile(rh["ann_paths"], 95) * sc)],
+                                  "pct": {f"p{q:02d}": float(np.percentile(rh["ann_paths"], q) * sc) for q in PCTS}}
             rh["order_table"].to_csv(args.out.replace(".json", f"_{g}_hicp_{tag}_orders.csv"), index=False)
         # series used downstream
         res["selected"] = res["semi_current"] if args.primary == "semi" else res["hicp_current"]
@@ -85,7 +88,7 @@ def run(args):
         print(g, json.dumps({k: (v if not isinstance(v, dict) else {kk: (round(vv, 4) if isinstance(vv, float) else vv) for kk, vv in v.items()}) for k, v in res.items()}, default=float)[:900])
     json.dump(out, open(args.out, "w"), indent=1, default=float)
     # the scenario runner reads {EST: {mean, sd}}
-    json.dump({c: {"mean": out[c]["selected"]["mean"], "sd": out[c]["selected"]["sd"]} for c in CC.values()},
+    json.dump({c: {"mean": out[c]["selected"]["mean"], "sd": out[c]["selected"]["sd"], "pct": out[c]["selected"].get("pct")} for c in CC.values()},
               open(args.out.replace(".json", "_for_scenarios.json"), "w"), indent=1)
     json.dump({c: {"mean": out[c]["semi_vintage"]["mean"], "sd": out[c]["semi_vintage"]["sd"]} for c in CC.values()},
               open(args.out.replace(".json", "_vintage_for_scenarios.json"), "w"), indent=1)

@@ -387,7 +387,8 @@ def update_sector_csv(path: str, res: list, year: int) -> None:
         m = (d["country"] == r["country"]) & (d["group"] == "EXPORTS")
         row = {"country": r["country"], "group": "EXPORTS", "growth_2022_2030": r["ratio_to_2022"],
                "ref2020_sheet": "IEA Monthly Electricity Statistics + forecast_electricity_trade.py", "ref2020_row": "Total Exports",
-               "value_2030_ktoe": float(r["forecast_GWh"])}
+               "value_2030_ktoe": float(r["forecast_GWh"]),
+               "growth_p10": r["ratio_p10"], "growth_p90": r["ratio_p90"]}
         if m.any():
             old = d.loc[m].iloc[0]
             v25 = pd.to_numeric(old.get("value_2025_ktoe"), errors="coerce")

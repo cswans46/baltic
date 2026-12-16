@@ -223,6 +223,8 @@ R += ("Figure~\\ref{fig:emb} decomposes the embodied imports by supplying sector
 R += fig("fig_embodied", "Top sectors contributing to embodied imports (\\% of total embodied imports), BAU and RES-E.", "fig:emb", "1.0")
 
 # ------------------------------------------------------------------------------------------------ Prices
+R += snip("sec_uncertainty")
+
 P = r"\section{Electricity prices, household affordability and price sensitivity}\label{sec:price}" + "\n"
 P += (r"This section reports the energy equity dimension. Section~\ref{sec:p1} presents the four tariff scenarios of the thesis (P1--P4) with the household price index, its direct and indirect components, the most affected sectors and the monetary burden. "
       r"Section~\ref{sec:p2} adds the empirical price sensitivity, which replaces the assumed tariff shocks with the dispersion of the projected 2030 electricity price, and Section~\ref{sec:p3} compares the monetary burden under the different tariff bases." + "\n")

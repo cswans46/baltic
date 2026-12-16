@@ -27,7 +27,7 @@ Method (all steps are assumptions that can be replaced):
   3. G_g  = u * e_g           growth of the group's electricity use 2022 -> 2030.
   4. buyer sector j in group g: electricity coefficient is scaled by kappa_j = G_g / g_j (g_j = output growth of j), so that
             use_j(2030) = use_j(2022) * G_g.  The extra (or lower) electricity cost is absorbed by value added (output unchanged).
-  5. exports: grow like exports of goods and services (demand_growth.component_factors, EC Autumn 2025 forecast: EST 1.013, LVA 1.037, LTU 1.153)
+  5. exports (case --export_case; default csv): grow like exports of goods and services (demand_growth.component_factors, EC Autumn 2025 forecast: EST 1.013, LVA 1.037, LTU 1.153)
             unless the CSV has a group EXPORTS (gross electricity exports 2030/2022).  Imports are not set: they follow from the fixed import coefficients.
   6. households' and public final demand for electricity grow by G_HOUSEHOLDS and G_SERVICES.
 """
@@ -71,11 +71,25 @@ def load_inputs(path: str, country: str) -> tuple[dict, float]:
     return {g: float(d[g]) for g in GROUPS}, float(d["TOTAL"])
 
 
-def load_export_factor(path: str, country: str):
-    """Optional row `EXPORTS` (growth_2022_2030 of gross electricity exports, ratio 2030/2022); None if absent."""
+def load_export_factor(path: str, country: str, col: str = "growth_2022_2030"):
+    """Optional row `EXPORTS` (growth_2022_2030 of gross electricity exports, ratio 2030/2022); None if absent.
+    col = 'growth_p10' / 'growth_p90' gives the lower / upper end of the forecast interval (written by forecast_electricity_trade.py)."""
     d = pd.read_csv(path)
     d = d[(d["country"].str.upper() == country) & (d["group"] == "EXPORTS")]
-    return float(d["growth_2022_2030"].iloc[0]) if len(d) else None
+    if not len(d) or col not in d.columns or pd.isna(d[col].iloc[0]):
+        return None
+    return float(d[col].iloc[0])
+
+
+EXPORT_CASES = {
+    "csv": "median of the export forecast (EXPORTS row; EC growth if the row is absent)",
+    "est": "median of the export forecast",
+    "est_lo": "lower end (10th percentile) of the export forecast",
+    "est_hi": "upper end (90th percentile) of the export forecast",
+    "ec": "exports grow like exports of goods and services (EC Autumn 2025)",
+    "natfd": "exports grow like national final electricity consumption (REF2020 group TOTAL)",
+    "flat": "exports kept at their 2022 level",
+}
 
 
 def elec_rows(s0: pd.DataFrame) -> list:
@@ -108,7 +122,7 @@ def sector_electricity_growth(s0: pd.DataFrame, country: str, path: str) -> pd.D
     return out
 
 
-def sector_electricity_table(s0: pd.DataFrame, country: str, path: str, verbose: bool = True):
+def sector_electricity_table(s0: pd.DataFrame, country: str, path: str, verbose: bool = True, export_case: str = "csv"):
     """2022 table whose electricity coefficients are those of 2030 (kappa_j), plus the FD column factors.
     Returns (table, fd_col_factors, group table)."""
     grp = sector_electricity_growth(s0, country, path)
@@ -147,10 +161,25 @@ def sector_electricity_table(s0: pd.DataFrame, country: str, path: str, verbose:
     fdf.update({c: float(G["SERVICES"]) for c in fd if c in PUBLIC_FD})
     if "EXPO" in fd:
         import demand_growth as DG
-        xf = load_export_factor(path, country)             # explicit CSV row EXPORTS wins
+        if export_case not in EXPORT_CASES:
+            raise ValueError(f"export_case must be one of {sorted(EXPORT_CASES)}")
+        xf = None
+        if export_case in ("csv", "est"):
+            xf = load_export_factor(path, country)             # explicit CSV row EXPORTS wins
+        elif export_case == "est_lo":
+            xf = load_export_factor(path, country, "growth_p10")
+        elif export_case == "est_hi":
+            xf = load_export_factor(path, country, "growth_p90")
+        elif export_case == "natfd":
+            xf = float(T)
+        elif export_case == "flat":
+            xf = 1.0
         if xf is None:
+            if export_case in ("est", "est_lo", "est_hi"):
+                raise SystemExit(f"export_case {export_case}: no EXPORTS forecast row (with growth_p10/p90) for {country} in {path}; run forecast_electricity_trade.py --update_csv")
             xf = float(DG.component_factors(country)["exports"])   # default: growth of exports of goods and services (EC Autumn 2025, as for all other goods)
         fdf["EXPO"] = xf
+        t.attrs["export_case"], t.attrs["export_factor"] = export_case, xf
     for c in fd:
         fdf.setdefault(c, T)
     if verbose:

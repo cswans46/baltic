@@ -57,6 +57,22 @@ def price_sd_scenarios(bau: pd.DataFrame, country: str, mean_price: float, sd_pr
     return pd.DataFrame(rows).set_index("k_SD")
 
 
+def price_pct_scenarios(bau: pd.DataFrame, country: str, mean_price: float, pcts: dict,
+                        kwh_hh: float | None = None, hh_energy=None) -> pd.DataFrame:
+    """Bootstrap-percentile bands of the 2030 price (same mechanics as price_sd_scenarios, levels instead of k*sd):
+    delta = p_q / mean - 1 is imposed on every generating technology; dHPI = multiplier * delta."""
+    m = PriceModel(bau)
+    w = m.household_weights("HFCE", hh_energy)
+    rows = []
+    for q, p in pcts.items():
+        delta = float(p) / mean_price - 1.0
+        rr = S.uniform_price_shock(m, w, delta) if abs(delta) > 1e-12 else {"dHPI": 0.0, "direct": 0.0, "indirect": 0.0, "multiplier": np.nan}
+        rows.append({"percentile": q, "price_EUR_kWh": float(p), "delta_%": delta * 100, "dHPI_%": rr["dHPI"] * 100,
+                     "direct_%": rr["direct"] * 100, "indirect_%": rr["indirect"] * 100, "multiplier": rr["multiplier"],
+                     "extra_EUR_per_hh": None if kwh_hh is None else mean_price * delta * kwh_hh})
+    return pd.DataFrame(rows).set_index("percentile")
+
+
 def capital_sensitivity(s0: pd.DataFrame, country: str, kappa: float, alpha: float = 0.35,
                         two_sided: bool = False) -> pd.DataFrame:
     """Final demand grown with capital-constrained factors instead of Table C1 (see capital_stock.py)."""
@@ -110,6 +126,9 @@ def main():
     ap.add_argument("--elec_sector_csv", help="with --fd_growth mixed (no --elec_calibrate): CSV country,group,growth_2022_2030 with the projected growth of final energy by "
                     "group (EII, OTHER_IND, SERVICES, TRANSPORT, HOUSEHOLDS) and of total final electricity (TOTAL); electricity use of every buyer group then follows "
                     "its own rate (elec_sector_growth.py, SOURCES_electricity_demand.md)")
+    ap.add_argument("--export_case", default="csv",
+                    help="with --elec_sector_csv: growth of electricity exports: csv/est (forecast median), est_lo/est_hi (10th/90th percentile of the forecast), "
+                         "ec (EC exports of goods and services), natfd (national final electricity consumption), flat (2022 level)")
     ap.add_argument("--fd_growth_csv", help="optional CSV country,good,factor overriding the demand growth of single goods (--fd_growth demand); with --fd_growth mixed and no --elec_calibrate, good ELEC / HEAT replaces the electricity / heat final-demand growth")
     ap.add_argument("--elec_calibrate", action="store_true",
                     help="with --fd_growth demand: scale electricity final demand so that total electricity output (intermediate + final) grows by "
@@ -163,7 +182,7 @@ def main():
                     import elec_sector_growth as ESG
                     if a.elec_calibrate:
                         raise SystemExit("--elec_sector_csv replaces --elec_calibrate (the national total is built into the group rates)")
-                    s_bau, fdf, grp = ESG.sector_electricity_table(s0, c, a.elec_sector_csv)
+                    s_bau, fdf, grp = ESG.sector_electricity_table(s0, c, a.elec_sector_csv, export_case=a.export_case)
                     grp.to_csv(os.path.join(a.out, f"{c}_elec_sector_growth.csv"))
                     G = DG.mixed_growth_matrix(s_bau, c, calibrate=False, overrides=DG.load_overrides(a.fd_growth_csv, c), fd_elec=fdf)
                     bau = thesis_style_bau(s_bau, c, "keep", impose_shares=False, g_fd=G)
@@ -207,7 +226,8 @@ def main():
                        "thesis_cost_structure": a.thesis_cost_structure, "thesis_bau": a.thesis_bau,
                        "common_column": a.common_column, "balance_techs": a.balance_techs, "tnd_mode": a.tnd_mode,
                        "necp_basis": S.NECP_BASIS, "fd_growth": a.fd_growth,
-                       "elec_calibrate": a.elec_calibrate, "fd_growth_csv": a.fd_growth_csv, "elec_sector_csv": a.elec_sector_csv}
+                       "elec_calibrate": a.elec_calibrate, "fd_growth_csv": a.fd_growth_csv, "elec_sector_csv": a.elec_sector_csv, "export_case": a.export_case,
+                       "export_factor": (s_bau.attrs.get("export_factor") if a.elec_sector_csv and a.fd_growth == "mixed" else None)}
         emp = None
         if a.tim:
             import employment as EM
@@ -238,6 +258,8 @@ def main():
             p = price[c]
             sd = price_sd_scenarios(bau, c, p["mean"], p["sd"], S.TABLE_C6["kWh_hh"][c])
             sd.to_csv(f"{a.out}/{c}_price_sd_bands.csv")
+            if p.get("pct"):
+                price_pct_scenarios(bau, c, p["mean"], p["pct"], S.TABLE_C6["kWh_hh"][c]).to_csv(f"{a.out}/{c}_price_pct_bands.csv")
             S.monetary_block(c, T_bau=p["mean"], dT_pct=dT_gen).to_csv(f"{a.out}/{c}_monetary_block_own_projection.csv")
         if a.pwt:
             from eurostat_loader import load_pwt, find_file
