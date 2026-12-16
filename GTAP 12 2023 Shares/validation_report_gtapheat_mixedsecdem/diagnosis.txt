@@ -78,38 +78,38 @@ P4         0.213    -0.156       0.369
    balance check 2022: x=L*y / table OUTPUT on D35 activities -> {'NuclearBL': nan, 'CoalBL': 1.0, 'GasBL': 1.0, 'WindBL': 1.0, 'HydroBL': 1.0, 'OilBL': 1.0, 'OtherBL': 1.0, 'GasP': nan, 'HydroP': nan, 'OilP': 1.0, 'SolarP': 1.0, 'GDT': 1.0, 'HEAT': 1.0}
    2022: emissions with x=L*y = 13.359 Mt vs table OUTPUT 13.359 Mt
    balance check 2030BAU: x=L*y / table OUTPUT on D35 activities -> {'NuclearBL': nan, 'CoalBL': 1.0, 'GasBL': 1.0, 'WindBL': 1.0, 'HydroBL': 1.0, 'OilBL': 1.0, 'OtherBL': 1.0, 'GasP': nan, 'HydroP': nan, 'OilP': 1.0, 'SolarP': 1.0, 'GDT': 1.0, 'HEAT': 1.0}
-   2030BAU: emissions with x=L*y = 14.997 Mt vs table OUTPUT 14.997 Mt
+   2030BAU: emissions with x=L*y = 14.998 Mt vs table OUTPUT 14.998 Mt
 
 -- emissions by block (Mt CO2e)
                            2022_Mt  2030BAU_Mt  2030_with_2022_intensities_Mt
-electricity generation       6.802       7.932                          7.932
+electricity generation       6.802       7.933                          7.933
 GDT (gas, steam, A/C)        0.000       0.000                          0.000
 HEAT (district heat)         1.018       1.080                          1.080
 GDT + HEAT (thesis basis)    1.018       1.080                          1.080
 all other sectors            5.539       5.985                          5.985
-TOTAL                       13.359      14.997                         14.997
+TOTAL                       13.359      14.998                         14.998
    BAU vs 2022: model +12.3 %; with 2022 intensities +12.3 %; total output growth +6.2 %
    largest emitters:
         2022_Mt  2030BAU_Mt  output_growth_%  intensity_change_%
-CoalBL     6.25        7.29            16.61                 0.0
-A01        1.63        2.05            25.30                -0.0
-HEAT       1.02        1.08             6.14                -0.0
+CoalBL     6.25        7.29            16.62                 0.0
+A01        1.63        2.05            25.30                 0.0
+HEAT       1.02        1.08             6.14                 0.0
 C19        0.82        0.80            -2.60                 0.0
-H49        0.60        0.60            -0.41                -0.0
-GasBL      0.47        0.55            16.61                 0.0
-E          0.40        0.39            -2.14                 0.0
+H49        0.60        0.60            -0.41                 0.0
+GasBL      0.47        0.55            16.62                 0.0
+E          0.40        0.39            -2.14                -0.0
 H50        0.37        0.37            -0.41                 0.0
 H51        0.27        0.27            -0.40                 0.0
 F          0.24        0.21           -10.51                 0.0
 G          0.22        0.27            20.89                -0.0
-C10T12     0.14        0.14            -2.10                 0.0
+C10T12     0.14        0.14            -2.10                -0.0
 
 -- RES-E emissions: NECP generation mix imposed on one group of electricity buyers at a time (2030 BAU intensities)
                                                               case  total_Mt  generation_Mt  total_vs_BAU_%  thermal_output_vs_BAU_%
                                                           BAU 2030     15.00           7.93            0.00                      NaN
 mix imposed on: domestic final demand (HH, government, investment)     13.76           6.69           -8.27                   -15.68
-                                           mix imposed on: exports     14.40           7.33           -3.98                    -7.56
-                 mix imposed on: intermediate purchases of sectors     10.30           3.22          -31.33                   -59.41
+                                           mix imposed on: exports     14.40           7.33           -3.99                    -7.56
+                 mix imposed on: intermediate purchases of sectors     10.30           3.22          -31.33                   -59.40
                       mix imposed on all buyers (generation basis)      8.35           1.27          -44.31                   -84.03
    share of BAU electricity purchases by buyer group (%): domestic final demand (HH, government, investment) 19.8, exports 9.5, intermediate purchases of sectors 70.7
 
@@ -151,8 +151,8 @@ Price model: zero-output sectors ['B06', 'NuclearBL', 'OilBL', 'HydroP'] are hel
 -- household expenditure weights on electricity activities (% of HFCE)
              BAU  RES-E
 GDT        0.006  0.006
-HEAT       0.426  0.426
-TnD        0.805  0.805
+HEAT       0.427  0.427
+TnD        0.806  0.806
 NuclearBL  0.000  0.000
 CoalBL     0.000  0.000
 GasBL      0.436  0.262
@@ -192,40 +192,40 @@ P4         0.113     0.008       0.104
    balance check 2022: x=L*y / table OUTPUT on D35 activities -> {'NuclearBL': nan, 'CoalBL': 1.0, 'GasBL': 1.0, 'WindBL': 1.0, 'HydroBL': 1.0, 'OilBL': nan, 'OtherBL': 1.0, 'GasP': 1.0, 'HydroP': nan, 'OilP': 1.0, 'SolarP': 1.0, 'GDT': 1.0, 'HEAT': 1.0}
    2022: emissions with x=L*y = 9.722 Mt vs table OUTPUT 9.722 Mt
    balance check 2030BAU: x=L*y / table OUTPUT on D35 activities -> {'NuclearBL': nan, 'CoalBL': 1.0, 'GasBL': 1.0, 'WindBL': 1.0, 'HydroBL': 1.0, 'OilBL': nan, 'OtherBL': 1.0, 'GasP': 1.0, 'HydroP': nan, 'OilP': 1.0, 'SolarP': 1.0, 'GDT': 1.0, 'HEAT': 1.0}
-   2030BAU: emissions with x=L*y = 10.160 Mt vs table OUTPUT 10.160 Mt
+   2030BAU: emissions with x=L*y = 10.161 Mt vs table OUTPUT 10.161 Mt
 
 -- emissions by block (Mt CO2e)
                            2022_Mt  2030BAU_Mt  2030_with_2022_intensities_Mt
-electricity generation       0.309       0.354                          0.354
+electricity generation       0.309       0.355                          0.355
 GDT (gas, steam, A/C)        0.000       0.000                          0.000
-HEAT (district heat)         0.807       0.885                          0.885
-GDT + HEAT (thesis basis)    0.807       0.885                          0.885
+HEAT (district heat)         0.807       0.886                          0.886
+GDT + HEAT (thesis basis)    0.807       0.886                          0.886
 all other sectors            8.606       8.920                          8.920
-TOTAL                        9.722      10.160                         10.160
+TOTAL                        9.722      10.161                         10.161
    BAU vs 2022: model +4.5 %; with 2022 intensities +4.5 %; total output growth +11.0 %
    largest emitters:
         2022_Mt  2030BAU_Mt  output_growth_%  intensity_change_%
 A01        2.63        2.52            -4.10                 0.0
 H49        1.82        1.88             3.30                 0.0
 C23        0.84        0.89             5.99                -0.0
-HEAT       0.81        0.89             9.73                 0.0
+HEAT       0.81        0.89             9.79                -0.0
 E          0.58        0.64            10.36                 0.0
 H51        0.55        0.56             3.29                 0.0
 G          0.46        0.54            17.79                -0.0
 A02        0.29        0.28            -4.11                -0.0
-F          0.26        0.31            19.99                -0.0
-GasP       0.20        0.23            14.66                -0.0
+F          0.26        0.31            19.99                 0.0
+GasP       0.20        0.23            14.82                 0.0
 C16        0.15        0.16             6.00                 0.0
 C10T12     0.13        0.14             6.00                 0.0
 
 -- RES-E emissions: NECP generation mix imposed on one group of electricity buyers at a time (2030 BAU intensities)
                                                               case  total_Mt  generation_Mt  total_vs_BAU_%  thermal_output_vs_BAU_%
                                                           BAU 2030     10.16           0.35            0.00                      NaN
-mix imposed on: domestic final demand (HH, government, investment)     10.13           0.33           -0.30                    -6.81
-                                           mix imposed on: exports     10.14           0.34           -0.16                    -3.69
-                 mix imposed on: intermediate purchases of sectors     10.02           0.25           -1.37                   -30.74
+mix imposed on: domestic final demand (HH, government, investment)     10.13           0.33           -0.30                    -6.80
+                                           mix imposed on: exports     10.14           0.34           -0.17                    -3.72
+                 mix imposed on: intermediate purchases of sectors     10.02           0.25           -1.37                   -30.72
                       mix imposed on all buyers (generation basis)      9.97           0.21           -1.83                   -41.03
-   share of BAU electricity purchases by buyer group (%): domestic final demand (HH, government, investment) 16.3, exports 8.8, intermediate purchases of sectors 74.9
+   share of BAU electricity purchases by buyer group (%): domestic final demand (HH, government, investment) 16.2, exports 8.9, intermediate purchases of sectors 74.9
 
 ================ LTU  (LTU2022_gtapheat_baseline_disaggregated_2030BAU.csv)
 
@@ -318,23 +318,23 @@ TOTAL                       20.848      25.135                         25.135
    largest emitters:
         2022_Mt  2030BAU_Mt  output_growth_%  intensity_change_%
 H49        8.48       10.82            27.60                 0.0
-A01        4.07        4.48            10.10                 0.0
+A01        4.07        4.48            10.10                -0.0
 C19        1.57        1.91            21.29                 0.0
 C20        1.51        1.84            21.30                 0.0
 C23        1.21        1.47            21.30                 0.0
-HEAT       1.04        1.20            15.49                -0.0
+HEAT       1.04        1.20            15.49                 0.0
 E          0.80        0.90            12.59                 0.0
 C10T12     0.31        0.38            21.30                 0.0
 G          0.31        0.34            11.10                 0.0
-GasP       0.16        0.16             2.02                 0.0
-OilP       0.15        0.15             2.02                 0.0
-F          0.12        0.17            41.60                -0.0
+GasP       0.16        0.16             2.00                 0.0
+OilP       0.15        0.15             2.00                 0.0
+F          0.12        0.17            41.60                 0.0
 
 -- RES-E emissions: NECP generation mix imposed on one group of electricity buyers at a time (2030 BAU intensities)
                                                               case  total_Mt  generation_Mt  total_vs_BAU_%  thermal_output_vs_BAU_%
                                                           BAU 2030     25.14           0.45            0.00                      NaN
 mix imposed on: domestic final demand (HH, government, investment)     25.03           0.35           -0.42                   -23.19
-                                           mix imposed on: exports     25.12           0.44           -0.05                    -2.61
-                 mix imposed on: intermediate purchases of sectors     24.84           0.16           -1.17                   -64.56
+                                           mix imposed on: exports     25.12           0.44           -0.05                    -2.59
+                 mix imposed on: intermediate purchases of sectors     24.84           0.16           -1.17                   -64.57
                       mix imposed on all buyers (generation basis)     24.72           0.04           -1.64                   -90.30
    share of BAU electricity purchases by buyer group (%): domestic final demand (HH, government, investment) 25.6, exports 2.9, intermediate purchases of sectors 71.5

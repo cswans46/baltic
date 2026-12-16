@@ -102,4 +102,13 @@ w2 = m.household_weights("HFCE", {"electricity": 80.0, "gas_steam": 10.0})
 assert abs(w2.sum() - 1) < 1e-12
 _, s2 = run_price_scenarios(T, "EST", hh_energy={"electricity": 80.0, "gas_steam": 10.0})
 print(s2.round(4))
+# imports pooled with the domestic product (thesis TTL_ rows) pass the electricity shock on through imported electricity-intensive inputs
+mf, mp = PriceModel(T, imports="fixed"), PriceModel(T, imports="pooled")
+assert mf.A.sum() < mp.A.sum() and (mp.A >= mf.A - 1e-15).all()
+shk = tariff_shocks("EST", "P3", mp.techs)
+pf, pp_ = mf.solve(shocks=shk), mp.solve(shocks=shk)
+assert (pp_ >= pf - 1e-12).all() and (pp_ - pf).max() > 0
+assert all(abs(pp_[k] - (1 + d)) < 1e-12 for k, d in shk.items())
+# the column cost still sums to one: nothing is lost or created by pooling
+assert np.allclose(mp.A.sum(axis=0) + mp.imp_coef.to_numpy() + mp.va_tax_coef.to_numpy(), 1.0)
 print("ALL TESTS PASSED")

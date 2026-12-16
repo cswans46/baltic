@@ -7,7 +7,7 @@ Writes into the cases folder:
   cases_long.csv    case, country, metric, value
   cases_wide.csv    one row per country x metric, one column per case
   ranges.csv        central (case est), export interval (est_lo, est_hi), demand-growth range (est, natfd, ec, flat, thesis), structural range
-                    (genbasis, thesiscost) and the price-percentile range of the household price index
+                    (genbasis, thesiscost, pricefixed) and the price-percentile range of the household price index
 Metrics: BAU emissions vs 2022 (%), RES-E / RES-E+ emissions vs BAU (%), BAU output and GDP growth (%), BAU import dependence,
 RES-E import dependence and change vs BAU (%), S4 change vs RES-E (%), dGDP and dOutput of RES-E vs BAU (%), dHPI P1..P4 (%).
 """
@@ -17,7 +17,7 @@ import numpy as np, pandas as pd
 C3 = ["EST", "LVA", "LTU"]
 EXPORT_CI = ("est_lo", "est_hi")
 DEMAND = ("est", "natfd", "ec", "flat", "thesis")
-STRUCT = ("genbasis", "thesiscost")
+STRUCT = ("genbasis", "thesiscost", "pricefixed")
 
 
 def metrics(d: str, c: str) -> dict:

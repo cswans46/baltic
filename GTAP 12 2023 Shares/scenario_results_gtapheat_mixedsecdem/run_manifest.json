@@ -15,7 +15,9 @@
   "fd_growth": "mixed",
   "elec_calibrate": false,
   "fd_growth_csv": null,
-  "elec_sector_csv": "elec_sector_growth_ref2020_exports.csv"
+  "elec_sector_csv": "elec_sector_growth_ref2020_exports.csv",
+  "export_case": "csv",
+  "export_factor": 0.7174
  },
  "LVA": {
   "table_2022": "LVA2022_gtapheat_baseline_disaggregated.csv",
@@ -33,7 +35,9 @@
   "fd_growth": "mixed",
   "elec_calibrate": false,
   "fd_growth_csv": null,
-  "elec_sector_csv": "elec_sector_growth_ref2020_exports.csv"
+  "elec_sector_csv": "elec_sector_growth_ref2020_exports.csv",
+  "export_case": "csv",
+  "export_factor": 1.0851
  },
  "LTU": {
   "table_2022": "LTU2022_gtapheat_baseline_disaggregated.csv",
@@ -51,6 +55,8 @@
   "fd_growth": "mixed",
   "elec_calibrate": false,
   "fd_growth_csv": null,
-  "elec_sector_csv": "elec_sector_growth_ref2020_exports.csv"
+  "elec_sector_csv": "elec_sector_growth_ref2020_exports.csv",
+  "export_case": "csv",
+  "export_factor": 0.6871
  }
 }

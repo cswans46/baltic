@@ -6,16 +6,18 @@ Paper Eq. 7-8 (following Llop, 2020 and Miller & Blair, 2009):
     p = (I - A')^-1 v          baseline p = 1 for every sector
     HPI^s = sum_i w_i p_i^s,   dHPI^s = HPI^s - 1
 
-A is the *domestic* technical-coefficient matrix (DOM_* rows / industry
-columns) and v the per-unit cost of everything else: imported inputs, product
-taxes and value added. Electricity tariff shocks are exogenous prices
+A is the technical-coefficient matrix and v the per-unit cost of everything
+else. By default (imports="pooled", as the thesis' TTL_ rows) A contains domestic
+and imported purchases of each product, imports being priced like the domestic
+product; imports="fixed" restores the legacy treatment (A = domestic rows only,
+imported inputs at price 1 in v together with product taxes and value added). Electricity tariff shocks are exogenous prices
 p_k = 1 + delta_k for the shocked technologies. Prices of the remaining
 (endogenous) sectors n then solve
 
     p_n' = p_n' A_nn + p_x' A_xn + v_n'
   => p_n  = (I - A_nn')^-1 (A_xn' p_x + v_n)
 
-Imported inputs are priced at 1 (optionally shocked), value added and taxes are
+Imported inputs not tied to a product (and all imports when imports="fixed") are priced at 1 (optionally shocked), value added and taxes are
 held at their 2022 per-unit values, so the result is an upper bound (fixed
 technical coefficients, no substitution), as in the paper.
 """
@@ -59,10 +61,21 @@ def tariff_shocks(country_code: str, scenario: str, techs) -> dict:
     return {t: pct.get(TECH_GROUP[t], 0.0) / 100.0 for t in techs if t in TECH_GROUP}
 
 
+# Treatment of imported intermediate inputs (set by run_scenarios.py --price_imports):
+#   "pooled"  imports of product i are priced like domestic product i (A = (DOM + IMP) / x, the thesis' TTL_ rows), so that an
+#             electricity-price shock is passed on through imported inputs as well
+#   "fixed"   imports are priced at 1 (world price; legacy, domestic coefficients only)
+DEFAULT_IMPORTS = "pooled"
+
+
 class PriceModel:
     """Price model built from one balanced disaggregated IO table."""
 
-    def __init__(self, table: pd.DataFrame):
+    def __init__(self, table: pd.DataFrame, imports: str | None = None):
+        imports = imports or DEFAULT_IMPORTS
+        if imports not in ("pooled", "fixed"):
+            raise ValueError("imports must be 'pooled' or 'fixed'")
+        self.imports = imports
         self.table = table
         self.techs, self.industry_cols, self.fd_cols = table_layout(table)
 
@@ -84,6 +97,15 @@ class PriceModel:
         self.A[:, x <= 0] = 0.0
 
         imp_rows = [r for r in table.index if r.startswith("IMP_") and r != "IMP_OTHER"]
+        if imports == "pooled":
+            tied = [f"IMP_{s}" for s in self.sectors if f"IMP_{s}" in table.index]
+            if tied:
+                imp = pd.DataFrame(0.0, index=[f"IMP_{s}" for s in self.sectors], columns=self.sectors)
+                imp.loc[tied] = table.loc[tied, self.sectors].to_numpy(float)
+                add = imp.to_numpy(float) / safe[None, :]
+                add[:, x <= 0] = 0.0
+                self.A = self.A + add
+            imp_rows = [r for r in imp_rows if r not in tied]          # only imports not tied to a sector stay at price 1
         self.imp_coef = pd.Series(
             table.loc[imp_rows, self.sectors].sum(axis=0).to_numpy(float) / safe,
             index=self.sectors,

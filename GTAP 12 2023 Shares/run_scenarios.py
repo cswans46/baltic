@@ -141,6 +141,8 @@ def main():
     ap.add_argument("--balance_techs", action="store_true",
                     help="rescale the sales row of each generating technology (and GDT/TnD) to equal its OUTPUT so that x = (I-A)^-1 y "
                          "reproduces the table (the disaggregated tables are not row-balanced at technology level)")
+    ap.add_argument("--price_imports", choices=["pooled", "fixed"], default="pooled",
+                    help="price model: imports priced like the domestic product (pooled, thesis TTL_ rows; default) or at 1 (fixed, legacy)")
     ap.add_argument("--common_column", action="store_true",
                     help="all generating technologies get the output-weighted average input column (tests the Table 8 sign)")
     ap.add_argument("--emp_coef_dir", help="directory with <C>_employment_coefficients.csv from an earlier --tim run; used when the OECD TiM download is not available "
@@ -148,6 +150,8 @@ def main():
     ap.add_argument("--tim", help="OECD Trade in Employment (TiM 2025) download: employment coefficients as in the thesis (Eq. 66)")
     ap.add_argument("--pwt", help="Penn World Table xlsx: capital stock is projected per country with g_Y taken from the BAU table")
     a = ap.parse_args()
+    import price_model as _PM
+    _PM.DEFAULT_IMPORTS = a.price_imports
     if a.necp_basis:
         S.set_necp_basis(a.necp_basis)
     os.makedirs(a.out, exist_ok=True)
@@ -226,7 +230,7 @@ def main():
                        "thesis_cost_structure": a.thesis_cost_structure, "thesis_bau": a.thesis_bau,
                        "common_column": a.common_column, "balance_techs": a.balance_techs, "tnd_mode": a.tnd_mode,
                        "necp_basis": S.NECP_BASIS, "fd_growth": a.fd_growth,
-                       "elec_calibrate": a.elec_calibrate, "fd_growth_csv": a.fd_growth_csv, "elec_sector_csv": a.elec_sector_csv, "export_case": a.export_case,
+                       "elec_calibrate": a.elec_calibrate, "fd_growth_csv": a.fd_growth_csv, "elec_sector_csv": a.elec_sector_csv, "export_case": a.export_case, "price_imports": a.price_imports,
                        "export_factor": (s_bau.attrs.get("export_factor") if a.elec_sector_csv and a.fd_growth == "mixed" else None)}
         emp = None
         if a.tim:

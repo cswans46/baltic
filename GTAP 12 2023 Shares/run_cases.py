@@ -17,6 +17,7 @@ Cases (all use the demand-basis NECP mix, balanced technologies, mixed growth cl
              thesis consumption factor; Table 4 BAU shares); no sector-level electricity growth
   genbasis   central case, NECP mix imposed on all electricity buyers (generation basis)
   thesiscost central case, every generating technology given the same intermediate share (thesis Eq. 17-18)
+  pricefixed central case, price model with imported inputs at price 1 (legacy; the default prices imports like the domestic product)
 """
 import argparse, os, subprocess, sys, json
 
@@ -32,6 +33,7 @@ CASES = {
     "thesis":    (["--balance_techs", "--thesis_bau", "thesis", "--necp_basis", "demand"], False),
     "genbasis":  (["--necp_basis", "generation", "--export_case", "est"], True),
     "thesiscost": (["--necp_basis", "demand", "--export_case", "est", "--thesis_cost_structure"], True),
+    "pricefixed": (["--necp_basis", "demand", "--export_case", "est", "--price_imports", "fixed"], True),
 }
 
 

@@ -1,0 +1,58 @@
+{
+ "est": [
+  "--necp_basis",
+  "demand",
+  "--export_case",
+  "est"
+ ],
+ "est_lo": [
+  "--necp_basis",
+  "demand",
+  "--export_case",
+  "est_lo"
+ ],
+ "est_hi": [
+  "--necp_basis",
+  "demand",
+  "--export_case",
+  "est_hi"
+ ],
+ "natfd": [
+  "--necp_basis",
+  "demand",
+  "--export_case",
+  "natfd"
+ ],
+ "ec": [
+  "--necp_basis",
+  "demand",
+  "--export_case",
+  "ec"
+ ],
+ "flat": [
+  "--necp_basis",
+  "demand",
+  "--export_case",
+  "flat"
+ ],
+ "thesis": [
+  "--balance_techs",
+  "--thesis_bau",
+  "thesis",
+  "--necp_basis",
+  "demand"
+ ],
+ "genbasis": [
+  "--necp_basis",
+  "generation",
+  "--export_case",
+  "est"
+ ],
+ "thesiscost": [
+  "--necp_basis",
+  "demand",
+  "--export_case",
+  "est",
+  "--thesis_cost_structure"
+ ]
+}
