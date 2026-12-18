@@ -55,26 +55,26 @@ SolarP     0.217  0.385
 -- dHPI with tnd_mode=conventional
           dHPI_%  direct_%  indirect_%
 scenario                              
-P1         1.030     0.476       0.555
-P2         0.260     0.219       0.041
-P3         1.002     0.406       0.595
-P4         0.481    -0.032       0.514
+P1         1.312     0.476       0.836
+P2         0.281     0.219       0.061
+P3         1.304     0.406       0.897
+P4         0.743    -0.032       0.775
 
 -- dHPI with tnd_mode=average
           dHPI_%  direct_%  indirect_%
 scenario                              
-P1         0.980     0.453       0.527
-P2         0.311     0.243       0.068
-P3         0.962     0.388       0.574
-P4         0.340    -0.098       0.437
+P1         1.248     0.453       0.795
+P2         0.345     0.243       0.103
+P3         1.253     0.388       0.865
+P4         0.562    -0.098       0.660
 
 -- dHPI with tnd_mode=endogenous
           dHPI_%  direct_%  indirect_%
 scenario                              
-P1         0.766     0.354       0.412
-P2         0.263     0.221       0.043
-P3         0.740     0.285       0.455
-P4         0.213    -0.156       0.369
+P1         0.978     0.355       0.623
+P2         0.285     0.221       0.064
+P3         0.974     0.287       0.687
+P4         0.404    -0.155       0.559
    balance check 2022: x=L*y / table OUTPUT on D35 activities -> {'NuclearBL': nan, 'CoalBL': 1.0, 'GasBL': 1.0, 'WindBL': 1.0, 'HydroBL': 1.0, 'OilBL': 1.0, 'OtherBL': 1.0, 'GasP': nan, 'HydroP': nan, 'OilP': 1.0, 'SolarP': 1.0, 'GDT': 1.0, 'HEAT': 1.0}
    2022: emissions with x=L*y = 13.359 Mt vs table OUTPUT 13.359 Mt
    balance check 2030BAU: x=L*y / table OUTPUT on D35 activities -> {'NuclearBL': nan, 'CoalBL': 1.0, 'GasBL': 1.0, 'WindBL': 1.0, 'HydroBL': 1.0, 'OilBL': 1.0, 'OtherBL': 1.0, 'GasP': nan, 'HydroP': nan, 'OilP': 1.0, 'SolarP': 1.0, 'GDT': 1.0, 'HEAT': 1.0}
@@ -169,26 +169,26 @@ SolarP     0.049  0.214
 -- dHPI with tnd_mode=conventional
           dHPI_%  direct_%  indirect_%
 scenario                              
-P1         0.390     0.179       0.210
-P2         0.069     0.054       0.015
-P3         0.419     0.194       0.225
-P4         0.282     0.086       0.196
+P1         0.511     0.179       0.332
+P2         0.076     0.054       0.022
+P3         0.548     0.194       0.354
+P4         0.396     0.086       0.310
 
 -- dHPI with tnd_mode=average
           dHPI_%  direct_%  indirect_%
 scenario                              
-P1         0.273     0.125       0.147
-P2         0.080     0.059       0.021
-P3         0.309     0.143       0.166
-P4         0.150     0.025       0.124
+P1         0.365     0.125       0.239
+P2         0.090     0.059       0.031
+P3         0.411     0.143       0.267
+P4         0.230     0.025       0.205
 
 -- dHPI with tnd_mode=endogenous
           dHPI_%  direct_%  indirect_%
 scenario                              
-P1         0.222     0.102       0.120
-P2         0.069     0.054       0.015
-P3         0.252     0.117       0.135
-P4         0.113     0.008       0.104
+P1         0.306     0.104       0.202
+P2         0.077     0.054       0.023
+P3         0.344     0.119       0.225
+P4         0.190     0.010       0.179
    balance check 2022: x=L*y / table OUTPUT on D35 activities -> {'NuclearBL': nan, 'CoalBL': 1.0, 'GasBL': 1.0, 'WindBL': 1.0, 'HydroBL': 1.0, 'OilBL': nan, 'OtherBL': 1.0, 'GasP': 1.0, 'HydroP': nan, 'OilP': 1.0, 'SolarP': 1.0, 'GDT': 1.0, 'HEAT': 1.0}
    2022: emissions with x=L*y = 9.722 Mt vs table OUTPUT 9.722 Mt
    balance check 2030BAU: x=L*y / table OUTPUT on D35 activities -> {'NuclearBL': nan, 'CoalBL': 1.0, 'GasBL': 1.0, 'WindBL': 1.0, 'HydroBL': 1.0, 'OilBL': nan, 'OtherBL': 1.0, 'GasP': 1.0, 'HydroP': nan, 'OilP': 1.0, 'SolarP': 1.0, 'GDT': 1.0, 'HEAT': 1.0}
@@ -281,26 +281,26 @@ SolarP     0.113  0.247
 -- dHPI with tnd_mode=conventional
           dHPI_%  direct_%  indirect_%
 scenario                              
-P1         0.293     0.141       0.152
-P2         0.177     0.115       0.062
-P3         0.398     0.183       0.214
-P4         0.043    -0.046       0.090
+P1         0.601     0.141       0.460
+P2         0.224     0.115       0.109
+P3         0.752     0.183       0.569
+P4         0.304    -0.046       0.351
 
 -- dHPI with tnd_mode=average
           dHPI_%  direct_%  indirect_%
 scenario                              
-P1         0.219     0.105       0.114
-P2         0.224     0.137       0.087
-P3         0.358     0.164       0.194
-P4        -0.090    -0.110       0.021
+P1         0.465     0.105       0.360
+P2         0.310     0.137       0.172
+P3         0.680     0.164       0.515
+P4         0.061    -0.110       0.171
 
 -- dHPI with tnd_mode=endogenous
           dHPI_%  direct_%  indirect_%
 scenario                              
-P1         0.168     0.081       0.087
-P2         0.178     0.115       0.063
-P3         0.273     0.123       0.150
-P4        -0.083    -0.107       0.024
+P1         0.376     0.082       0.294
+P2         0.226     0.115       0.111
+P3         0.530     0.125       0.405
+P4         0.078    -0.106       0.184
    balance check 2022: x=L*y / table OUTPUT on D35 activities -> {'NuclearBL': nan, 'CoalBL': nan, 'GasBL': 1.0, 'WindBL': 1.0, 'HydroBL': 1.0, 'OilBL': nan, 'OtherBL': 1.0, 'GasP': 1.0, 'HydroP': nan, 'OilP': 1.0, 'SolarP': 1.0, 'GDT': 1.0, 'HEAT': 1.0}
    2022: emissions with x=L*y = 20.848 Mt vs table OUTPUT 20.848 Mt
    balance check 2030BAU: x=L*y / table OUTPUT on D35 activities -> {'NuclearBL': nan, 'CoalBL': nan, 'GasBL': 1.0, 'WindBL': 1.0, 'HydroBL': 1.0, 'OilBL': nan, 'OtherBL': 1.0, 'GasP': 1.0, 'HydroP': nan, 'OilP': 1.0, 'SolarP': 1.0, 'GDT': 1.0, 'HEAT': 1.0}

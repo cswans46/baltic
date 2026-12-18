@@ -54,5 +54,13 @@
   "--export_case",
   "est",
   "--thesis_cost_structure"
+ ],
+ "pricefixed": [
+  "--necp_basis",
+  "demand",
+  "--export_case",
+  "est",
+  "--price_imports",
+  "fixed"
  ]
 }

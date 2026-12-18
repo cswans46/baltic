@@ -151,19 +151,32 @@ METH = r"\section{Methodological framework}" + "\n"
 METH += r"\subsection{The basic input-output model}" + "\n"
 METH += prose(209, 211) + "\n" + r"\begin{align}a_{ij}=\frac{z_{ij}}{x_j}\end{align}" + "\n"
 METH += prose(216, 216) + "\n" + r"\begin{align}\mathbf{x}=(\mathbf{I}-\mathbf{A})^{-1}\mathbf{y}\end{align}" + "\n"
-METH += prose(218, 219) + "\n" + prose(221, 223) + "\n"
+_p2 = prose(218, 219) + "\n" + prose(221, 223) + "\n"
+for _a, _c in (("The accounting equation x = Ax + y has the solution:", r"The accounting equation $\mathbf{x}=\mathbf{A}\mathbf{x}+\mathbf{y}$ has the solution:"),
+               ("A = n $\\times$ n matrix", r"$\mathbf{A}$ = $n\times n$ matrix"), ("x = n $\\times$ 1 vector", r"$\mathbf{x}$ = $n\times 1$ vector"),
+               ("y = n $\\times$ 1 vector", r"$\mathbf{y}$ = $n\times 1$ vector"), (" ; ", "; ")):
+    _p2 = _p2.replace(_a, _c)
+METH += _p2
 METH += r"\subsection{Disaggregation of the electricity sector}" + "\n" + prose(227, 240) + "\n"
 METH += r"\subsection{Energy trilemma and macroeconomic indicators}" + "\n" + r"\subsubsection{Environmental sustainability}" + "\n"
 METH += prose(245, 248) + "\n" + r"\begin{align}E_k=E_{elec}\cdot\frac{x_k r_k}{\sum_k x_k r_k}\end{align}" + "\n"
 METH += prose(253, 253) + "\n" + r"\begin{align}\mathbf{g}=\hat{\mathbf{e}}(\mathbf{I}-\mathbf{A})^{-1}\mathbf{y}\end{align}" + "\n"
-METH += prose(255, 258) + "\n" + prose(259, 260) + "\n"
+METH += prose(255, 258).replace("; g = vector of emissions", r"; $\mathbf{g}$ = vector of emissions") + "\n" + prose(259, 260) + "\n"
 METH += r"\subsubsection{Energy security}" + "\n" + prose(264, 268) + "\n"
-METH += r"\begin{align}M_e=\mathbf{1}'\hat{\mathbf{s}}(\mathbf{I}-\mathbf{A}^{D})^{-1}\mathbf{y}^{e}_{dom}\end{align}" + "\n" + prose(270, 270) + "\n"
-METH += r"\begin{align}ID_e=\frac{M_e}{\mathbf{1}'\mathbf{y}^{e}_{dom}}\end{align}" + "\n"
-METH += prose(275, 278) + "\n" + prose(279, 282) + "\n"
+METH += r"\begin{align}M_e=\mathbf{1}'\hat{\mathbf{s}}(\mathbf{I}-\mathbf{A}^{D})^{-1}\mathbf{y}^{e}_{dom}\label{eq:Me}\end{align}" + "\n" + prose(270, 270) + "\n"
+METH += r"\begin{align}ID_e=\frac{M_e}{\mathbf{1}'\mathbf{y}^{e}_{dom}}\label{eq:IDe}\end{align}" + "\n"
+METH += (r"where $M_e$ is the import content embodied in the domestic supply of electricity (a scalar, in the currency unit of the input--output tables); "
+         r"$\mathbf{1}$ is the $n\times 1$ column vector of ones, so that its transpose $\mathbf{1}'=(1,1,\dots,1)$ is a $1\times n$ row vector and $\mathbf{1}'\mathbf{v}=\sum_j v_j$ adds up the elements of any $n\times 1$ vector $\mathbf{v}$ (it replaces the sum over sectors); "
+         r"$\hat{\mathbf{s}}$ is the $n\times n$ diagonal matrix of import coefficients, $\hat s_{jj}=s_j=m_j/x_j$, where $m_j$ are the imported intermediate inputs of sector $j$ and $x_j$ its output, so that $\hat{\mathbf{s}}\mathbf{x}$ gives the imported inputs used by each sector; "
+         r"$\mathbf{A}^{D}$ is the $n\times n$ matrix of domestic technical coefficients, $a^{D}_{ij}=z^{D}_{ij}/x_j$, built from domestic purchases only (imported inputs are excluded), so that $(\mathbf{I}-\mathbf{A}^{D})^{-1}$ is the domestic Leontief inverse; "
+         r"$\mathbf{y}^{e}_{dom}$ is the $n\times 1$ vector of final demand for domestically produced electricity (households, government, investment and inventories, excluding exports), which is non-zero only for the electricity-generating activities and zero for all other sectors; and "
+         r"$ID_e$ is the import dependence of electricity consumption, a dimensionless ratio. "
+         r"Reading Eq.~\eqref{eq:Me} from the right: $(\mathbf{I}-\mathbf{A}^{D})^{-1}\mathbf{y}^{e}_{dom}$ is the domestic output that every sector must produce, directly and indirectly, to deliver the electricity demand; premultiplying by $\hat{\mathbf{s}}$ converts this output into the imported inputs it requires, sector by sector; and $\mathbf{1}'$ adds these over all sectors. "
+         r"In Eq.~\eqref{eq:IDe} the same operator in the denominator, $\mathbf{1}'\mathbf{y}^{e}_{dom}=\sum_k y^{e}_{dom,k}$, is the total final demand for domestically produced electricity, so that $ID_e$ is the import content per unit of electricity delivered." + "\n")
+METH += prose(279, 282) + "\n"
 METH += r"\subsubsection{Energy equity}" + "\n" + prose(284, 286) + "\n" + r"\begin{align}\mathbf{p}=(\mathbf{I}-\mathbf{A}')^{-1}\mathbf{v}^{c}\end{align}" + "\n"
 METH += prose(287, 288) + "\n" + r"\begin{align}HPI^{s}=\sum_i w_i p_i^{s},\qquad \Delta HPI^{s}=HPI^{s}-1\end{align}" + "\n"
-METH += prose(290, 292) + "\n" + prose(293, 302) + "\n"
+METH += prose(290, 292).replace("where, p = vector of sectoral prices", r"where, $\mathbf{p}$ = vector of sectoral prices").replace("v$^{c}$", r"$\mathbf{v}^{c}$") + "\n" + prose(293, 302) + "\n"
 METH += r"\subsubsection{Macroeconomic indicators}" + "\n" + prose(306, 309) + "\n"
 
 from meth_ext import METH_EXT
