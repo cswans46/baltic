@@ -435,5 +435,32 @@ DOC = unicodedata.normalize("NFKC", DOC)
 DOC = DOC.replace("δ", r"$\delta$").replace("∑", r"\sum ").replace("′", "'").replace("\u0302","")
 DOC = re.sub(r"\\\$([-_\\a-z0-9{}]{1,12})\\\$", r"$\1$", DOC)
 DOC = re.sub(r"\n[^\n]*\(\d\)\s*\n\n(?=\\begin\{(?:equation|align)\})", "\n\n", DOC)
+
+def _fit_tabulars(doc):
+    """Wrap every top-level tabular that is not already scaled in \\fitwidth{...}: the table keeps its natural size when it fits
+    the text width and is scaled down to the text width when it is wider (no table runs into the margin)."""
+    out, i, n = [], 0, len(doc)
+    tok = re.compile(r"\\begin\{tabular\}|\\end\{tabular\}")
+    depth, start = 0, None
+    pos = 0
+    res = []
+    for m in tok.finditer(doc):
+        if m.group().startswith("\\begin"):
+            if depth == 0:
+                start = m.start()
+            depth += 1
+        else:
+            depth -= 1
+            if depth == 0 and start is not None:
+                pre = doc[max(0, start - 12):start]
+                already = pre.rstrip().endswith("{!}{")
+                res.append((start, m.end(), already))
+    for a, b, already in reversed(res):
+        if already:
+            continue
+        doc = doc[:a] + "\\fitwidth{" + doc[a:b] + "}" + doc[b:]
+    return doc
+DOC = _fit_tabulars(DOC)
+DOC = DOC.replace("\\begin{document}", "\\newcommand{\\fitwidth}[1]{\\resizebox{\\ifdim\\width>\\linewidth\\linewidth\\else\\width\\fi}{!}{#1}}\n\\begin{document}", 1)
 open(W + "/paper/article.tex", "w", encoding="utf8").write(DOC)
 print("written", len(DOC), file=sys.stderr)

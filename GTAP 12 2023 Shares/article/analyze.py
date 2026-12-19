@@ -25,6 +25,7 @@ FIG = f"{OUT}/fig"; SN = f"{OUT}/snip"
 os.makedirs(FIG, exist_ok=True); os.makedirs(SN, exist_ok=True)
 C3 = ["EST", "LVA", "LTU"]
 NAME = {"EST": "Estonia", "LVA": "Latvia", "LTU": "Lithuania"}
+from matplotlib.patches import Patch
 COL = {"EST": "#1f5a8a", "LVA": "#b5483a", "LTU": "#3c8a5a"}
 plt.rcParams.update({"font.family": "serif", "font.size": 9, "axes.spines.top": False, "axes.spines.right": False,
                      "figure.dpi": 150, "savefig.dpi": 300, "axes.grid": True, "grid.alpha": .25, "grid.linewidth": .5,
@@ -402,7 +403,8 @@ for j, (sc, lbl, hatch) in enumerate((("S2", "RES-E", None), ("S3", "RES-E+", "/
         ax.text(x, v - .5, f"{v:.1f}", ha="center", va="top", fontsize=7)
 ax.set_xticks(range(3)); ax.set_xticklabels([NAME[c] for c in C3]); ax.set_ylabel("Change in total emissions vs BAU (%)")
 ax.set_ylim(-20.5, 1); ax.axhline(0, color="k", lw=.6); ax.grid(axis="x", visible=False)
-ax.set_title("(a) RES-E (solid) and RES-E+ (hatched)", fontsize=8)
+ax.set_title("(a) Change vs BAU by scenario", fontsize=8)
+ax.legend(handles=[Patch(fc="#555", ec="white", label="RES-E"), Patch(fc="#555", alpha=.55, hatch="//", ec="white", label="RES-E+")], frameon=False, fontsize=7, loc="center right")
 ax = axs[1]
 lbls = ["2022", "2030 BAU", "RES-E", "RES-E+"]
 for i, c in enumerate(C3):
@@ -465,7 +467,7 @@ def p_sc(ax, c, first):
 # Figure 7: Estonia and Lithuania share one vertical axis (same unit, comparable magnitude); Latvia is drawn alone below
 fig_, axs_ = plt.subplots(1, 2, figsize=(7.4, 3.2))
 for ax_, c_ in zip(axs_, ("EST", "LTU")):
-    p_sc(ax_, c_, c_ == "EST")
+    p_sc(ax_, c_, True)
 lo_ = min(a.get_ylim()[0] for a in axs_); hi_ = max(a.get_ylim()[1] for a in axs_)
 for a in axs_: a.set_ylim(lo_, hi_)
 axs_[0].set_ylabel("Mt CO$_2$e"); fig_.tight_layout(); fig_.savefig(f"{FIG}/fig_sector_scen_ELT.png"); plt.close(fig_)
@@ -527,7 +529,7 @@ for j, c in enumerate(C3):
         if i == 1: ax.set_xlabel("% of embodied imports", fontsize=6.5)
 _hi = max(a.get_xlim()[1] for a in axs.ravel())
 for a in axs.ravel(): a.set_xlim(0, _hi)
-fig.tight_layout(w_pad=1.2); fig.savefig(f"{FIG}/fig_embodied.png"); plt.close(fig)
+fig.tight_layout(w_pad=1.2); fig.savefig(f"{FIG}/fig_embodied.png", bbox_inches="tight", pad_inches=.05); plt.close(fig)
 NUM["emb_top"] = {f"{c}_{sc}": v for (c, sc), v in emb_top.items()}
 NUM["emb_tot"] = {c: {sc: float(emb_by_sector(c, sc).sum()) for sc in ("S1", "S2")} for c in C3}
 # imports of technology groups: share of s_hat on generating technologies
@@ -542,7 +544,7 @@ def p_hpi(ax, c, first):
     ax.plot(p.index, p["dHPI_%"], "k_", ms=14, mew=1.5, label="Total")
     for x, v in zip(p.index, p["dHPI_%"]):
         ax.text(x, max(v, 0) + .03, f"{v:.2f}", ha="center", fontsize=7)
-    ax.axhline(0, color="k", lw=.6); ax.set_title(NAME[c]); ax.grid(axis="x", visible=False)
+    ax.axhline(0, color="k", lw=.6); ax.set_title(NAME[c], pad=8); ax.grid(axis="x", visible=False); ax.margins(y=.14)
     if first: ax.legend(frameon=False, fontsize=7, loc="upper right")
 panels("fig_hpi", p_hpi, ylabel="$\\Delta$HPI (%)")
 
@@ -726,7 +728,8 @@ for j, (sc, lbl) in enumerate((("S2", "RES-E"), ("S3", "RES-E+"))):
     th = [V.EM_VS_BAU[c][lbl] for c in C3]; mo = [D[c]["summ"].loc[sc, "d_emissions_total_vs_BAU_%"] for c in C3]
     ax.bar(x + (j * 2 - 1) * .2 - .09, th, .16, color="#888", alpha=1 if j == 0 else .5)
     ax.bar(x + (j * 2 - 1) * .2 + .09, mo, .16, color=[COL[c] for c in C3], alpha=1 if j == 0 else .5)
-ax.set_xticks(x); ax.set_xticklabels([NAME[c] for c in C3]); ax.set_title("(b) Emissions vs BAU (dark RES-E, light RES-E+)", fontsize=7.5); ax.grid(axis="x", visible=False); ax.axhline(0, color="k", lw=.5)
+ax.set_xticks(x); ax.set_xticklabels([NAME[c] for c in C3]); ax.set_title("(b) Emissions vs BAU (%)", fontsize=7.5); ax.grid(axis="x", visible=False); ax.axhline(0, color="k", lw=.5)
+ax.legend(handles=[Patch(fc="#888", label="Thesis, RES-E"), Patch(fc="#888", alpha=.5, label="Thesis, RES-E+"), Patch(fc=COL["EST"], label="This study, RES-E (country colour)"), Patch(fc=COL["EST"], alpha=.5, label="This study, RES-E+")], frameon=False, fontsize=6, loc="lower right")
 ax = axs[1, 0]
 idx = 0
 th12 = {c: [V.T12[c]["BAU"], V.T12[c]["RES-E"][0], V.T12[c]["RES-E+"][0]] for c in C3}
@@ -735,7 +738,7 @@ for i, c in enumerate(C3):
     ax.plot(np.arange(3) + i * 3.6, th12[c], "o--", color="#888", ms=4)
     ax.plot(np.arange(3) + i * 3.6, mo, "o-", color=COL[c], ms=4)
 ax.set_xticks([1, 4.6, 8.2]); ax.set_xticklabels([NAME[c] for c in C3]); ax.set_ylabel("Import dependence ratio")
-ax.set_title("(c) Import dependence: BAU, RES-E, RES-E+", fontsize=7.5); ax.plot([], [], "o--", color="#888", label="Thesis"); ax.plot([], [], "o-", color="k", label="This study"); ax.legend(frameon=False, fontsize=7, loc="center left"); ax.grid(axis="x", visible=False)
+ax.set_title("(c) Import dependence: BAU, RES-E, RES-E+", fontsize=7.5); ax.plot([], [], "o--", color="#888", label="Thesis"); ax.plot([], [], "o-", color="k", label="This study"); ax.legend(frameon=False, fontsize=7, loc="lower right"); ax.grid(axis="x", visible=False)
 ax = axs[1, 1]
 for j, sc in enumerate(("P1", "P2", "P3", "P4")):
     mo = [D[c]["price"].loc[sc, "dHPI_%"] for c in C3]
@@ -748,7 +751,7 @@ ax.set_title("(d) Household price index, P1-P4", fontsize=7.5)
 for i_ in range(3):
     for j_, sc_ in enumerate(("P1", "P2", "P3", "P4")):
         ax.text(i_ * 5 + j_, -.5, sc_, ha="center", fontsize=6, color="#555")
-ax.set_ylim(-.6, 1.6); ax.scatter([], [], marker="x", color="#444", s=22, label="Thesis (values reported)"); ax.scatter([], [], color="k", s=18, label="This study"); ax.legend(frameon=False, fontsize=6.5, loc="upper right"); ax.grid(axis="x", visible=False); ax.axhline(0, color="k", lw=.5)
+ax.set_ylim(-.6, 2.0); ax.scatter([], [], marker="x", color="#444", s=22, label="Thesis (values reported)"); ax.scatter([], [], color="k", s=18, label="This study (country colour)"); ax.legend(frameon=False, fontsize=6.5, loc="upper right", ncol=1); ax.grid(axis="x", visible=False); ax.axhline(0, color="k", lw=.5)
 fig.tight_layout(); fig.savefig(f"{FIG}/fig_compare.png"); plt.close(fig)
 
 # macro comparison figure
@@ -758,7 +761,7 @@ for ax, (k, kk, ttl) in zip(axs, (("output", "d_output_vs_BAU_%", "Output"), ("G
         th = V.T8[c]["RES-E"][k][1]; mo = D[c]["summ"].loc["S2", kk]
         ax.plot([i, i], [th, mo], color="#bbb", lw=1)
         ax.scatter(i, th, color="#888", s=22, zorder=3, label="Thesis" if i == 0 else None)
-        ax.scatter(i, mo, color=COL[c], s=22, zorder=3, label="This study" if i == 0 else None)
+        ax.scatter(i, mo, color=COL[c], s=22, zorder=3, label="This study (country colour)" if i == 0 else None)
     ax.set_xticks(range(3)); ax.set_xticklabels(["EST", "LVA", "LTU"]); ax.axhline(0, color="k", lw=.5); ax.set_title(f"{ttl}, RES-E vs BAU (%)", fontsize=8); ax.grid(axis="x", visible=False)
 axs[0].legend(frameon=False, fontsize=7)
 _lo = min(a.get_ylim()[0] for a in axs); _hi = max(a.get_ylim()[1] for a in axs)

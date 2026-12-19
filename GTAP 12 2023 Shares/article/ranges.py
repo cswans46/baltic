@@ -79,8 +79,12 @@ if pp is not None:
             a.plot([x - .3, x + .3], [d.loc["p50", col]] * 2, color=COL[c], lw=2)
             a.set_ylabel(yl); a.set_xticks(range(3)); a.set_xticklabels([NM[k] for k in C3]); a.axhline(0, color="k", lw=.6)
     ax[0].set_title("(a) Household price index", fontsize=9); ax[1].set_title("(b) Household bill", fontsize=9)
-    fig.text(.5, -.02, "Light band: 5th--95th percentile of the bootstrap price distribution for 2030; dark band: 25th--75th; line: median.", ha="center", fontsize=7.5)
-    fig.tight_layout(); fig.savefig(FIG + "/fig_price_pct.png", dpi=300, bbox_inches="tight"); plt.close(fig)
+    from matplotlib.patches import Patch
+    from matplotlib.lines import Line2D
+    fig.tight_layout(rect=(0, .08, 1, 1))
+    fig.legend(handles=[Patch(fc="#666", alpha=.18, label="5th-95th percentile"), Patch(fc="#666", alpha=.38, label="25th-75th percentile"), Line2D([], [], color="#666", lw=2, label="median")],
+               loc="lower center", ncol=3, frameon=False, fontsize=8)
+    fig.savefig(FIG + "/fig_price_pct.png", dpi=300, bbox_inches="tight"); plt.close(fig)
 
 # ---------------------------------------------------------------- tables
 def tab_ranges():
