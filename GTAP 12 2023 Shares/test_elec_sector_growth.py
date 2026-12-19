@@ -39,7 +39,7 @@ def test_export_factor_percentiles(tmp_path):
 def test_collect_cases_ranges(tmp_path):
     import collect_cases as CC
     sc = ["S0", "S1", "S2", "S3", "S4_all"]
-    for case, e in (("est", 100.), ("est_lo", 90.), ("est_hi", 110.), ("natfd", 105.), ("ec", 102.), ("flat", 99.), ("thesis", 98.), ("genbasis", 100.), ("thesiscost", 100.)):
+    for case, e in (("est", 100.), ("est_lo", 90.), ("est_hi", 110.), ("natfd", 105.), ("ec", 102.), ("flat", 99.), ("thesis", 98.), ("demandbasis", 100.), ("thesiscost", 100.)):
         d = tmp_path / case; d.mkdir()
         for c in CC.C3:
             q = pd.DataFrame({"emissions_total": [100., e, e * .9, e * .89, e * .9], "output": [1000., 1100, 1100, 1100, 1100], "GDP": [500., 550, 551, 551, 551],

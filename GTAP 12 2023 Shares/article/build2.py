@@ -108,6 +108,18 @@ if gs('LVA', 'S2', 'hydro') < 54.0:
           "The Latvian RES-E scenario therefore understates the shift that the NECP implies.\n\n")
 else:
     R += (f"Latvia keeps its hydropower share at {gs('LVA','S2','hydro'):.1f}\\%, in line with the NECP assumption that existing capacity is maintained.\n\n")
+RQ = N["REQ"]
+_gw = lambda c, g, sc: RQ[c][g][sc]
+_tot = lambda c, sc: RQ[c]["total"][sc]
+R += (r"\paragraph{Can the NECP generation be delivered?} Because output is endogenous and the NECP mix is imposed on generation, the model returns the output that each technology must produce to supply the 2030 demand. "
+      r"Table~\ref{tab:required} converts it to energy with the 2022 unit value of each group (2022 output divided by the 2022 JRC-IDEES generation, real unit values held constant; the price model gives only relative prices) and compares it with the NECP volumes. "
+      f"Under RES-E, Estonian wind must generate {_gw('EST','wind','S2'):,.0f} GWh, solar PV {_gw('EST','solar','S2'):,.0f} GWh and hydropower {_gw('EST','hydro','S2'):,.0f} GWh, against the NECP volumes of 8,655, 1,668 and 22 GWh: "
+      f"wind is {100*_gw('EST','wind','S2')/8655:.0f}\\% and solar PV {100*_gw('EST','solar','S2')/1668:.0f}\\% of the stated volume. "
+      f"Total generation of {_tot('EST','S2'):,.0f}, {_tot('LVA','S2'):,.0f} and {_tot('LTU','S2'):,.0f} GWh in Estonia, Latvia and Lithuania is {100*_tot('EST','S2')/N['CONS_2030_GWH']['EST']:.0f}\\%, {100*_tot('LVA','S2')/N['CONS_2030_GWH']['LVA']:.0f}\\% and {100*_tot('LTU','S2')/N['CONS_2030_GWH']['LTU']:.0f}\\% of projected national consumption; "
+      "the difference is the net effect of exports, which the central case projects below their 2022 level, and of imports, which are held at their 2022 level. "
+      "A generation requirement below the NECP volume means that the NECP wind and solar build-out exceeds what the projected demand and export path absorb at the stated mix; a requirement above it means that the NECP volumes would not cover the demand. "
+      "The test is one of energy only: it does not check capacity, availability or the hourly balance (Section~8).\n\n")
+R += snip("tab_required")
 R += (f"\\emph{{The RES-E+ scenario is almost identical to RES-E in the revised tables.}} RES-E+ moves 10, 15 and 20\\% of final demand for gas, steam and air conditioning to renewable electricity. "
       f"In the thesis this raised total electricity demand by 5.5\\%, 13.2\\% and 20.3\\% because gas, steam and air-conditioning final demand was large (385, 723 and 862 million USD in Table~C3). "
       f"In the GTAP-based tables, final demand for GDT is small, so the same percentage reductions raise electricity demand by only {100*N['rese_uplift']['EST']:.2f}\\%, {100*N['rese_uplift']['LVA']:.3f}\\% and {100*N['rese_uplift']['LTU']:.2f}\\% (Table~\\ref{{tab:demand}}). "

@@ -137,7 +137,7 @@ def main():
                     help="annual real growth of every demand component in 2028-2030 (default: 2027 GDP growth of the country)")
     ap.add_argument("--necp_basis", choices=["demand", "generation"], default=None,
                     help="apply the NECP shares of Table 4 to final demand (thesis) or to generation: every buyer keeps its electricity "
-                         "quantity but buys it at the target generation mix (default: BALTIC_NECP_BASIS, else demand)")
+                         "quantity but buys it at the target generation mix (default: BALTIC_NECP_BASIS, else generation)")
     ap.add_argument("--balance_techs", action="store_true",
                     help="rescale the sales row of each generating technology (and GDT/TnD) to equal its OUTPUT so that x = (I-A)^-1 y "
                          "reproduces the table (the disaggregated tables are not row-balanced at technology level)")

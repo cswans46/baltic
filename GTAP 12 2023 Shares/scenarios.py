@@ -42,13 +42,14 @@ from projection import table_layout
 COUNTRIES = ("EST", "LVA", "LTU")
 
 # How the NECP targets of Table 4 are applied in RES-E / RES-E+:
+#   "generation" is the default (the NECP shares are generation mixes); "demand" reproduces the thesis.
 #   "demand"      thesis: the shares are final-demand shares; only final demand is reallocated (intermediate sales of the
 #                 generating technologies stay as in BAU, so the output mix moves much less than the targets).
 #   "generation"  the NECPs state generation (GWh) mixes: every buyer of electricity (industries, T&D, households,
 #                 exports) keeps its electricity quantity but buys it at the target generation mix, so the generation
 #                 (output) shares of the technologies equal the targets.  Read from BALTIC_NECP_BASIS so that every
 #                 script that imports this module (diagnostics, validation, article builders) uses the same basis.
-NECP_BASIS = os.environ.get("BALTIC_NECP_BASIS", "demand").strip().lower() or "demand"
+NECP_BASIS = os.environ.get("BALTIC_NECP_BASIS", "generation").strip().lower() or "generation"
 
 
 def set_necp_basis(basis: str) -> None:

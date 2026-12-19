@@ -227,6 +227,51 @@ for c in C3:
     body_g += " & ".join(r) + r" \\" + "\n" + (r"\addlinespace" + "\n" if c != "LTU" else "")
 write("tab_generation", hdr_g + body_g + r"\bottomrule\end{tabular}\end{table}")
 
+# ------------------------------------------------------------------------------------------------ required generation (GWh) vs NECP
+# Output (million USD, constant 2022 prices) of each generating group is converted to energy with the unit value of the base year:
+# u_g = 2022 output of group g in the table / 2022 generation of group g (JRC-IDEES, GWh).  The price model gives relative prices only
+# (normalised to one), so it cannot be used for levels.  2030 GWh = 2030 output / u_g, i.e. real unit values are held at their 2022 level.
+JRC_GWH_TOTAL = {"EST": 7524.0, "LVA": 5031.0, "LTU": 3940.0}                 # Table A1: electricity volume 2022 (JRC-IDEES-2023), GWh
+NECP_GWH = {"EST": {"wind": 8655.0, "solar": 1668.0, "hydro": 22.0}}         # thesis Appendix 9 (Estonia's NECP states volumes); LVA/LTU: shares or MW only
+CONS_2030_GWH = {"EST": 10400.0, "LVA": 7600.0, "LTU": 18700.0}              # projected national electricity consumption 2030 (thesis Table C1 sources)
+REQ = {}
+for c in C3:
+    x22 = D[c]["s0"].loc["OUTPUT"].reindex(TECH11).fillna(0.0)
+    # 2022 generation by group = JRC total times the group share of 2022 output (output shares equal the JRC generation shares)
+    sh22 = {g: 100 * float(x22[[t for t in TECH11 if S.group_of(t) == g]].sum() / x22.sum()) for g in S.GROUPS}
+    REQ[c] = {}
+    for g in S.GROUPS:
+        ts = [t for t in TECH11 if S.group_of(t) == g]
+        gwh22 = JRC_GWH_TOTAL[c] * sh22[g] / 100.0
+        u = float(x22[ts].sum()) / gwh22 if gwh22 > 0 else float("nan")          # million USD per GWh
+        REQ[c][g] = {"u_USD_per_MWh": 1000 * u, "2022": gwh22}
+        for sc in ("S1", "S2", "S3"):
+            REQ[c][g][sc] = float(G11[c][sc][ts].sum() / u) if u == u and u > 0 else float("nan")
+        REQ[c][g]["necp"] = NECP_GWH.get(c, {}).get(g)
+    REQ[c]["total"] = {sc: float(sum(REQ[c][g][sc] for g in S.GROUPS)) for sc in ("S1", "S2", "S3")}
+    REQ[c]["total"]["2022"] = JRC_GWH_TOTAL[c]
+NUM["REQ"] = REQ
+NUM["CONS_2030_GWH"] = CONS_2030_GWH
+hdr_q = r"""\begin{table}[!htbp]\centering\scriptsize
+\caption{Generation required in 2030 by technology group (GWh), compared with the volumes stated in the NECPs. Output of each group in the 2030 tables is converted to energy with its 2022 unit value (2022 output divided by 2022 JRC-IDEES generation; real unit values held constant). Estonia's NECP states volumes; Latvia's and Lithuania's NECPs state shares and capacities, so only the implied volumes are shown. The last rows compare total generation with projected national consumption (which excludes exports and is net of imports).}
+\label{tab:required}
+\begin{tabular}{@{}l r rrr r r@{}}\toprule
+Group & 2022 & 2030 BAU & RES-E & RES-E+ & NECP volume & RES-E / NECP \\ \midrule
+"""
+body_q = ""
+for c in C3:
+    body_q += rf"\multicolumn{{7}}{{@{{}}l}}{{\emph{{{NAME[c]}}}}}\\" + "\n"
+    for g, lab in zip(S.GROUPS, ("Wind", "Solar PV", "Hydropower", "Other (conventional)")):
+        q = REQ[c][g]
+        necp = q["necp"]
+        body_q += " & ".join([lab, fi(q["2022"]), fi(q["S1"]), fi(q["S2"]), fi(q["S3"]), fi(necp) if necp else "--",
+                              f(q["S2"] / necp, 2) if necp else "--"]) + r" \\" + "\n"
+    t_ = REQ[c]["total"]
+    body_q += " & ".join([r"\textbf{Total generation}", fi(t_["2022"]), fi(t_["S1"]), fi(t_["S2"]), fi(t_["S3"]), "--", "--"]) + r" \\" + "\n"
+    body_q += " & ".join(["Projected consumption 2030", "--", fi(CONS_2030_GWH[c]), fi(CONS_2030_GWH[c]), fi(CONS_2030_GWH[c]), "--", "--"]) + r" \\" + "\n"
+    body_q += " & ".join(["Generation / consumption", "--"] + [f(t_[sc] / CONS_2030_GWH[c], 2) for sc in ("S1", "S2", "S3")] + ["--", "--"]) + r" \\" + "\n" + (r"\addlinespace" + "\n" if c != "LTU" else "")
+write("tab_required", hdr_q + body_q + r"\bottomrule\end{tabular}\end{table}")
+
 
 def stacked_mix(ax, vals_by_tech, xs, w=.65):
     bot = np.zeros(len(xs))

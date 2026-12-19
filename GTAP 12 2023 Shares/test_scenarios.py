@@ -7,6 +7,7 @@ except ImportError:
     gt = types.ModuleType("gams.transfer"); g = types.ModuleType("gams"); g.transfer = gt
     sys.modules["gams"], sys.modules["gams.transfer"] = g, gt
 import scenarios as S
+S.set_necp_basis("demand")   # these tests check the thesis (final-demand) basis; the default of the model is the generation basis
 import electricity_price_model as E
 import adequacy as AD
 

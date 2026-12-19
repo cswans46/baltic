@@ -15,7 +15,7 @@ Cases (all use the demand-basis NECP mix, balanced technologies, mixed growth cl
   flat       exports kept at their 2022 level
   thesis     final demand AND exports grown at the thesis rates (thesis Eq. 67-71: sector GVA factors, electricity technologies by the
              thesis consumption factor; Table 4 BAU shares); no sector-level electricity growth
-  genbasis   central case, NECP mix imposed on all electricity buyers (generation basis)
+  demandbasis central case, NECP mix imposed on final demand for electricity only (thesis basis); every other case uses the generation basis
   thesiscost central case, every generating technology given the same intermediate share (thesis Eq. 17-18)
   pricefixed central case, price model with imported inputs at price 1 (legacy; the default prices imports like the domestic product)
 """
@@ -24,16 +24,16 @@ import argparse, os, subprocess, sys, json
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = ["--balance_techs", "--thesis_bau", "keep", "--fd_growth", "mixed"]
 CASES = {
-    "est":       (["--necp_basis", "demand", "--export_case", "est"], True),
-    "est_lo":    (["--necp_basis", "demand", "--export_case", "est_lo"], True),
-    "est_hi":    (["--necp_basis", "demand", "--export_case", "est_hi"], True),
-    "natfd":     (["--necp_basis", "demand", "--export_case", "natfd"], True),
-    "ec":        (["--necp_basis", "demand", "--export_case", "ec"], True),
-    "flat":      (["--necp_basis", "demand", "--export_case", "flat"], True),
+    "est":       (["--necp_basis", "generation", "--export_case", "est"], True),
+    "est_lo":    (["--necp_basis", "generation", "--export_case", "est_lo"], True),
+    "est_hi":    (["--necp_basis", "generation", "--export_case", "est_hi"], True),
+    "natfd":     (["--necp_basis", "generation", "--export_case", "natfd"], True),
+    "ec":        (["--necp_basis", "generation", "--export_case", "ec"], True),
+    "flat":      (["--necp_basis", "generation", "--export_case", "flat"], True),
     "thesis":    (["--balance_techs", "--thesis_bau", "thesis", "--necp_basis", "demand"], False),
-    "genbasis":  (["--necp_basis", "generation", "--export_case", "est"], True),
-    "thesiscost": (["--necp_basis", "demand", "--export_case", "est", "--thesis_cost_structure"], True),
-    "pricefixed": (["--necp_basis", "demand", "--export_case", "est", "--price_imports", "fixed"], True),
+    "demandbasis": (["--necp_basis", "demand", "--export_case", "est"], True),
+    "thesiscost": (["--necp_basis", "generation", "--export_case", "est", "--thesis_cost_structure"], True),
+    "pricefixed": (["--necp_basis", "generation", "--export_case", "est", "--price_imports", "fixed"], True),
 }
 
 
