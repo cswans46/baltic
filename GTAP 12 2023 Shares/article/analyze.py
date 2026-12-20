@@ -231,18 +231,18 @@ write("tab_generation", hdr_g + body_g + r"\bottomrule\end{tabular}\end{table}")
 # Output (million USD, constant 2022 prices) of each generating group is converted to energy with the unit value of the base year:
 # u_g = 2022 output of group g in the table / 2022 generation of group g (JRC-IDEES, GWh).  The price model gives relative prices only
 # (normalised to one), so it cannot be used for levels.  2030 GWh = 2030 output / u_g, i.e. real unit values are held at their 2022 level.
-JRC_GWH_TOTAL = {"EST": 7524.0, "LVA": 5031.0, "LTU": 3940.0}                 # Table A1: electricity volume 2022 (JRC-IDEES-2023), GWh
+JRC_GWH = {"EST": (668, 596, 23, 6237), "LVA": (190, 75, 2750, 2016), "LTU": (1512, 342, 464, 1622)}   # thesis App. 2 (JRC-IDEES 2022), GWh: wind, solar, hydro, other
+JRC_GWH_TOTAL = {c: float(sum(v)) for c, v in JRC_GWH.items()}                  # 7,524 / 5,031 / 3,940 GWh (Table A1)
 NECP_GWH = {"EST": {"wind": 8655.0, "solar": 1668.0, "hydro": 22.0}}         # thesis Appendix 9 (Estonia's NECP states volumes); LVA/LTU: shares or MW only
 CONS_2030_GWH = {"EST": 10400.0, "LVA": 7600.0, "LTU": 18700.0}              # projected national electricity consumption 2030 (thesis Table C1 sources)
 REQ = {}
 for c in C3:
     x22 = D[c]["s0"].loc["OUTPUT"].reindex(TECH11).fillna(0.0)
-    # 2022 generation by group = JRC total times the group share of 2022 output (output shares equal the JRC generation shares)
-    sh22 = {g: 100 * float(x22[[t for t in TECH11 if S.group_of(t) == g]].sum() / x22.sum()) for g in S.GROUPS}
+    # 2022 generation by group = JRC-IDEES GWh (thesis App. 2); the unit value of each group is its 2022 table output / that GWh
     REQ[c] = {}
-    for g in S.GROUPS:
+    for g, gwh22 in zip(S.GROUPS, JRC_GWH[c]):
         ts = [t for t in TECH11 if S.group_of(t) == g]
-        gwh22 = JRC_GWH_TOTAL[c] * sh22[g] / 100.0
+        gwh22 = float(gwh22)
         u = float(x22[ts].sum()) / gwh22 if gwh22 > 0 else float("nan")          # million USD per GWh
         REQ[c][g] = {"u_USD_per_MWh": 1000 * u, "2022": gwh22}
         for sc in ("S1", "S2", "S3"):

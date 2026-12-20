@@ -252,7 +252,8 @@ def reallocate_generation(table: pd.DataFrame, target: dict) -> pd.DataFrame:
     return out
 
 
-def _scenario_table_generation(bau: pd.DataFrame, country: str, scenario: str, exclude=("EXPO",)) -> pd.DataFrame:
+def _scenario_table_generation(bau: pd.DataFrame, country: str, scenario: str, exclude=("EXPO",),
+                               transfer_base: float | None = None) -> pd.DataFrame:
     out = reallocate_generation(bau, generation_group_targets(bau, country))
     if scenario == "S2":
         return out
@@ -261,7 +262,8 @@ def _scenario_table_generation(bau: pd.DataFrame, country: str, scenario: str, e
     cols = fd_domestic_columns(bau, exclude)
     gas_rows = [r for r in ("DOM_GDT", "DOM_HEAT") if r in bau.index]
     gas_fd = float(bau.loc[gas_rows, cols].to_numpy(float).sum())
-    transfer = GAS_REDUCTION[country] * gas_fd
+    # transfer_base: gas, steam and A/C final demand (million USD) that the transfer is sized on; default = the table's own
+    transfer = GAS_REDUCTION[country] * (gas_fd if transfer_base is None else float(transfer_base))
     techs = generation_techs(bau)
     within = _split_within_group(bau, techs, bau.loc["OUTPUT", techs].astype(float))
     rec = TRANSFER_GROUPS[country]

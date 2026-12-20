@@ -43,9 +43,13 @@ for c in ["EST", "LVA", "LTU"]:
     rec = S.TRANSFER_GROUPS[c]; ws = sum(sh[S.GROUPS.index(g)] for g in rec)
     transfer = S.GAS_REDUCTION[c] * TH[c]
     for g in rec: values[g] += transfer * sh[S.GROUPS.index(g)] / ws
-    t3 = S.reallocate_electricity(bau, values, ("EXPO",))
-    _gr = [r_ for r_ in ("DOM_GDT", "DOM_HEAT") if r_ in bau.index]
-    t3.loc[_gr, cols] = bau.loc[_gr, cols].to_numpy(float) * (1 - S.GAS_REDUCTION[c])
+    if S.NECP_BASIS == "generation":
+        # same basis as S2: the NECP mix on generation, with the transfer sized on the thesis' Table C3 demand
+        t3 = S._scenario_table_generation(bau, c, "S3", ("EXPO",), transfer_base=TH[c])
+    else:
+        t3 = S.reallocate_electricity(bau, values, ("EXPO",))
+        _gr = [r_ for r_ in ("DOM_GDT", "DOM_HEAT") if r_ in bau.index]
+        t3.loc[_gr, cols] = bau.loc[_gr, cols].to_numpy(float) * (1 - S.GAS_REDUCTION[c])
     t2 = S.scenario_table(bau, c, "S2"); t3g = S.scenario_table(bau, c, "S3")
     r = {"country": c, "transfer_M": transfer, "uplift_%": 100 * transfer / total}
     for tag, t in (("S1", bau), ("S2", t2), ("S3_GTAP", t3g), ("S3_thesisC3", t3)):
