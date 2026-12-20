@@ -677,7 +677,7 @@ for c in C3:
     rows += NAME[c] + f" & {f(mean, 3)} & {f(s1, 3)} & {f(100 * sd.loc[1, 'multiplier'], 1)} & $\\pm${f(sd.loc[1, 'dHPI_%'], 2)} & $\\pm${f(sd.loc[1, 'extra_EUR_per_hh'], 0)} & $\\pm${f(sd.loc[2, 'dHPI_%'], 2)} & $\\pm${f(sd.loc[2, 'extra_EUR_per_hh'], 0)} \\\\\n"
 write("tab_sd", rows + r"\bottomrule\end{tabular}\end{table}")
 NUM["sd"] = {c: {"mean": float(D[c]["sd"].loc[0, "price_EUR_kWh"]), "sd": float(D[c]["sd"].loc[1, "delta_%"] / 100 * D[c]["sd"].loc[0, "price_EUR_kWh"]),
-                 "cv": float(D[c]["sd"].loc[1, "delta_%"]), "m": float(D[c]["sd"].loc[1, "multiplier"]),
+                 "cv": float(D[c]["sd"].loc[1, "delta_%"]), "m": float(D[c]["sd"].loc[1, "multiplier"]), "bill1": float(D[c]["sd"].loc[1, "extra_EUR_per_hh"]),
                  "neg_at": float(D[c]["sd"].loc[-3, "price_EUR_kWh"])} for c in C3}
 NUM["price"] = {c: D[c]["price"].round(4).to_dict("index") for c in C3}
 NUM["gw"] = {c: D[c]["gw"].round(4).to_dict("index") for c in C3}

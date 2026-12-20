@@ -30,7 +30,9 @@ DEMAND_GWH = {"EST": 7524 + 7183 - 6172, "LVA": 5031 + 5308 - 2997, "LTU": 3940 
 SHORTFALL_MW = {
     "baseline": {"EST": 549.0, "LVA": 0.0, "LTU": 400.0},        # EE 2030 market-only gap; LV ERAA 0.3 h < 3 h; LT central scenario
     "stress":   {"EST": 1124.0, "LVA": 617.0, "LTU": 800.0},     # EE 2035 gap; LV EU2030 deficit upper; LT short HVDC outages
-    "severe":   {"EST": 1124.0, "LVA": 617.0, "LTU": 2600.0},    # LT long HVDC outages
+    # severe: LT long HVDC outages (published); EE and LV have no published severe study, so it is constructed as the stress deficit plus the
+    # capacity flagged as at risk (Elering webinar 2025): EE 236 MW of ancillary-service plants procured for 2027-2030, LV Riga CHP-2 (884 MW)
+    "severe":   {"EST": 1124.0 + 236.0, "LVA": 617.0 + 884.0, "LTU": 2600.0},
 }
 NEED_MW = {"EST": 1300.0}                                       # Elering dispatchable need 2030 (margin = shortfall / need)
 
