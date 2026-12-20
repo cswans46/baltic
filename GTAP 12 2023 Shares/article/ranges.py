@@ -34,7 +34,7 @@ def sg(x, d=1): return "--" if pd.isna(x) else f"{x:+.{d}f}"
 
 
 if not os.path.exists(CASES + "/ranges.csv"):
-    msg = ("% case runs not found: run  run.bat scenarios <key> mixedsecdem  (it runs run_cases.py and collect_cases.py)\n")
+    msg = ("% case runs not found: run  run.bat scenarios <key> mixedsec  (it runs run_cases.py and collect_cases.py)\n")
     for n in ("tab_ranges", "tab_cases", "tab_pricepct"): w(n, msg)
     w("sec_uncertainty", r"\emph{The case runs were not available when this document was built; rerun the scenarios stage of the pipeline to fill this subsection.}" + "\n")
     print("ranges.py: no case folder", CASES, file=sys.stderr); sys.exit(0)

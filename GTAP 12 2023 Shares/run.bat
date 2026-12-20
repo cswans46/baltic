@@ -45,7 +45,7 @@ if "%HEAT_SPLIT%"=="" set HEAT_SPLIT=1
 if "%TABLE_KEY%"=="" if "%HEAT_SPLIT%"=="1" set TABLE_KEY=gtapheat
 REM  Add --thesis_cost_structure to RUN_OPTS to give every generating technology the same intermediate share (thesis Eq. 17-18)
 REM  Folder with the thesis files (Final Disaggregated Vectors..., Scenarios Info...): set THESIS_DIR=<...>\Carl - Baltic states methodology  to also run compare_thesis_data.py
-REM  Sensitivity cases (run_cases.py, collect_cases.py) run for mixedsecdem; set SKIP_CASES=1 to skip them (they take about 9 times one scenario run)
+REM  Sensitivity cases (run_cases.py, collect_cases.py) run for mixedsec and mixedsecdem (each case sets its own NECP basis, so the case set is the same); set SKIP_CASES=1 to skip them (they take about 9 times one scenario run)
 set RUN_OPTS=
 set ADEQUACY_JSON=%DATA%\adequacy_eps.json
 set VALDIR=validation_report
@@ -148,7 +148,11 @@ call python adequacy_inputs.py --case %ADEQUACY_CASE% --out "%ADEQUACY_JSON%"
 @ECHO ======= Running run_scenarios.py ============
 set ADE=--adequacy_json "%ADEQUACY_JSON%"
 call python run_scenarios.py --tables_dir "%IO_ROOT%\Disaggregated IO" --out "%RESULTS%" --price_json "%DATA%\price_projection_2030_for_scenarios.json" --pwt "%PWT_XLSX%" --tim "%TIM_FILE%" --key "%TABLE_KEY%" %RUN_OPTS% %ADE%
-if /i "%VARIANT%"=="mixedsecdem" if not "%SKIP_CASES%"=="1" (
+set DO_CASES=0
+if /i "%VARIANT%"=="mixedsec" set DO_CASES=1
+if /i "%VARIANT%"=="mixedsecdem" set DO_CASES=1
+if "%SKIP_CASES%"=="1" set DO_CASES=0
+if "%DO_CASES%"=="1" (
   @ECHO ======= Running run_cases.py: demand / export growth and structural cases, ranges =======
   call python run_cases.py --out "%RESULTS%_cases" --sec_csv "%SEC_CSV%" -- --tables_dir "%IO_ROOT%\Disaggregated IO" --key "%TABLE_KEY%" --price_json "%DATA%\price_projection_2030_for_scenarios.json" --pwt "%PWT_XLSX%" --tim "%TIM_FILE%" %ADE%
   call python collect_cases.py --cases "%RESULTS%_cases"
