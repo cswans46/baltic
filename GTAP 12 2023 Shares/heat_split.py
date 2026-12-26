@@ -220,6 +220,9 @@ def main():
     ap.add_argument("--heat_sector", choices=["separate", "gdt"], default="separate", help="heat as its own sector HEAT (default) or merged into GDT")
     ap.add_argument("--jrc_shares_dir", default=None, help="folder with <ISO3>_JRC_output_shares.csv (written by application.py --tech_columns jrc): "
                     "after the split the generating activities are refitted to these electricity-only JRC output shares")
+    ap.add_argument("--equip_case", choices=["low", "central", "high"], default=None,
+                    help="put the annualised imported equipment of wind and solar into the 2022 table (equipment_imports.apply_structural_equipment) "
+                         "before the 2030 projection; use a different --key for the result")
     ap.add_argument("--shares_csv", default=None, help="country,fuel,s,s_chp (skip the JRC workbooks)")
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     given = pd.read_csv(a.shares_csv) if a.shares_csv else None
@@ -256,6 +259,9 @@ def main():
             if not os.path.exists(fn):
                 sys.exit(f"{fn} not found: build with TECH_COLUMNS=jrc (application.py --tech_columns jrc) before the heat split")
             new0 = refit_generation(new0, pd.read_csv(fn, index_col=0).iloc[:, 0], country=c)
+        if a.equip_case:
+            import equipment_imports as EQ
+            new0 = EQ.apply_structural_equipment(new0, c, a.equip_case)
         # emissions: CHP-heat part of thermal emissions to GDT
         e_new = e22.copy().astype(float)
         if tgt == "HEAT":

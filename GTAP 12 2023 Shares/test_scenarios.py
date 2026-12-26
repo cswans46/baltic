@@ -209,3 +209,28 @@ unit = T.loc["OUTPUT", "WindBL"] / EQ.JRC_GWH_2022["EST"]["wind"]
 p_ = EQ.CASES["central"]
 assert abs(e["WindBL"] - p_["capex_wind"] * p_["imp_wind"] * EQ.CRF / (EQ.CF["wind"] * 8760.0 * unit)) < 1e-12
 print("equipment imports ok")
+
+# ---- structural equipment: imports of wind and solar rise, the other generating technologies give them up, nothing else moves
+Tq = T.copy()
+extra = ["IMP_C27", "IMP_B06"]
+Tq = pd.concat([Tq, pd.DataFrame(0.0, index=extra, columns=Tq.columns)])
+gen = ["WindBL", "SolarP", "HydroBL", "OtherBL"]
+for r_, base_ in (("IMP_C27", 0.5), ("IMP_B06", 0.5)):
+    Tq.loc[r_, gen] = np.array([0.4, 0.3, 1.0, 6.0]) * base_ * 10
+Tq.loc["IMP_GDT", gen] = [2.0, 1.0, 1.0, 20.0]
+Tq.loc["VALU", gen] = Tq.loc["VALU", gen] + Tq.loc[extra, gen].sum()     # keep column balance irrelevant: only differences are checked
+Tq.loc["OUTPUT", gen] = Tq.loc["OUTPUT", gen] + Tq.loc[extra, gen].sum()
+save = {k: dict(v) for k, v in EQ.JRC_GWH_2022.items()}
+EQ.JRC_GWH_2022["EST"] = {"wind": 8.0, "solar": 6.0}
+Tn = EQ.apply_structural_equipment(Tq, "EST", "central", verbose=False)
+EQ.JRC_GWH_2022.update(save)
+imp_rows = [r for r in Tq.index if str(r).startswith("IMP_")]
+for g_ in ("WindBL", "SolarP"):
+    assert Tn.loc[imp_rows, g_].sum() > Tq.loc[imp_rows, g_].sum()
+assert Tn.loc[imp_rows, "OtherBL"].sum() < Tq.loc[imp_rows, "OtherBL"].sum()
+assert np.allclose(Tn.loc[imp_rows, gen].sum(axis=1), Tq.loc[imp_rows, gen].sum(axis=1))      # import row totals unchanged
+assert np.allclose(Tn.loc["IMP_B06"], Tq.loc["IMP_B06"])                                       # fuel imports not touched
+assert np.allclose(Tn.loc["OUTPUT"], Tq.loc["OUTPUT"]) and abs(Tn.loc["VALU", gen].sum() - Tq.loc["VALU", gen].sum()) < 1e-9
+add_w = EQ.equipment_import_flow("EST", "wind", "central")
+assert abs(add_w - 1300 * 0.60 * EQ.CRF / (0.28 * 8760) * 668) < 1e-9
+print("structural equipment ok")

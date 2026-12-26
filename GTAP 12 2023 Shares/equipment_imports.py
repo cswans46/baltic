@@ -20,6 +20,7 @@ variable BALTIC_EQUIP_JSON, a JSON object {case: {key: value}}.
 import json
 import os
 
+import numpy as np
 import pandas as pd
 
 DISCOUNT = 0.06
@@ -40,7 +41,15 @@ CF = {"wind": 0.28, "solar": 0.11}                              # Baltic capacit
 JRC_GWH_2022 = {"EST": {"wind": 668.0, "solar": 596.0}, "LVA": {"wind": 190.0, "solar": 75.0}, "LTU": {"wind": 1512.0, "solar": 342.0}}
 
 
+def overlay_on() -> bool:
+    """The scenario-stage overlay (an indicator-only sensitivity) is switched off when the equipment is already in the tables
+    (heat_split.py --equip_case ...), so that it is not counted twice.  run.bat sets BALTIC_EQUIP_OVERLAY=off then."""
+    return os.environ.get("BALTIC_EQUIP_OVERLAY", "on").lower() != "off"
+
+
 def cases():
+    if not overlay_on():
+        return {}
     out = {k: dict(v) for k, v in CASES.items()}
     raw = os.environ.get("BALTIC_EQUIP_JSON")
     if raw:
@@ -69,3 +78,84 @@ def equipment_coefficients(s0: pd.DataFrame, country: str, sectors, group_of, ca
             unit_value = out22 / gwh22                                                # million USD per GWh = USD per kWh
         e[techs] = imported_usd_per_kw_yr / (kwh_per_kw * unit_value)
     return e
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Structural treatment: the imported equipment is put into the 2022 table (before the 2030 projection and its RAS)
+# ---------------------------------------------------------------------------------------------------------------------
+STRUCT_GROUP = {"WindBL": "wind", "SolarP": "solar"}
+FUEL_IMPORT_ROWS = ("IMP_B05", "IMP_B06", "IMP_C19")      # imported fuels stay where they are
+NOT_SHIFTED = ("IMP_OTHER", "IMP_D")                       # other imports and imported electricity are not touched
+GEN_TECHS = ("NuclearBL", "CoalBL", "GasBL", "HydroBL", "OilBL", "OtherBL", "GasP", "HydroP", "OilP")
+
+
+def equipment_import_flow(country: str, group: str, case: str = "central") -> float:
+    """Annualised imported equipment of the 2022 stock-flow of a group, million USD per year:
+    capex x import share x CRF / (capacity factor x 8760 h) x 2022 JRC generation.  It does not depend on the table price of electricity."""
+    p = cases_all()[case]
+    usd_per_kwh = p[f"capex_{group}"] * p[f"imp_{group}"] * CRF / (CF[group] * 8760.0)
+    return usd_per_kwh * JRC_GWH_2022[country][group]          # USD/kWh x GWh = million USD
+
+
+def cases_all():
+    out = {k: dict(v) for k, v in CASES.items()}
+    raw = os.environ.get("BALTIC_EQUIP_JSON")
+    if raw:
+        for k, v in json.loads(raw).items():
+            out.setdefault(k, dict(CASES["central"])).update(v)
+    return out
+
+
+def apply_structural_equipment(tab: pd.DataFrame, country: str, case: str = "central", verbose: bool = True):
+    """Return the table with the annualised imported equipment of wind and solar inside their columns.
+
+    The technology split of the aggregate electricity column's imports is not observed.  Here the non-fuel imports of the wind and solar
+    columns are raised by the annualised imported equipment (imports of machinery, electrical equipment and services rows, in the
+    proportions the column already has) and the non-fuel imports of the other generating technologies are lowered by the same amount, row by
+    row, so that every import row total and the aggregate of the electricity activities are unchanged.  In each column the change in
+    imports is matched by an opposite change in value added (capital income), so column OUTPUT, intermediate totals of the domestic rows and
+    all other sectors are unchanged and no rebalancing is needed; the 2030 projection and its RAS then grow the new shares like all others.
+    """
+    t = tab.copy().astype(float)
+    nf = [r for r in t.index if str(r).startswith("IMP_") and r not in FUEL_IMPORT_ROWS and r not in NOT_SHIFTED]
+    others = [c for c in GEN_TECHS if c in t.columns]
+    rep = {}
+    gain = pd.Series(0.0, index=nf)
+    for col, grp in STRUCT_GROUP.items():
+        if col not in t.columns:
+            continue
+        add = equipment_import_flow(country, grp, case)
+        cur = float(t.loc[nf, col].sum())
+        if cur <= 0:                                           # no non-fuel imports to scale: use the profile of all non-fuel rows of the others
+            prof = t.loc[nf, others].sum(axis=1); prof = prof / prof.sum()
+            new = prof * add
+        else:
+            new = t.loc[nf, col] * (1.0 + add / cur)
+        if float(t.loc["VALU", col]) < add:
+            raise ValueError(f"{country} {col}: value added {t.loc['VALU', col]:.1f} smaller than the imported equipment {add:.1f}")
+        gain += new - t.loc[nf, col]
+        t.loc[nf, col] = new
+        t.loc["VALU", col] -= add
+        rep[col] = (cur, cur + add, add, float(t.loc["OUTPUT", col]))
+    pool = t.loc[nf, others]
+    room = pool.sum(axis=1)
+    g = (1.0 - gain / room.where(room > 0)).fillna(1.0)
+    if (g < 0).any():
+        bad = list(g[g < 0].index)
+        raise ValueError(f"{country}: the other generating technologies do not hold enough imports in rows {bad} to be shifted to wind and solar")
+    t.loc[nf, others] = pool.mul(g, axis=0)
+    cut = (pool - t.loc[nf, others]).sum(axis=0)
+    t.loc["VALU", others] += cut
+    if verbose:
+        for col, (a, b, add, out) in rep.items():
+            print(f"{country} {col}: non-fuel imports {a:.1f} -> {b:.1f} (equipment {add:.1f}; {b / out:.3f} of output incl. fuel imports); case {case}; "
+                  f"taken from the other generating technologies {cut.sum():.1f}")
+    # checks: output of each column and the import row totals are unchanged
+    cols = [c for c in tab.columns if c in t.columns and c != "TOTAL"]
+    assert np.allclose(t.loc["OUTPUT", cols], tab.loc["OUTPUT", cols].astype(float))
+    assert np.allclose(t.loc[nf, cols].sum(axis=1), tab.loc[nf, cols].astype(float).sum(axis=1))
+    assert abs(float(t.loc["VALU", cols].sum() - tab.loc["VALU", cols].astype(float).sum())) < 1e-6
+    for c_ in cols:                                            # column balance: imports + VALU + rest = OUTPUT
+        d_ = (t.loc[nf, c_].sum() + t.loc["VALU", c_]) - (tab.loc[nf, c_].astype(float).sum() + tab.loc["VALU", c_])
+        assert abs(float(d_)) < 1e-6, (c_, d_)
+    return t

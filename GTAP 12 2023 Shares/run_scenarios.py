@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 
 import scenarios as S
+import equipment_imports as EQ
 from price_model import PriceModel
 from projection import growth_vectors
 
@@ -229,7 +230,7 @@ def main():
                        "emission_unit_in": a.emission_unit, "emission_unit_out": "Mt",
                        "thesis_cost_structure": a.thesis_cost_structure, "thesis_bau": a.thesis_bau,
                        "common_column": a.common_column, "balance_techs": a.balance_techs, "tnd_mode": a.tnd_mode,
-                       "necp_basis": S.NECP_BASIS, "fd_growth": a.fd_growth,
+                       "necp_basis": S.NECP_BASIS, "equip_overlay": EQ.overlay_on(), "key": a.key, "fd_growth": a.fd_growth,
                        "elec_calibrate": a.elec_calibrate, "fd_growth_csv": a.fd_growth_csv, "elec_sector_csv": a.elec_sector_csv, "export_case": a.export_case, "price_imports": a.price_imports,
                        "export_factor": (s_bau.attrs.get("export_factor") if a.elec_sector_csv and a.fd_growth == "mixed" else None)}
         emp = None

@@ -56,3 +56,6 @@ def price_range(c, d=2):
         q = pp[pp.country == c].set_index("percentile")["dHPI_%"]
         lo = min(q.min(), lo) if lo is not None else q.min(); hi = max(q.max(), hi) if hi is not None else q.max()
     return None if lo is None else (lo, hi)
+
+
+HAVE_IMP = OK and all((c, m) in cw.index for c in ("EST", "LVA", "LTU") for m in [M_IMP] + list(M_IMP_EQ.values()))

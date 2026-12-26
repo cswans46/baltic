@@ -43,6 +43,10 @@ set TABLE_KEY=%2
 REM  The heat split (heat taken out of the thermal activities into its own sector HEAT, heat_split.py) is part of the build by default; set HEAT_SPLIT=0 before calling run.bat to skip it.
 if "%HEAT_SPLIT%"=="" set HEAT_SPLIT=1
 if "%TABLE_KEY%"=="" if "%HEAT_SPLIT%"=="1" set TABLE_KEY=gtapheat
+REM  Structural imported equipment (equipment_imports.py, heat_split.py --equip_case): set EQUIP_CASE=low|central|high before the build; the tables get the key gtapeq<case>,
+REM  and the scenario-stage overlay of the same equipment is switched off for them (run.bat scenarios gtapeqcentral mixedsec)
+if not "%EQUIP_CASE%"=="" if "%2"=="" set TABLE_KEY=gtapeq%EQUIP_CASE%
+if /i "%TABLE_KEY:~0,6%"=="gtapeq" set BALTIC_EQUIP_OVERLAY=off
 REM  Add --thesis_cost_structure to RUN_OPTS to give every generating technology the same intermediate share (thesis Eq. 17-18)
 REM  Folder with the thesis files (Final Disaggregated Vectors..., Scenarios Info...): set THESIS_DIR=<...>\Carl - Baltic states methodology  to also run compare_thesis_data.py
 REM  Sensitivity cases (run_cases.py, collect_cases.py) run for mixedsec and mixedsecdem (each case sets its own NECP basis, so the case set is the same); set SKIP_CASES=1 to skip them (they take about 9 times one scenario run)
@@ -129,7 +133,11 @@ REM  set HEAT_SPLIT=1 before calling run.bat; tables are written with key gtaphe
 REM  with TECH_COLUMNS=jrc the split table is refitted to the JRC electricity shares afterwards (jrc_refit.py)
 set HS_OPTS=
 if /i "%TECH_COLUMNS%"=="jrc" set HS_OPTS=--jrc_shares_dir "%IO_ROOT%\Disaggregated IO"
-if "%HEAT_SPLIT%"=="1" call python heat_split.py --tables_dir "%IO_ROOT%\Disaggregated IO" --src_key gtap_full --key gtapheat --out "%IO_ROOT%\Disaggregated IO" --io_database_root "%IO_ROOT%" --jrc_year 2022 %HS_OPTS%
+set HS_KEY=gtapheat
+set HS_EQ=
+if not "%EQUIP_CASE%"=="" set HS_KEY=gtapeq%EQUIP_CASE%
+if not "%EQUIP_CASE%"=="" set HS_EQ=--equip_case %EQUIP_CASE%
+if "%HEAT_SPLIT%"=="1" call python heat_split.py --tables_dir "%IO_ROOT%\Disaggregated IO" --src_key gtap_full --key %HS_KEY% --out "%IO_ROOT%\Disaggregated IO" --io_database_root "%IO_ROOT%" --jrc_year 2022 %HS_OPTS% %HS_EQ%
 if /i "%MODE%"=="build" if "%4"=="" goto end
 if /i "%STOP%"=="build" goto end
 

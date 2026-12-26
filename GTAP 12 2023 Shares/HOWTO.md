@@ -339,3 +339,27 @@ Tests: `python test_scenarios.py` checks lifecycle >= operating and the closed f
 conclusion (`concl.py`, paragraph "Ranges") report the central value with this range for the RES-E effect on emissions, GDP and import dependence and for the household price index
 (range over the cases and the 5th to 95th percentile of the 2030 price). `ranges.py` adds Figure `fig:importsens` and Table `tab:importsens` (operating versus equipment cases) to Section "Uncertainty ranges".
 When the case runs are missing the text falls back to the central values. The case runs must be rerun (`run.bat scenarios gtapheat mixedsec`) so that `cases_wide.csv` has the equipment metrics.
+
+## Imported equipment inside the tables (structural, `EQUIP_CASE`)
+
+The overlay above is an indicator-only sensitivity. The structural option puts the annualised imported equipment of wind and solar into the **2022 table**, before the 2030
+projection, so that the shares grow to 2030 with the RAS like every other coefficient and also drive the price pass-through and the scenario effects.
+
+```
+set TECH_COLUMNS=jrc
+set IMPORT_WEIGHTS=vmfb
+set EQUIP_CASE=central        (low | central | high)
+run.bat build                 REM heat_split.py --equip_case central; tables get the key  gtapeqcentral
+run.bat scenarios gtapeqcentral mixedsec
+run.bat figures  gtapeqcentral mixedsec
+run.bat paper    gtapeqcentral mixedsec
+```
+For the three cases run the build once per `EQUIP_CASE`; the results go to `scenario_results_gtapeq<case>_mixedsec`. The baseline tables (`gtapheat`) are untouched, so they remain the operating-only reference.
+`run.bat` switches the scenario-stage overlay off for keys starting with `gtapeq` (`BALTIC_EQUIP_OVERLAY=off`), so the equipment is not counted twice.
+
+What `equipment_imports.apply_structural_equipment` does: the non-fuel imports (all IMP_* rows except IMP_B05, IMP_B06, IMP_C19, IMP_OTHER, IMP_D) of the wind and solar columns are raised by the
+annualised imported equipment M = capex x imported share x CRF / (capacity factor x 8760 h) x 2022 JRC generation (million USD per year, independent of the table price of electricity); the same amount is taken
+out of the value added (capital income) of the column; the non-fuel imports of the other generating technologies are lowered row by row by the amount added, with the offsetting rise in their
+value added. Import row totals, column outputs and all other sectors are unchanged, so nothing needs rebalancing before the projection. Assumed shares: see the table above (low, central, high).
+Test on the Estonian 2022 table (central case): wind import coefficient 0.065 -> 0.143, PV 0.045 -> 0.171; the RES-E change in import dependence -45.9 % -> -14.2 %.
+Not changed: `application.py` (the tables before the heat split) and the 2022 tables of the key `gtapheat`.
