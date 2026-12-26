@@ -331,3 +331,11 @@ Override: `BALTIC_EQUIP_JSON='{"central": {"capex_wind": 1500, "imp_wind": 0.5, 
 
 Rerun: `run.bat scenarios gtapheat mixedsec`, then `figures` and `paper` (the paper stage needs the new `import_dependence_equip_*` columns, so scenario results from before this change will not work).
 Tests: `python test_scenarios.py` checks lifecycle >= operating and the closed form of e.
+
+## Ranges in the abstract, conclusion and import sensitivity (`article/rangeval.py`)
+
+`rangeval.py` reads `<results>_cases/cases_wide.csv` (and `price_percentile_ranges.csv`) and gives the minimum and maximum of a metric over every case
+(export p10/p90, demand and export growth, structural alternatives) and, for import dependence, over the imported-equipment cases. The abstract (`build1.py`) and the
+conclusion (`concl.py`, paragraph "Ranges") report the central value with this range for the RES-E effect on emissions, GDP and import dependence and for the household price index
+(range over the cases and the 5th to 95th percentile of the 2030 price). `ranges.py` adds Figure `fig:importsens` and Table `tab:importsens` (operating versus equipment cases) to Section "Uncertainty ranges".
+When the case runs are missing the text falls back to the central values. The case runs must be rerun (`run.bat scenarios gtapheat mixedsec`) so that `cases_wide.csv` has the equipment metrics.

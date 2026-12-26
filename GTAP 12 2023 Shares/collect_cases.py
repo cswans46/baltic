@@ -33,10 +33,10 @@ def metrics(d: str, c: str) -> dict:
     m["BAU import dependence"] = g("S1", "import_dependence")
     m["RES-E import dependence"] = g("S2", "import_dependence")
     m["RES-E import dependence vs BAU (%)"] = 100 * (g("S2", "import_dependence") / g("S1", "import_dependence") - 1)
-    for k in ("low", "central", "high"):     # lifecycle: annualised imported equipment of wind and solar added (equipment_imports.py)
-        col = f"import_dependence_equip_{k}"
+    for k, lab in (("low", "low"), ("central", "central"), ("high", "high"), ("central_cost", "central at cost")):
+        col = f"import_dependence_equip_{k}"     # lifecycle: annualised imported equipment of wind and solar added (equipment_imports.py)
         if col in q.columns:
-            m[f"RES-E import dependence vs BAU, with equipment, {k} (%)"] = 100 * (g("S2", col) / g("S1", col) - 1)
+            m[f"RES-E import dependence vs BAU, with equipment, {lab} (%)"] = 100 * (g("S2", col) / g("S1", col) - 1)
     if "S4_all" in q.index:
         m["S4 import dependence vs RES-E (%)"] = 100 * (g("S4_all", "import_dependence") / g("S2", "import_dependence") - 1)
     m["RES-E GDP vs BAU (%)"] = 100 * (g("S2", "GDP") / g("S1", "GDP") - 1)

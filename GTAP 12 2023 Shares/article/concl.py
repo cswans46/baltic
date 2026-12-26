@@ -6,10 +6,24 @@ MODEL = _os.path.normpath(_os.path.join(W, "..")).replace("\\", "/")
 import sys
 sys.path.insert(0, W + "")
 from build1 import N
+import rangeval as RV
 from build2 import v, sg, pr, sr, C3, gs, imp_lab, _wind_art, _TH_IMP, BAUVAR
 
 def d(c, sc, k, n=1): return sg(v(c, sc, k), n)
 sh = {c: 100 * sr[c][0] / sr[c][2] - 100 for c in C3}
+
+def _rc(c, mets, d=1, **k):
+    t = RV.rtxt(c, mets, d, **k)
+    return f" (range {t}\\%)" if t else ""
+_ALLIMP = [RV.M_IMP] + list(RV.M_IMP_EQ.values())
+_RNG = ""
+if RV.OK:
+    _RNG = (r"\paragraph{Ranges.} Every central result above is reported with its range over the sensitivities: the 10th and 90th percentile of the export forecast, the demand and export growth cases, the structural alternatives (NECP mix on final demand, equal intermediate shares, imports at fixed prices) and, for import dependence, the annualised imported equipment of wind and solar. "
+            "The RES-E effect on total emissions is "
+            + ", ".join(f"{d(c,'S2','d_emissions_total_vs_BAU_%')}\\%{_rc(c, RV.M_EMI)} in {nm}" for c, nm in (("EST", "Estonia"), ("LVA", "Latvia"), ("LTU", "Lithuania")))
+            + "; the effect on GDP is " + ", ".join(f"{d(c,'S2','d_GDP_vs_BAU_%',2)}\\%{_rc(c, RV.M_GDP, 2)} in {nm}" for c, nm in (("EST", "Estonia"), ("LVA", "Latvia"), ("LTU", "Lithuania")))
+            + "; and the change in import dependence is " + ", ".join(f"{d(c,'S2','import_dependence_vs_BAU_%')}\\%{_rc(c, _ALLIMP)} in {nm}" for c, nm in (("EST", "Estonia"), ("LVA", "Latvia"), ("LTU", "Lithuania")))
+            + ". The sign of the security result in each country is conditional on whether the imported equipment of the new capacity is counted (Table~\\ref{tab:importsens}). Household price effects are reported with the 5th to 95th percentile of the 2030 price in the abstract and in Section~\\ref{sec:p2}.\n\n")
 
 CONCL = rf"""
 \section{{Conclusion}}\label{{sec:concl}}
@@ -26,7 +40,7 @@ Energy security (RQ3) follows the same logic of what is displaced. In the thesis
 
 Across the first three research questions the effectiveness of renewable expansion depends on the structural role of the electricity sector in each national economy. Affordability (RQ4) departs from this pattern. Aggregate cost-of-living effects are modest (a rise of the household price index of {pr['EST']['P3']['dHPI_%']:.2f}\%, {pr['LVA']['P3']['dHPI_%']:.2f}\% and {pr['LTU']['P3']['dHPI_%']:.2f}\% in Estonia, Latvia and Lithuania under P3), but the decomposition is informative: the indirect supply-chain channel accounts for most of the burden in every country, so households are exposed to electricity prices less through their bills than through the prices of goods and services that use electricity. Policy support that lowers renewable tariffs (P4) turns the burden into a net benefit in Lithuania ({pr['LTU']['P4']['dHPI_%']:.2f}\%) but not in Estonia or Latvia. The empirical price forecast adds that a one-standard-deviation deviation of the 2030 price is worth more to households than the integration cost of renewables, and the reliability sensitivities show that published adequacy shortfalls reduce 2030 output by at most 0.02\% (Section~\ref{{sec:rel}}).
 
-\subsection{{Assessment of the energy trilemma}}
+{_RNG}\subsection{{Assessment of the energy trilemma}}
 The results demonstrate that renewable electricity expansion does not affect the three dimensions of the trilemma uniformly. The magnitude of the effects depends on the structure of the national energy system rather than on the scale of renewable deployment itself. Improvements in sustainability and security result from the displacement of conventional generation and their scale depends on what is displaced: emissions fall most where renewable electricity replaces carbon-intensive generation, while import dependence falls only where the displaced supply is more import-intensive than the new capacity.
 
 The three countries consequently experience different trilemma outcomes. In Estonia, renewable expansion delivers by far the largest emissions reduction because it displaces oil shale, with a clear improvement in import dependence and the highest affordability burden under the price scenarios. In Lithuania, economy-wide emissions change only slightly because most emissions originate outside electricity, and the effect on import dependence is small and depends on the import content of the new capacity; it has the largest fiscal cost of compensating vulnerable households. In Latvia the effects are small in all three dimensions because generation is already largely renewable, leaving little conventional generation to substitute. The results also suggest that renewable deployment changes external dependencies rather than removing them. Renewable transitions cannot be assessed solely on renewable shares or emissions reductions; the joint assessment of sustainability, security and affordability gives a more complete picture of the competing priorities.

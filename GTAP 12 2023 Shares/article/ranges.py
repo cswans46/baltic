@@ -131,6 +131,36 @@ if pp is not None:
 else:
     w("tab_pricepct", "")
 
+
+# ---------------------------------------------------------------- import-dependence sensitivity (operating vs imported equipment)
+sys.path.insert(0, W)
+import rangeval as RV
+IMPV = [("Operating (table)", RV.M_IMP)] + list(RV.M_IMP_EQ.items())
+HAVE_IMP = RV.OK and all((c, m) in RV.cw.index for c in C3 for _, m in IMPV)
+if HAVE_IMP:
+    fig, ax = plt.subplots(1, 3, figsize=(10.5, 3.0), sharex=True)
+    for a, c in zip(ax, C3):
+        for i, (lab, m) in enumerate(IMPV):
+            v = RV.cw.loc[(c, m)].dropna()
+            a.plot([v.min(), v.max()], [i, i], color=COL[c], lw=3, alpha=.35, solid_capstyle="butt")
+            a.plot(v.get("est", np.nan), i, "o", color=COL[c], ms=5)
+        a.set_yticks(range(len(IMPV))); a.set_yticklabels([l for l, _ in IMPV] if c == "EST" else []); a.invert_yaxis()
+        a.axvline(0, color="k", lw=.6); a.set_title(NM[c], fontsize=9); a.set_xlabel("RES-E vs BAU, import dependence (%)")
+    fig.tight_layout(); fig.savefig(FIG + "/fig_import_sens.png", dpi=300, bbox_inches="tight"); plt.close(fig)
+    s_ = [r"\begin{table}[!htbp]\centering\small",
+          r"\caption{Change in embodied import dependence of RES-E relative to BAU (\%): central estimate [minimum, maximum over the export, demand and structural cases]. The operating indicator counts imported inputs bought while the plant operates; the equipment cases add the annualised imported turbines and modules of wind and solar (low, central and high capex and import shares; central at cost values the output at its cost of supply).}\label{tab:importsens}",
+          r"\begin{tabular}{@{}lrrrrr@{}}\toprule", r" & Operating & Equipment, low & Central & High & Central, at cost\\\midrule"]
+    for c in C3:
+        cells = []
+        for lab, m in IMPV:
+            v = RV.cw.loc[(c, m)].dropna()
+            cells.append(f"{v.get('est', np.nan):+.1f} [{v.min():+.1f}, {v.max():+.1f}]")
+        s_.append(NM[c] + " & " + " & ".join(x.replace("-", "$-$") for x in cells) + r"\\")
+    s_ += [r"\bottomrule\end{tabular}\end{table}"]
+    w("tab_importsens", "\n".join(s_) + "\n")
+else:
+    w("tab_importsens", "% equipment cases not in the case runs: rerun run.bat scenarios\n")
+
 # ---------------------------------------------------------------- text
 R = lambda c, m, k: rg.loc[(c, m)][k]
 def span(m, lo, hi, d=1): return "; ".join(f"{NM[c]} {R(c,m,lo):.{d}f} to {R(c,m,hi):.{d}f}" for c in C3)
@@ -160,6 +190,18 @@ t = t.replace(r"\input{snipplaceholder}", "")
 t += (r"\begin{figure}[!htbp]\centering\includegraphics[width=\textwidth]{fig_ranges}\caption{Central results and ranges: dot, central case; thin line, 10th--90th percentile of the export forecast; thick pale line, demand and export growth cases; dotted line, structural alternatives.}\label{fig:ranges}\end{figure}" "\n")
 if pp is not None:
     t += (r"\begin{figure}[!htbp]\centering\includegraphics[width=0.9\textwidth]{fig_price_pct}\caption{Household price index and bill implied by percentiles of the 2030 electricity price distribution.}\label{fig:pricepct}\end{figure}" "\n")
+if HAVE_IMP:
+    t += (r"\paragraph{Import dependence: operating and lifecycle.} " +
+          f"Table~\\ref{{tab:importsens}} and Figure~\\ref{{fig:importsens}} separate two sources of uncertainty in the security result. The operating indicator ranges over the demand, export and structural cases by at most "
+          f"{max(np.ptp(RV.cw.loc[(c, RV.M_IMP)].dropna().values) for c in C3):.1f} percentage points, whereas counting the imported equipment of the new wind and solar capacity moves the central estimate by "
+          + "; ".join(f"{NM[c]} {RV.cw.loc[(c, RV.M_IMP_EQ['Central'])].get('est', np.nan) - RV.cw.loc[(c, RV.M_IMP)].get('est', np.nan):+.1f}" for c in C3) +
+          " percentage points. " + ("The choice of what counts as an import (operation only, or operation plus equipment) therefore matters more than the demand and export assumptions. "
+          if max(abs(RV.cw.loc[(c, RV.M_IMP_EQ['Central'])].get('est', np.nan) - RV.cw.loc[(c, RV.M_IMP)].get('est', np.nan)) for c in C3) > max(np.ptp(RV.cw.loc[(c, RV.M_IMP)].dropna().values) for c in C3)
+          else "The demand and export assumptions move the operating result by as much as the equipment does. ") +
+          
+          "The equipment cases rest on assumed import shares of capex (Appendix~E), so the lifecycle range is a sensitivity and not an estimate.\n")
+    t += (r"\begin{figure}[!htbp]\centering\includegraphics[width=\textwidth]{fig_import_sens}\caption{Change in import dependence of RES-E relative to BAU: operating indicator and with the annualised imported equipment of new wind and solar capacity. Dot, central case; bar, minimum to maximum over the export, demand and structural cases.}\label{fig:importsens}\end{figure}" "\n")
+    t += open(f"{SN}/tab_importsens.tex", encoding="utf8").read()
 t += open(f"{SN}/tab_ranges.tex", encoding="utf8").read() + open(f"{SN}/tab_pricepct.tex", encoding="utf8").read()
 w("sec_uncertainty", t)
 print("ranges.py: wrote", FIG, SN)
