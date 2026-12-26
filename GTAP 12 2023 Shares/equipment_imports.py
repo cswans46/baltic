@@ -110,57 +110,58 @@ def apply_structural_equipment(tab: pd.DataFrame, country: str, case: str = "cen
     """Return the table with the annualised imported equipment of wind and solar inside their columns.
 
     The technology split of the aggregate electricity column's imports is not observed.  Here the non-fuel imports of the wind and solar
-    columns are raised by the annualised imported equipment (imports of machinery, electrical equipment and services rows, in the
-    proportions the column already has) and the non-fuel imports of the other generating technologies are lowered by the same amount, row by
-    row, so that every import row total and the aggregate of the electricity activities are unchanged.  In each column the change in
-    imports is matched by an opposite change in value added (capital income), so column OUTPUT, intermediate totals of the domestic rows and
-    all other sectors are unchanged and no rebalancing is needed; the 2030 projection and its RAS then grow the new shares like all others.
+    columns are raised by the annualised imported equipment and the non-fuel imports of the other technologies are lowered by the same
+    amount, so that every import row total and the aggregate of the electricity activities are unchanged.  The amount is spread over the
+    non-fuel import rows (machinery, electrical equipment, services; not the rows of imported electricity) in the profile of what the other
+    technologies hold, which also makes the shift feasible row by row: every row of the donors is scaled by the same factor.  The donors are the
+    other generating technologies; if they do not hold enough, T&D, GDT and HEAT are added.  In each column the change in imports is matched
+    by an opposite change in value added (capital income), so column OUTPUT, the domestic rows and all other sectors are unchanged and no
+    rebalancing is needed; the 2030 projection and its RAS then grow the new shares like all other coefficients.
     """
     t = tab.copy().astype(float)
-    nf = [r for r in t.index if str(r).startswith("IMP_") and r not in FUEL_IMPORT_ROWS and r not in NOT_SHIFTED]
-    others = [c for c in GEN_TECHS if c in t.columns]
-    rep = {}
-    gain = pd.Series(0.0, index=nf)
-    for col, grp in STRUCT_GROUP.items():
-        if col not in t.columns:
-            continue
-        cur = float(t.loc[nf, col].sum())
+    elec_rows = {f"IMP_{c}" for c in (*GEN_TECHS, *STRUCT_GROUP, "TnD", "GDT", "HEAT", "D")}
+    nf = [r for r in t.index if str(r).startswith("IMP_") and r not in FUEL_IMPORT_ROWS and r not in NOT_SHIFTED and r not in elec_rows]
+    recv = [c for c in STRUCT_GROUP if c in t.columns]
+    imp_all = [r for r in t.index if str(r).startswith("IMP_") and r != "IMP_OTHER"]
+    adds = {}
+    for col in recv:
+        grp = STRUCT_GROUP[col]
         if case == "exiobase":      # target total import coefficient (fuel and non-fuel rows, as s_hat) = EXIOBASE direct coefficient
-            tot_now = float(t.loc[[r for r in t.index if str(r).startswith("IMP_") and r != "IMP_OTHER"], col].sum())
-            add = max(0.0, exiobase_direct(country, grp) * float(t.loc["OUTPUT", col]) - tot_now)
+            adds[col] = max(0.0, exiobase_direct(country, grp) * float(t.loc["OUTPUT", col]) - float(t.loc[imp_all, col].sum()))
         else:
-            add = equipment_import_flow(country, grp, case)
-        if cur <= 0:                                           # no non-fuel imports to scale: use the profile of all non-fuel rows of the others
-            prof = t.loc[nf, others].sum(axis=1); prof = prof / prof.sum()
-            new = prof * add
-        else:
-            new = t.loc[nf, col] * (1.0 + add / cur)
-        if float(t.loc["VALU", col]) < add:
-            raise ValueError(f"{country} {col}: value added {t.loc['VALU', col]:.1f} smaller than the imported equipment {add:.1f}")
-        gain += new - t.loc[nf, col]
-        t.loc[nf, col] = new
-        t.loc["VALU", col] -= add
-        rep[col] = (cur, cur + add, add, float(t.loc["OUTPUT", col]))
-    pool = t.loc[nf, others]
-    room = pool.sum(axis=1)
-    g = (1.0 - gain / room.where(room > 0)).fillna(1.0)
-    if (g < 0).any():
-        bad = list(g[g < 0].index)
-        raise ValueError(f"{country}: the other generating technologies do not hold enough imports in rows {bad} to be shifted to wind and solar")
-    t.loc[nf, others] = pool.mul(g, axis=0)
-    cut = (pool - t.loc[nf, others]).sum(axis=0)
-    t.loc["VALU", others] += cut
+            adds[col] = equipment_import_flow(country, grp, case)
+        if float(t.loc["VALU", col]) < adds[col]:
+            raise ValueError(f"{country} {col}: value added {t.loc['VALU', col]:.1f} smaller than the imported equipment {adds[col]:.1f}")
+    need = sum(adds.values())
+    gen = [c for c in GEN_TECHS if c in t.columns and c not in recv]
+    donors, pool = gen, t.loc[nf, gen]
+    if pool.sum().sum() < need:
+        donors = gen + [c for c in ("TnD", "GDT", "HEAT") if c in t.columns]
+        pool = t.loc[nf, donors]
+    tot_pool = float(pool.sum().sum())
+    if tot_pool < need:
+        raise ValueError(f"{country}: the other technologies hold {tot_pool:.1f} of non-fuel imports, less than the {need:.1f} to be shifted to wind and solar "
+                         f"({ {k: round(v, 1) for k, v in adds.items()} }); use a lower case")
+    prof = pool.sum(axis=1) / tot_pool                         # row profile of the donors' non-fuel imports
+    for col in recv:
+        t.loc[nf, col] += adds[col] * prof
+        t.loc["VALU", col] -= adds[col]
+    factor = 1.0 - need / tot_pool
+    t.loc[nf, donors] = pool * factor
+    cut = (pool - t.loc[nf, donors]).sum(axis=0)
+    t.loc["VALU", donors] += cut
     if verbose:
-        for col, (a, b, add, out) in rep.items():
-            print(f"{country} {col}: non-fuel imports {a:.1f} -> {b:.1f} (equipment {add:.1f}; {b / out:.3f} of output incl. fuel imports); case {case}; "
-                  f"taken from the other generating technologies {cut.sum():.1f}")
-    # checks: output of each column and the import row totals are unchanged
+        for col in recv:
+            o = float(t.loc["OUTPUT", col])
+            print(f"{country} {col}: equipment {adds[col]:.1f} added to non-fuel imports; total import coefficient "
+                  f"{float(tab.loc[imp_all, col].astype(float).sum()) / o:.3f} -> {float(t.loc[imp_all, col].sum()) / o:.3f}; case {case}")
+        print(f"{country}: taken from {donors}: {need:.1f} of {tot_pool:.1f} (donors scaled by {factor:.3f})")
     cols = [c for c in tab.columns if c in t.columns and c != "TOTAL"]
     assert np.allclose(t.loc["OUTPUT", cols], tab.loc["OUTPUT", cols].astype(float))
-    assert np.allclose(t.loc[nf, cols].sum(axis=1), tab.loc[nf, cols].astype(float).sum(axis=1))
+    assert np.allclose(t.loc[imp_all, cols].sum(axis=1), tab.loc[imp_all, cols].astype(float).sum(axis=1))
     assert abs(float(t.loc["VALU", cols].sum() - tab.loc["VALU", cols].astype(float).sum())) < 1e-6
-    for c_ in cols:                                            # column balance: imports + VALU + rest = OUTPUT
-        d_ = (t.loc[nf, c_].sum() + t.loc["VALU", c_]) - (tab.loc[nf, c_].astype(float).sum() + tab.loc["VALU", c_])
+    for c_ in cols:
+        d_ = (t.loc[imp_all, c_].sum() + t.loc["VALU", c_]) - (tab.loc[imp_all, c_].astype(float).sum() + tab.loc["VALU", c_])
         assert abs(float(d_)) < 1e-6, (c_, d_)
     return t
 
