@@ -367,3 +367,14 @@ Not changed: `application.py` (the tables before the heat split) and the 2022 ta
 `EQUIP_CASE=exiobase` is a fourth case: instead of capex x import share, the total import coefficient (imports / output, all IMP_* rows except IMP_OTHER) of the wind and solar columns is raised to the direct coefficient of the corresponding EXIOBASE 3 (2024) activity,
 read from `equipment_data/exiobase_baltic_electricity_imports_2024.csv` (EST 0.177 wind / 0.238 PV, LVA 0.196 / 0.192 (mean of EST and LTU, no PV activity), LTU 0.352 / 0.146). Imports are never lowered if the table is already above the target.
 Same offsetting changes in value added and in the other technologies' imports. EXIOBASE uses a generic cost structure, so this case is an upper bound for renewables and a source sensitivity; keys `gtapeqexiobase`.
+
+## Comparing the builds (`compare_equip_builds.py`)
+
+After running `scenarios` for the builds you want (keys `gtapheat`, `gtapeqlow`, `gtapeqcentral`, `gtapeqhigh`, `gtapeqexiobase`, same variant), run from this folder
+
+```
+python compare_equip_builds.py --variant mixedsec
+```
+It writes `equip_builds.csv` and, for the article, `article/paper/equip_builds.csv`, `paper/snip/tab_equipbuilds.tex` and `paper/fig/fig_equipbuilds.png`. Run it **after** `run.bat figures` (which creates the paper folder) and **before** `run.bat paper`.
+`build3.py` then adds Table `tab:equipbuilds` and Figure `fig:equipbuilds` to Appendix E, and `rangeval.py` includes the builds in the import-dependence range reported in the abstract and the conclusion.
+The article is built for one key (`run.bat paper gtapheat mixedsec`, or another key): its tables and figures come from that key, the builds table from all of them.

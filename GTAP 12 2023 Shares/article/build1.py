@@ -82,6 +82,7 @@ def _rgt(c, mets, d=1, **k):
     return f" (range {t}\\%)" if t else ""
 _g_all = [RV.lohi(c, RV.M_GDP) for c in _C]
 _gdp_rng = (f" (range over the demand, export and structural cases {_sg(min(r[0] for r in _g_all), 2)}\\% to {_sg(max(r[1] for r in _g_all), 2)}\\%)" if all(_g_all) else "")
+_eb = " and the builds of the 2022 table with and without the imported equipment of wind and solar" if RV.EB is not None else ""
 _robust = [c for c in _C if RV.lohi(c, _ALLIMP) and RV.lohi(c, _ALLIMP)[1] < 0]
 _nonrob = [_NMC[c] for c in _C if c not in _robust]
 def _pr_rng(c):
@@ -130,7 +131,7 @@ Our results indicate that renewable electricity expansion generates limited aggr
 with GDP changes between {_sg(min(_gdp),2)}\% and {_sg(max(_gdp),2)}\% and employment changes of at most {max(abs(x) for x in _emp):.2f}\% under the RES-E scenario{_gdp_rng}.
 Environmental benefits are greatest in Estonia, where economy-wide CO$_2$-equivalent emissions decline by {abs(_em['EST']):.1f}\%{_emr('EST')},
 compared with {abs(_em['LVA']):.1f}\%{_emr('LVA')} in Latvia and {abs(_em['LTU']):.1f}\%{_emr('LTU')} in Lithuania, primarily reflecting the displacement of carbon-intensive oil shale generation.
-{_sec}: embodied import dependence in domestic electricity supply changes by {_sg(_im['EST'])}\%{_rgt('EST', _ALLIMP, 1)} in Estonia, {_sg(_im['LVA'])}\%{_rgt('LVA', _ALLIMP, 1)} in Latvia and {_sg(_im['LTU'])}\%{_rgt('LTU', _ALLIMP, 1)} in Lithuania. {_eqtxt}the outcome depends on whether the imported inputs of wind and solar PV exceed those of the displaced conventional generation. If the import coefficients of the new capacity fall in line with observed trends,
+{_sec}: embodied import dependence in domestic electricity supply changes by {_sg(_im['EST'])}\%{_rgt('EST', _ALLIMP, 1)} in Estonia, {_sg(_im['LVA'])}\%{_rgt('LVA', _ALLIMP, 1)} in Latvia and {_sg(_im['LTU'])}\%{_rgt('LTU', _ALLIMP, 1)} in Lithuania. {_eqtxt.replace('structural cases', 'structural cases' + _eb, 1)}the outcome depends on whether the imported inputs of wind and solar PV exceed those of the displaced conventional generation. If the import coefficients of the new capacity fall in line with observed trends,
 import dependence declines by {abs(_s4['EST']):.0f}\% in Estonia, {abs(_s4['LVA']):.0f}\% in Latvia, and {abs(_s4['LTU']):.0f}\% in Lithuania relative to BAU. Affordability impacts remain relatively modest: under the combined electricity-price-pressure
 scenario, household price indices increase by {_hp['LVA']:.2f}\%{_pr_rng('LVA')} in Latvia, {_hp['EST']:.2f}\%{_pr_rng('EST')} in Estonia, and {_hp['LTU']:.2f}\%{_pr_rng('LTU')} in Lithuania (the ranges cover the sensitivity cases and the 5th to 95th percentile of the 2030 price), although a deviation of one standard deviation of the projected 2030 electricity price would move them by {_sd['LTU']:.1f}--{_sd['LVA']:.1f}\%.
 The reliability sensitivities show small output effects: with the severe capacity shortfalls, 2030 output falls by {_rl['LTU']:.3f}\% in Lithuania, {_rl['LVA']:.3f}\% in Latvia, and {_rl['EST']:.3f}\% in Estonia,

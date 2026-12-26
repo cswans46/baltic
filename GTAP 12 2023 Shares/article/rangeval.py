@@ -11,6 +11,8 @@ OK = os.path.exists(CASES + "/cases_wide.csv")
 cw = pd.read_csv(CASES + "/cases_wide.csv").set_index(["country", "metric"]) if OK else None
 pp = pd.read_csv(CASES + "/price_percentile_ranges.csv") if os.path.exists(CASES + "/price_percentile_ranges.csv") else None
 
+EB = pd.read_csv(W + "/paper/equip_builds.csv") if os.path.exists(W + "/paper/equip_builds.csv") else None   # compare_equip_builds.py
+
 M_EMI = "RES-E emissions vs BAU (%)"
 M_GDP = "RES-E GDP vs BAU (%)"
 M_IMP = "RES-E import dependence vs BAU (%)"
@@ -27,6 +29,8 @@ def vals(c, metrics):
     for m in ([metrics] if isinstance(metrics, str) else metrics):
         if (c, m) in cw.index:
             out += [float(x) for x in cw.loc[(c, m)].dropna().values]
+    if EB is not None and ([metrics] if isinstance(metrics, str) else list(metrics)).count(M_IMP):
+        out += [float(x) for x in EB[EB.country == c]["RES-E import dependence vs BAU (%)"].dropna().values]
     return out
 
 

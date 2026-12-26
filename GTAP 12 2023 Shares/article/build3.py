@@ -376,6 +376,17 @@ if _HAS_EQ:
           r" & Operating & \multicolumn{4}{c}{With imported equipment}\\\cmidrule(lr){3-6}" "\n"
           r" & (table) & Low & Central & High & Central, at cost\\\midrule" "\n" + _er + r"\bottomrule\end{tabular}\end{table}" "\n\n")
 
+# ---- comparison of the builds (compare_equip_builds.py)
+if _os2.path.exists(W + "/paper/snip/tab_equipbuilds.tex"):
+    import pandas as _pd2
+    _eb = _pd2.read_csv(W + "/paper/equip_builds.csv")
+    _bl = {"gtapheat": "operating", "gtapeqlow": "low", "gtapeqcentral": "central", "gtapeqhigh": "high", "gtapeqexiobase": "EXIOBASE"}
+    _s = "; ".join(NM[c] + " " + ", ".join(f"{_bl.get(r.build, r.build)} {r['RES-E import dependence vs BAU (%)']:+.1f}" for _, r in _eb[_eb.country == c].iterrows()) for c in C3)
+    E += (r"\paragraph{Builds with and without the imported equipment.} Table~\ref{tab:equipbuilds} and Figure~\ref{fig:equipbuilds} compare the 2022 tables with the GTAP operating coefficients and the tables that contain the annualised imported equipment of wind and solar, "
+          r"each projected to 2030 with its own RAS. The change in import dependence of RES-E relative to BAU is (\%): " + _s.replace("-", "$-$").replace("+", "$+$") + r". "
+          r"The spread between the builds is a measure of how much the security result depends on the import content of the new capacity, which GTAP-Power does not observe; the equipment cases rest on the assumed import shares, and the EXIOBASE case is an upper bound.""\n\n")
+    E += fig("fig_equipbuilds", "Change in import dependence of RES-E relative to BAU by build of the 2022 table.", "fig:equipbuilds", "0.8") + snip("tab_equipbuilds") + "\n"
+
 # ---- GDT sized with the thesis weights
 _g = pd.read_csv(W + "/diag_gdt.csv")
 E += (r"\paragraph{Sizing of gas, steam and air conditioning.} The thesis sizes the gas, steam and air-conditioning sector (GDT) with the production-value weights of its Appendix~1 (38.1, 45.1 and 53.9\% of D35 in Estonia, Latvia and Lithuania; Wolsky, 1984; Marriott, 2007) and gives its final demand the same share of the D35 final demand. "
