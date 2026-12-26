@@ -321,6 +321,43 @@ E += r"""
 """ + rows + r"\bottomrule\end{tabular}\end{table}" + "\n"
 
 
+# ---- imported equipment of new wind and solar capacity (lifecycle import dependence)
+_eqk = {"low": "Low", "central": "Central", "high": "High", "central_cost": "Central, valued at cost"}
+_er = ""
+for c in C3:
+    row = f"{NM[c]} & {v(c,'S2','import_dependence_vs_BAU_%'):+.1f}"
+    for k in ("low", "central", "high", "central_cost"):
+        row += f" & {v(c, 'S2', 'import_dependence_equip_' + k + '_vs_BAU_%'):+.1f}"
+    _er += row.replace("-", "$-$") + r"\\" + "\n"
+E += (r"\paragraph{Imported equipment of new wind and solar capacity.} The import coefficients of the table measure the imported inputs that a technology buys while it operates. "
+      r"Turbines and PV modules are capital goods: they belong to investment demand, outside the static table, and they are almost all imported. "
+      r"UN Comtrade records imports of PV cells and modules (HS 854142 and 854143) of about 330 to 375 USD per kW of PV capacity added in 2022--23 in all three countries (JRC-IDEES capacity), 97\% of them from China in Estonia, "
+      r"which is some 40 to 50\% of the installed cost of 691 USD/kW (global weighted average, IRENA, 2025; European costs are higher). "
+      r"Wind turbines are made by European manufacturers outside the Baltic countries (European makers supply 88\% of the onshore market of the EU and 81\% of the nacelles needed in 2030, JRC, 2025), but the trade codes do not identify them (HS 850231 and 850300 cover a small part of the components), "
+      r"so their import share of capex is an assumption (45 to 70\%, central 60\%). "
+      r"The model therefore uses assumed import shares of capex (wind 45, 60 and 70\% and PV 45, 55 and 65\% in the low, central and high cases; installed costs of 1,050, 1,300 and 1,700 USD/kW for wind and 800, 900 and 1,000 USD/kW for PV, against 1,041 and 691 USD/kW globally, IRENA, 2025); Comtrade and the cost sources inform them but are not inputs. "
+      r"As a cross-check of the coefficients of the table, EXIOBASE~3 (2024) gives direct import coefficients of 0.18 to 0.35 for wind and 0.15 to 0.24 for PV (Estonia and Lithuania), against 0.07 and 0.05 in the Estonian GTAP-based table; its generic cost structure makes it an upper bound for renewables, and it is not used in the scenarios. "
+      r"Equation~\ref{eq:equip} annualises the imported equipment like capital and adds it to the import coefficient of the wind and solar activities,"
+      "\n" r"\begin{align}"
+      "\n" r"e_k=\frac{\kappa_g\,\mu_g\,\mathrm{CRF}}{h_g\,u_g},\qquad \mathrm{ID}^{eq}=\frac{(\hat{\mathbf s}+\mathbf e)'(\mathbf I-\mathbf A)^{-1}\mathbf y^{e}}{\mathbf 1'\mathbf y^{e}}, \label{eq:equip}"
+      "\n" r"\end{align}"
+      "\n" r"where $\kappa_g$ is the installed cost of group $g$ (wind or solar) per kW, $\mu_g$ the imported share of it, $\mathrm{CRF}=0.078$ the capital recovery factor (6\% over 25 years), $h_g$ the annual hours of generation of one kW (capacity factors of 28\% and 11\%), "
+      r"and $u_g$ the unit value of the group's output, that is the 2022 table output divided by the 2022 JRC-IDEES generation (Table~\ref{tab:required}). "
+      r"Because the 2022 table values electricity at the crisis-year price, $u_g$ is several times the cost of supply, which makes $e_k$ conservative; the last case values the output at the annual cost of supply and is an upper bound. "
+      r"Table~\ref{tab:equip} gives the change in import dependence of RES-E relative to BAU, with and without the equipment. "
+      + (f"With the central case the change is {v('EST','S2','import_dependence_equip_central_vs_BAU_%'):+.1f}\\%, {v('LVA','S2','import_dependence_equip_central_vs_BAU_%'):+.1f}\\% and {v('LTU','S2','import_dependence_equip_central_vs_BAU_%'):+.1f}\\% in Estonia, Latvia and Lithuania, against {v('EST','S2','import_dependence_vs_BAU_%'):+.1f}\\%, {v('LVA','S2','import_dependence_vs_BAU_%'):+.1f}\\% and {v('LTU','S2','import_dependence_vs_BAU_%'):+.1f}\\% for the operating indicator. ").replace("-", "$-$").replace("$$-$$", "$-$")
+      + (lambda w: (r"The security result of RES-E is therefore conditional on whether the equipment of the new capacity is counted: operating import dependence falls because imported fuel is replaced by capital goods that are not in the table. "
+                    + ("Counting those goods weakens the fall in every country" if all(v(c, "S2", "import_dependence_equip_central_vs_BAU_%") > v(c, "S2", "import_dependence_vs_BAU_%") for c in C3) else "Counting those goods changes the fall unevenly across the countries")
+                    + (", and it turns the sign in " + ", ".join(NM[c] for c in w) + " (central case)" if w else "") + ". "
+                    r"The equipment term is an annualised flow and does not need a separate treatment of the investment years.""\n\n"))(
+          [c for c in C3 if (v(c, "S2", "import_dependence_vs_BAU_%") < 0) and (v(c, "S2", "import_dependence_equip_central_vs_BAU_%") > 0)]))
+E += (r"\begin{table}[!htbp]\centering\small" "\n"
+      r"\caption{Change in import dependence of RES-E relative to BAU (\%), operating and with annualised imported equipment of wind and solar.}\label{tab:equip}" "\n"
+      r"\begin{tabular}{@{}lrrrrr@{}}\toprule" "\n"
+      r" & Operating & \multicolumn{4}{c}{With imported equipment}\\\cmidrule(lr){3-6}" "\n"
+      r" & (table) & Low & Central & High & Central, at cost\\\midrule" "\n" + _er + r"\bottomrule\end{tabular}\end{table}" "\n\n")
+
+
 # ---- GDT sized with the thesis weights
 _g = pd.read_csv(W + "/diag_gdt.csv")
 E += (r"\paragraph{Sizing of gas, steam and air conditioning.} The thesis sizes the gas, steam and air-conditioning sector (GDT) with the production-value weights of its Appendix~1 (38.1, 45.1 and 53.9\% of D35 in Estonia, Latvia and Lithuania; Wolsky, 1984; Marriott, 2007) and gives its final demand the same share of the D35 final demand. "
@@ -338,7 +375,7 @@ E += r"""
  & & GDT share & GDT FD & Elec.\ uplift & \multicolumn{2}{c}{$\Delta$ emissions} & \multicolumn{2}{c}{$\Delta$ import dep.} & $\Delta$ output\\\cmidrule(lr){6-7}\cmidrule(lr){8-9}
  & Variant & (\%) & 2030 & S3 (\%) & S2 & S3 & S2 & S3 & S2\\\midrule
 """ + _r + r"\bottomrule\end{tabular}\end{table}" + "\n"
-E += ("With the thesis weights, RES-E+ raises electricity demand materially, as in the thesis, but the effect on emissions and import dependence relative to RES-E remains small, and the headline signs (a large emissions reduction in Estonia, a rise in Lithuanian import dependence) are unchanged. "
+E += ("With the thesis weights, RES-E+ raises electricity demand materially, as in the thesis, but the effect on emissions and import dependence relative to RES-E remains small, and the headline signs (a large emissions reduction in Estonia and falling import dependence in all three countries) are unchanged. "
       "The remaining differences with the thesis' uplift (5.5, 13.2 and 20.3\\%) arise because the revised model reports electricity demand for the generating activities only (T\\&D is a separate sector), because GDT final demand is larger than in the thesis (about twice its 385, 723 and 862 million USD), and because GDT keeps GTAP's cost structure.\n\n")
 
 # ------------------------------------------------------------------ references

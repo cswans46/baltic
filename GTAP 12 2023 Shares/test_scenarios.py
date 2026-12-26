@@ -194,3 +194,18 @@ assert np.allclose(Tfix.loc["OUTPUT"], Tb.loc["OUTPUT"])
 Tid, _ = TB.balance_generation_rows(T, verbose=False)
 assert np.allclose(Tid.loc[body, ind], T.loc[body, ind]), "an already balanced table must not change"
 print("balance tests passed")
+
+# ---- equipment imports: lifecycle import dependence is never below the operating one and rises with the case
+import equipment_imports as EQ
+for c in EQ.cases():
+    k = f"import_dependence_equip_{c}"
+    assert (summ[k] >= summ["import_dependence"] - 1e-12).all(), c
+assert (summ["import_dependence_equip_low"] <= summ["import_dependence_equip_central"] + 1e-12).all()
+assert (summ["import_dependence_equip_central"] <= summ["import_dependence_equip_high"] + 1e-12).all()
+e = EQ.equipment_coefficients(T, "EST", [s for s in ind], S.group_of, "central")
+assert e[["WindBL", "SolarP"]].gt(0).all() and e.drop(["WindBL", "SolarP"]).eq(0).all()
+# closed form: imported USD per kW and year over the output value of one kW and year
+unit = T.loc["OUTPUT", "WindBL"] / EQ.JRC_GWH_2022["EST"]["wind"]
+p_ = EQ.CASES["central"]
+assert abs(e["WindBL"] - p_["capex_wind"] * p_["imp_wind"] * EQ.CRF / (EQ.CF["wind"] * 8760.0 * unit)) < 1e-12
+print("equipment imports ok")

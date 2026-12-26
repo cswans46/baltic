@@ -35,6 +35,7 @@ Everything is relative to `--io_database_root` (default is set at the top of
 | OECD AEA emissions workbook | under `<root>\<Country>\`, `OECD <Country> 2022 emissions.xlsx` |
 | GTAP GDX files | `..\GDX12aPower23\GSDFEMISS.GDX` and `GSDFNCO2.GDX` (relative to the code folder) |
 | GAMS | `C:\GAMS\51` (`--gams_system_directory`) |
+| Equipment-import evidence (not read by the model) | `equipment_data\` (UN Comtrade HS 8541/8504/8502 imports 2022-24; EXIOBASE 3 2024 electricity import coefficients; see `equipment_data\README.txt`) |
 
 All outputs go to `<root>\Disaggregated IO`. The code only **writes** to that folder
 (it is created if missing); it is never read as an input.
@@ -304,3 +305,29 @@ Emissions need no change: the CO2 allocation already uses the JRC EmissionBalanc
 output file names do not change). The article's Appendix E and Section 6 mention the artefact automatically when
 wind carries more than 2 % of its output as imported fuels.
 
+## Imported equipment of new wind and solar capacity (`equipment_imports.py`)
+
+The import dependence of the tables is operational: turbines and PV modules are capital goods and are not bought by the technology columns,
+so wind and solar look almost import-free (EST coefficients 0.07 and 0.05). `equipment_imports.py` adds the annualised imported equipment to the
+import coefficient of the wind and solar columns: e = capex x import share x CRF / (capacity factor x 8760 h x unit value of output), where CRF = 0.0782
+(6 % over 25 years) and the unit value is the 2022 table output of the group divided by its 2022 JRC-IDEES generation (constants `JRC_GWH_2022`).
+`scenarios.run_quantity_scenarios` reports, besides `import_dependence`, the columns `import_dependence_equip_<case>` and `..._vs_BAU_%`
+for the cases `low`, `central`, `high` and `central_cost` (output valued at the cost of supply, capex x CRF + O&M, instead of the 2022 table price; an upper bound).
+The collected cases table has one row per low/central/high case; the article has Table `tab:equip` and the methodology paragraph in Appendix E.
+
+**Which import shares are used.** The model uses assumed import shares of capex, not shares estimated from Comtrade or EXIOBASE:
+
+| case | wind USD/kW, imported | PV USD/kW, imported |
+|---|---|---|
+| low | 1,050, 45 % | 800, 45 % |
+| central | 1,300, 60 % | 900, 55 % |
+| high | 1,700, 70 % | 1,000, 65 % |
+
+Capacity factors 28 % (wind) and 11 % (PV). Evidence for the values (`equipment_data/`): IRENA (2025) global installed cost 1,041 USD/kW onshore wind and
+691 USD/kW PV (European costs are higher); JRC (2025) 962 EUR/kW; WindEurope (2024) about 1,660 EUR/kW blended with offshore; Comtrade PV module imports of
+330-375 USD per kW added (40-50 % of installed cost); EU manufacturers supply most turbines (JRC, 2025) but no trade code isolates wind equipment, so the wind share is an assumption
+(range 45-70 %). EXIOBASE 3 (2024) electricity activities have direct import coefficients of 0.18-0.35 (wind) and 0.15-0.24 (PV), a generic cost structure that serves as a cross-check of the GTAP operating coefficients, not as an input.
+Override: `BALTIC_EQUIP_JSON='{"central": {"capex_wind": 1500, "imp_wind": 0.5, "capex_solar": 900, "imp_solar": 0.55}}'`.
+
+Rerun: `run.bat scenarios gtapheat mixedsec`, then `figures` and `paper` (the paper stage needs the new `import_dependence_equip_*` columns, so scenario results from before this change will not work).
+Tests: `python test_scenarios.py` checks lifecycle >= operating and the closed form of e.

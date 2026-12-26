@@ -36,6 +36,8 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
+import equipment_imports as EQ
+
 from price_model import PriceModel, TARIFF_SHOCKS_PCT, TECH_GROUP, tariff_shocks
 from projection import table_layout
 
@@ -443,12 +445,15 @@ def run_quantity_scenarios(s0: pd.DataFrame, bau: pd.DataFrame, country: str,
     for sc in ("S2", "S3"):
         tables[sc] = scenario_table(bau, country, sc)
     rows, outputs = {}, {}
+    equip = {c: EQ.equipment_coefficients(s0, country, m1.sectors, group_of, c) for c in EQ.cases()}
     for sc, tab in tables.items():
         m = m0 if sc == "S0" else scenario_model(m1, tab)
         y = m.final_demand(tab)
         ind = m.indicators(y, table=tab)
         outputs[sc] = m.output(y)
         rows[sc] = {k: v for k, v in ind.items() if not isinstance(v, pd.Series)}
+        for c, e in equip.items():     # lifecycle import dependence: annualised imported equipment of wind and solar added
+            rows[sc][f"import_dependence_equip_{c}"] = m.indicators(y, s_hat=m.s_hat + e, table=tab)["import_dependence"]
     for scope in ("all", "renewable"):
         m2 = scenario_model(m1, tables["S2"])
         s_adj = import_coefficients_s4(m2, country, scope, s4_reduction)
@@ -456,12 +461,18 @@ def run_quantity_scenarios(s0: pd.DataFrame, bau: pd.DataFrame, country: str,
         ind = m2.indicators(y, s_hat=s_adj, table=tables["S2"])
         outputs[f"S4_{scope}"] = m2.output(y)
         rows[f"S4_{scope}"] = {k: v for k, v in ind.items() if not isinstance(v, pd.Series)}
+        for c, e in equip.items():
+            rows[f"S4_{scope}"][f"import_dependence_equip_{c}"] = m2.indicators(
+                y, s_hat=s_adj + e, table=tables["S2"])["import_dependence"]
     summary = pd.DataFrame(rows).T
     base = summary.loc["S1"]
     for c in ("output", "GDP", "employment", "emissions_total"):
         if c in summary:
             summary[f"d_{c}_vs_BAU_%"] = (summary[c] / base[c] - 1) * 100
     summary["import_dependence_vs_BAU_%"] = (summary["import_dependence"] / base["import_dependence"] - 1) * 100
+    for c in equip:
+        k = f"import_dependence_equip_{c}"
+        summary[f"{k}_vs_BAU_%"] = (summary[k] / base[k] - 1) * 100
     return summary, tables, outputs
 
 

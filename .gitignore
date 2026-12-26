@@ -8,6 +8,7 @@ __pycache__/
 # Ignore large data files
 *.zip
 *.csv
+!**/equipment_data/*.csv
 *.xlsx
 *.gdx
 # Image and document files
