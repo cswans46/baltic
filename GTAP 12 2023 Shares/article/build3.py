@@ -328,7 +328,12 @@ _EQKEY = _os2.environ.get("BALTIC_KEY", "")
 _STRUCT = _EQKEY.startswith("gtapeq")
 if _STRUCT:
     _case = _EQKEY[len("gtapeq"):] or "central"
-    E += (r"\paragraph{Imported equipment of new wind and solar capacity.} The tables of this run contain the imported equipment of wind and solar structurally (" + _case + r" case). "
+    if _case == "exiobase":
+        E += (r"\paragraph{Imported equipment of new wind and solar capacity.} The tables of this run take the total import coefficients of wind and solar from EXIOBASE~3 (2024) instead of from the capex and import-share assumptions: "
+              r"before the projection, the imports of the wind and solar columns are raised to the direct import coefficients of the corresponding EXIOBASE activities (Estonia 0.18 and 0.24, Latvia 0.20 and 0.19, Lithuania 0.35 and 0.15 for wind and solar; the Latvian solar value is the mean of the other two countries), "
+              r"with the same offsetting changes in value added and in the imports of the other generating technologies as in the equipment cases. EXIOBASE applies a generic cost structure to electricity activities, so this case is an upper bound for the renewables and is reported as a sensitivity (Appendix~\ref{app:E}).""\n\n")
+    else:
+      E += (r"\paragraph{Imported equipment of new wind and solar capacity.} The tables of this run contain the imported equipment of wind and solar structurally (" + _case + r" case). "
           r"Turbines and PV modules are capital goods and are not bought as intermediate inputs by the technology columns of the GTAP-based table, which therefore makes wind and solar look almost import free. "
           r"Before the projection to 2030, the non-fuel imports of the wind and solar columns are raised by the annualised imported equipment (installed cost $\kappa_g$ per kW, imported share $\mu_g$, capital recovery factor $\mathrm{CRF}=0.078$ for 6\% over 25 years, capacity factor $h_g/8760$ and 2022 generation $G_g$): "
           "\n" r"\begin{align}" "\n" r"M^{eq}_g=\frac{\kappa_g\,\mu_g\,\mathrm{CRF}}{h_g}\,G_g, \label{eq:equip}" "\n" r"\end{align}" "\n"

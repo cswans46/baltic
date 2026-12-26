@@ -348,7 +348,7 @@ projection, so that the shares grow to 2030 with the RAS like every other coeffi
 ```
 set TECH_COLUMNS=jrc
 set IMPORT_WEIGHTS=vmfb
-set EQUIP_CASE=central        (low | central | high)
+set EQUIP_CASE=central        (low | central | high | exiobase)
 run.bat build                 REM heat_split.py --equip_case central; tables get the key  gtapeqcentral
 run.bat scenarios gtapeqcentral mixedsec
 run.bat figures  gtapeqcentral mixedsec
@@ -363,3 +363,7 @@ out of the value added (capital income) of the column; the non-fuel imports of t
 value added. Import row totals, column outputs and all other sectors are unchanged, so nothing needs rebalancing before the projection. Assumed shares: see the table above (low, central, high).
 Test on the Estonian 2022 table (central case): wind import coefficient 0.065 -> 0.143, PV 0.045 -> 0.171; the RES-E change in import dependence -45.9 % -> -14.2 %.
 Not changed: `application.py` (the tables before the heat split) and the 2022 tables of the key `gtapheat`.
+
+`EQUIP_CASE=exiobase` is a fourth case: instead of capex x import share, the total import coefficient (imports / output, all IMP_* rows except IMP_OTHER) of the wind and solar columns is raised to the direct coefficient of the corresponding EXIOBASE 3 (2024) activity,
+read from `equipment_data/exiobase_baltic_electricity_imports_2024.csv` (EST 0.177 wind / 0.238 PV, LVA 0.196 / 0.192 (mean of EST and LTU, no PV activity), LTU 0.352 / 0.146). Imports are never lowered if the table is already above the target.
+Same offsetting changes in value added and in the other technologies' imports. EXIOBASE uses a generic cost structure, so this case is an upper bound for renewables and a source sensitivity; keys `gtapeqexiobase`.

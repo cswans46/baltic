@@ -220,7 +220,7 @@ def main():
     ap.add_argument("--heat_sector", choices=["separate", "gdt"], default="separate", help="heat as its own sector HEAT (default) or merged into GDT")
     ap.add_argument("--jrc_shares_dir", default=None, help="folder with <ISO3>_JRC_output_shares.csv (written by application.py --tech_columns jrc): "
                     "after the split the generating activities are refitted to these electricity-only JRC output shares")
-    ap.add_argument("--equip_case", choices=["low", "central", "high"], default=None,
+    ap.add_argument("--equip_case", choices=["low", "central", "high", "exiobase"], default=None,
                     help="put the annualised imported equipment of wind and solar into the 2022 table (equipment_imports.apply_structural_equipment) "
                          "before the 2030 projection; use a different --key for the result")
     ap.add_argument("--shares_csv", default=None, help="country,fuel,s,s_chp (skip the JRC workbooks)")

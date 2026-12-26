@@ -124,8 +124,12 @@ def apply_structural_equipment(tab: pd.DataFrame, country: str, case: str = "cen
     for col, grp in STRUCT_GROUP.items():
         if col not in t.columns:
             continue
-        add = equipment_import_flow(country, grp, case)
         cur = float(t.loc[nf, col].sum())
+        if case == "exiobase":      # target total import coefficient (fuel and non-fuel rows, as s_hat) = EXIOBASE direct coefficient
+            tot_now = float(t.loc[[r for r in t.index if str(r).startswith("IMP_") and r != "IMP_OTHER"], col].sum())
+            add = max(0.0, exiobase_direct(country, grp) * float(t.loc["OUTPUT", col]) - tot_now)
+        else:
+            add = equipment_import_flow(country, grp, case)
         if cur <= 0:                                           # no non-fuel imports to scale: use the profile of all non-fuel rows of the others
             prof = t.loc[nf, others].sum(axis=1); prof = prof / prof.sum()
             new = prof * add
@@ -159,3 +163,21 @@ def apply_structural_equipment(tab: pd.DataFrame, country: str, case: str = "cen
         d_ = (t.loc[nf, c_].sum() + t.loc["VALU", c_]) - (tab.loc[nf, c_].astype(float).sum() + tab.loc["VALU", c_])
         assert abs(float(d_)) < 1e-6, (c_, d_)
     return t
+
+
+# ---- EXIOBASE case: wind and solar total import coefficients taken from EXIOBASE 3 (2024) instead of capex x import share
+def exiobase_direct(country: str, group: str) -> float:
+    """Direct import coefficient (imports / output) of the wind or solar electricity activity in EXIOBASE 3, 2024
+    (equipment_data/exiobase_baltic_electricity_imports_2024.csv).  Latvia has no solar activity there: the mean of EE and LT is used."""
+    f = os.path.join(os.path.dirname(os.path.abspath(__file__)), "equipment_data", "exiobase_baltic_electricity_imports_2024.csv")
+    d = pd.read_csv(f)
+    reg = {"EST": "EE", "LVA": "LV", "LTU": "LT"}
+    tech = {"wind": "wind", "solar": "solar photovoltaic"}[group]
+    def get(c):
+        r = d[(d.region == reg[c]) & (d.tech == tech)]
+        return float(r.direct_import_coef.iloc[0]) if len(r) else None
+    v = get(country)
+    if v is None:
+        vs = [x for x in (get(c) for c in reg) if x is not None]
+        v = float(np.mean(vs))
+    return v

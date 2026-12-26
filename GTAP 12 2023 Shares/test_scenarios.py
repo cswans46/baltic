@@ -234,3 +234,13 @@ assert np.allclose(Tn.loc["OUTPUT"], Tq.loc["OUTPUT"]) and abs(Tn.loc["VALU", ge
 add_w = EQ.equipment_import_flow("EST", "wind", "central")
 assert abs(add_w - 1300 * 0.60 * EQ.CRF / (0.28 * 8760) * 668) < 1e-9
 print("structural equipment ok")
+
+# ---- EXIOBASE case: the total import coefficient of wind and solar reaches the EXIOBASE value (or stays if already above)
+Tq = Tq.copy(); _imp = [r for r in Tq.index if str(r).startswith("IMP_") and r != "IMP_OTHER"]
+Tq.loc[_imp, "OtherBL"] *= 30; Tq.loc["VALU", "OtherBL"] += 0.0
+Tx = EQ.apply_structural_equipment(Tq, "EST", "exiobase", verbose=False)
+for g_, grp_ in (("WindBL", "wind"), ("SolarP", "solar")):
+    s0_ = Tq.loc[_imp, g_].sum() / Tq.loc["OUTPUT", g_]; s1_ = Tx.loc[_imp, g_].sum() / Tx.loc["OUTPUT", g_]
+    assert abs(s1_ - max(s0_, EQ.exiobase_direct("EST", grp_))) < 1e-9, (g_, s0_, s1_)
+assert np.allclose(Tx.loc["OUTPUT"], Tq.loc["OUTPUT"])
+print("exiobase case ok")
